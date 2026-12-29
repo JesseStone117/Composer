@@ -27,12 +27,14 @@ function read(k,fallback=null){
 const audio=new Engine()
 const catalog=new Map()
 const grid=$('grid')
-let score,source,notes=[],duration=0,mode='recording',position=0,playing=false,seq=0
+let score,source,notes=[],duration=0,mode='reference',position=0,playing=false,seq=0
 let left=0,span=8,top=87,rows=15,sel=-1,region=null,loop=false
 let gesture=null,stacks=[[],[]],frame=0,recordingId=0,duplicate=false
 let lastKey=-1,lastActive=-1,lastSection=-1,waveData=[]
 const dirty=()=>JSON.stringify(notes)!==JSON.stringify(score.notes)
-const activeNotes=()=>mode==='recording'?score.notes:notes
+const activeNotes=()=>mode==='reference'?score.notes:notes
+const studyOpen=()=>score.id==='study'
+const referenceReady=()=>studyOpen()||!!source
 const current=()=>audio.live?audio.position():position
 const viewTime=(el,x)=>clamp((x-el.getBoundingClientRect().left)/el.clientWidth,0,1)
 const tx=t=>percent((t-left)/span)
@@ -42,6 +44,7 @@ const snap=t=>+$('snap').value?round(Math.round(t/+$('snap').value)*+$('snap').v
 const within=(t)=>t>=left&&t<=left+span
 const selection=()=>notes[sel]
 function save(){
+  if(studyOpen())write('study.notesMode',mode)
   const ok=write('notes.'+score.id,notes)&&write('tone.'+score.id,$('tone').value)
   $('saved').innerHTML=ok?icon('check')+'Saved locally':'Export to save'
   if(!ok)toast('This browser could not save your edit. Use Export to keep it.')
@@ -56,7 +59,7 @@ function register(id,raw,bytes){
   catalog.set(id,track)
 }
 function sourceHelp(){
-  if(score.id==='study')return 'This eight-second passage comes from 2:24 of the supplied cinematic recording with narration reduced. The eight pitches are an approximate reading of the high string line. Some voices and effects remain in the mix.'
+  if(studyOpen())return 'Transcription plays the estimated high string line from 2:24 to 2:32 of your upload. Composer performs each note with its own instruments. Both versions follow the same bowing and dynamics until you edit the notes.'
   if(score.id==='crown')return 'This is a single lead line marked from the full Composer performance. It follows the foreground as the players change. Accompaniment stays in the recording.'
   return 'This draft plays a single editable lead line. Blank scores and imported notes use the sampled instruments.'
 }
@@ -75,7 +78,8 @@ async function openScore(id){
   left=0
   span=duration<25?duration:Math.min(duration,innerWidth<=620?9:17)
   loop=duration<25
-  mode=score.bytes&&!dirty()?'recording':'melody'
+  mode=score.bytes&&!dirty()?'reference':'melody'
+  if(studyOpen())mode=read('study.notesMode')==='melody'?'melody':'reference'
   waveData=[]
   source=null
   $('library').close()
@@ -84,7 +88,12 @@ async function openScore(id){
   document.title=score.title+' · Composer'
   text('duration',fmt(duration))
   text('sourceNote',sourceHelp())
-  $('recording').hidden=!score.bytes
+  $('recording').hidden=!studyOpen()&&!score.bytes
+  $('recording').innerHTML=studyOpen()?icon('keys')+'Transcription':icon('wave')+'Recording'
+  $('recording').title=studyOpen()?'Hear the fixed notes played by Composer':'Hear the orchestral mix'
+  $('tone').parentElement.title=studyOpen()?'Instrument for both versions':'Instrument for My melody'
+  $('recordingHelp').hidden=!score.bytes
+  $('speedHelp').hidden=!score.bytes
   $('parts').replaceChildren(...score.sections.map(s=>new Option(s.name,String(s.t))))
   $('chapters').hidden=score.sections.length<2
   lastSection=-1
@@ -96,8 +105,8 @@ async function openScore(id){
   $('tip').lastElementChild.textContent=innerWidth<=620?'Drag a note to move or swap. Double-tap to add. Drag the waveform to loop.':'Drag notes to move or swap · Pull the right edge to resize · Double-click to add'
   $('saved').innerHTML=write('last',id)?icon('check')+'Saved locally':'Export to save'
   document.querySelector('main').setAttribute('aria-busy','false')
-  $('play').disabled=mode==='recording'
-  $('recording').disabled=true
+  $('play').disabled=mode==='reference'&&!referenceReady()
+  $('recording').disabled=!referenceReady()
   render(true)
   if(score.bytes){
     try {
@@ -144,7 +153,7 @@ function tick(){
 async function start(at){
   const [lo,hi]=loop&&region?region:[0,duration]
   if(at<lo||at>=hi-.003)at=lo
-  if(mode==='recording'&&!source)return
+  if(mode==='reference'&&!referenceReady())return
   if(mode==='melody'&&!notes.length){toast('Double-click or double-tap the grid to add the first note.');return}
   const token=++seq
   position=at
@@ -152,7 +161,7 @@ async function start(at){
   setPlaying(true)
   try {
     await audio.startFrom({at,lo,hi,rate:+$('speed').value,tone:$('tone').value,
-      notes,loop,buffer:mode==='recording'?source:null,finish:()=>{
+      notes:activeNotes(),loop,buffer:mode==='reference'&&score.bytes?source:null,finish:()=>{
         if(token!==seq)return
         position=hi
         setPlaying(false)
@@ -177,9 +186,10 @@ function seek(t,center=false){
 }
 function toggle(){if(playing)stop();else start(position)}
 function setMode(m){
-  if(m==='recording'&&!source)return
+  if(m==='reference'&&!referenceReady())return
   const t=current()
   mode=m
+  if(studyOpen())write('study.notesMode',mode)
   $('play').disabled=false
   if(playing)start(t)
   render(true)
@@ -288,8 +298,8 @@ function controls(){
   }
   $('loop').setAttribute('aria-pressed',loop)
   $('melody').setAttribute('aria-pressed',mode==='melody')
-  $('recording').setAttribute('aria-pressed',mode==='recording')
-  const label=score.id==='study'?'2:24 – 2:32  ·  Lead estimate':score.id==='crown'?'Full score  ·  9 sections':'Draft  ·  '+fmt(duration,1)
+  $('recording').setAttribute('aria-pressed',mode==='reference')
+  const label=studyOpen()?'2:24 – 2:32  ·  Played by Composer':score.id==='crown'?'Full score  ·  9 sections':'Draft  ·  '+fmt(duration,1)
   const count=activeNotes().length
   text('meta',label+'  ·  '+count+(count===1?' note':' notes'))
 }
@@ -313,7 +323,8 @@ function paint(){
     $('keys').querySelector('[data-p="'+key+'"]')?.classList.add('sounding')
     lastKey=key
   }
-  text('now',n?(n.part+'  ·  '+pitch(n.p)):mode==='recording'?'Recording':dirty()?'Edited melody':'My melody')
+  const part=studyOpen()?($('tone').value==='harp'?'Harp':'Strings'):n?.part
+  text('now',n?(part+'  ·  '+pitch(n.p)):mode==='reference'?(studyOpen()?'Transcription':'Recording'):dirty()?'Edited melody':'My melody')
   $('now').classList.toggle('edited',mode==='melody'&&dirty())
   const chapter=score.sections.filter(s=>s.t<=t+.001).length-1
   if(chapter!==lastSection){
@@ -338,7 +349,7 @@ function drawWave(){
       }
       v=clamp(1.43*sum/(count*max),.06,1)
     }else{
-      const t=duration*x/w,n=notes.find(n=>n.t<=t&&end(n)>t)
+      const t=duration*x/w,n=activeNotes().find(n=>n.t<=t&&end(n)>t)
       if(n)v=(.3+(n.p-36)*.009)*(.68+.32*Math.sin((t-n.t)*Math.PI/n.d))
     }
     ctx.fillRect(x,(1-v)*h/2,3,v*h)
@@ -434,10 +445,14 @@ click('play',toggle)
 click('back',()=>seek(region?.[0]??0))
 click('loop',()=>setLoop(!loop))
 click('clearRange',()=>{region=null;setLoop(false)})
-click('recording',()=>{sel=-1;setMode('recording')})
+click('recording',()=>{sel=-1;setMode('reference')})
 click('melody',()=>setMode('melody'))
 $('speed').onchange=()=>{if(playing)start(current())}
-$('tone').onchange=()=>{write('tone.'+score.id,$('tone').value);setMode('melody');if(!playing)audio.preview(selection()?.p??notes[0]?.p??69,$('tone').value)}
+$('tone').onchange=()=>{
+  write('tone.'+score.id,$('tone').value)
+  setMode(studyOpen()?mode:'melody')
+  if(!playing)audio.preview(selection()?.p??activeNotes()[0]?.p??69,$('tone').value)
+}
 let lastVolume=.8
 $('volume').oninput=()=>{
   const value=+$('volume').value
@@ -530,7 +545,7 @@ grid.onpointerdown=e=>{
   tap=null
   e.preventDefault()
   const i=+el.dataset.i
-  if(mode==='recording'&&dirty()){
+  if(mode==='reference'&&dirty()){
     setMode('melody')
     toast('Showing your draft. Select a note to edit it.')
     return
@@ -572,7 +587,7 @@ grid.onpointerup=e=>{
   gesture=null
   if(g.moved)commit(notes,sel,g.base)
   else {
-    if(mode==='recording')setMode('melody')
+    if(mode==='reference')setMode('melody')
     if(grid.clientWidth*notes[sel].d/span<9||rows>24){
       span=Math.min(duration,innerWidth<=620?5:11)
       left=clamp(notes[sel].t-.27*span,0,duration-span)
@@ -706,7 +721,7 @@ async function init(){
     try{
       privateData=await unlock(token)
       write('study',token)
-      register('study',privateData.study,async()=>privateData.bytes.slice(0))
+      register('study',privateData.study)
     }catch{toast('This study link could not be opened. The full score is available.')}
   }
   const crown=await (await fetch('./crown.json')).json()

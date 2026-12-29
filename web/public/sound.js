@@ -1,5 +1,5 @@
 import {loadSampler} from './sampler.js'
-import {end} from './model.js'
+import {end,parse} from './model.js'
 
 export async function fetchBytes(path){
   const r=await fetch(path)
@@ -9,10 +9,24 @@ export async function fetchBytes(path){
 export async function unlock(token){
   const raw=Uint8Array.from(atob(token.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
   const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
-  const bytes=await fetchBytes('./study.bin')
+  // The earlier package included a clip. Always request the score-only version.
+  const bytes=await fetchBytes('./study.bin?v=notes2')
+  if(bytes.byteLength>4096)throw Error('The study must contain only a short score.')
   const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))
-  const study=JSON.parse(new TextDecoder().decode(data))
-  return {study,bytes:Uint8Array.from(atob(study.mix),c=>c.charCodeAt(0)).buffer}
+  const payload=JSON.parse(new TextDecoder().decode(data))
+  if(payload.format!=='composer-notes-2'||'mix' in payload)throw Error('Unsupported study format.')
+  return {study:parse(payload)}
+}
+
+// The editor, reference and offline renders share one note scheduler.
+export function scheduleNotes(play,bus,{notes,tone,first,hi,rate,boundary},track=()=>{}){
+  for(const n of notes){
+    if(n.t>=hi) break
+    if(end(n)<=first) continue
+    const t=Math.max(n.t,first),d=(Math.min(end(n),hi)-t)/rate
+    if(d>.006) track(play(bus,tone,n.p,boundary+(t-first)/rate,d,1,(t-n.t)/rate,
+      n.dynamics,n.d/rate))
+  }
 }
 
 // Build the waveform from the same decoded samples the audio clock follows.
@@ -137,12 +151,7 @@ export class Engine{
           bus.gain.setValueAtTime(1,boundary+Math.max(0,seconds-.02))
           bus.gain.linearRampToValueAtTime(0,boundary+seconds)
           this.retire(bus,seconds+boundary-ctx.currentTime)
-          for(const n of notes){
-            if(n.t>=hi) break
-            if(end(n)<=first) continue
-            const t=Math.max(n.t,first),d=(Math.min(end(n),hi)-t)/rate
-            if(d>.006) this.track(play(bus,tone,n.p,boundary+(t-first)/rate,d,1,(t-n.t)/rate))
-          }
+          scheduleNotes(play,bus,{notes,tone,first,hi,rate,boundary},s=>this.track(s))
           done=!loop
         }
         boundary+=seconds

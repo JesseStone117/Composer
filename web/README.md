@@ -4,6 +4,8 @@ The editor opens the 3:36.6 recording of *The Hollow Crown VII* and a single lea
 
 Drag vertically to repitch. Drop on a different note to exchange pitches without changing the rhythm. Pull the right edge to resize. Double-click an empty lane to insert. Use **Open → Make a copy** to branch a draft, then **Export → Composer score** for an editable file. Edits stay in browser storage on the current device. Export before clearing browser data. The optional private study needs its original link on a new device. Anyone with that link can open it. Keep the fragment out of Git, screenshots and logs.
 
+The private study contains a short encrypted note list. It uses the same sampled players for **Transcription** and **My melody**. The former always plays the marked pitches, timings and optional dynamic curves. The latter auditions edits. The study has no embedded backing track. Only *The Hollow Crown VII* has a recording mode.
+
 ## Local playback
 
 Use Node 18 or newer in this folder. Run `npm ci`, `npm test`, `npm run build`, then `npm start`. Open http://127.0.0.1:4173 locally. The server uses the assigned PORT and serves only public assets. It has no upload API, database or account requirement. The host manifest is [server-site.yaml](../server-site.yaml).

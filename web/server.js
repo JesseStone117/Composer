@@ -29,7 +29,8 @@ const server = createServer((req,res)=>{
   const size = statSync(file).size
   const ext = extname(file)
   res.setHeader('Content-Type',mime[ext])
-  res.setHeader('Cache-Control', ['.bin','.mix'].includes(ext)?'private,max-age=3600':'no-cache')
+  res.setHeader('Cache-Control', path==='/study.bin'?'no-store':
+    ['.bin','.mix'].includes(ext)?'private,max-age=3600':'no-cache')
   res.setHeader('Accept-Ranges','bytes')
   let start=0,end=size-1
   if (req.headers.range) {

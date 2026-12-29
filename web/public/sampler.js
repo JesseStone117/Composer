@@ -68,7 +68,7 @@ export async function loadSampler(ctx) {
 
   // Timing is in seconds on the AudioContext clock. For a seek or loop
   // through a held note, offset is elapsed time and seconds is what remains.
-  return function play(dest, tone, midi, when, seconds, gain = 1, offset = 0) {
+  return function play(dest, tone, midi, when, seconds, gain = 1, offset = 0, dynamics, span = seconds + offset) {
     const choices = instruments[tone] || instruments.strings;
     const {root, cents, buffer, loopStart} = choices.reduce((a, b) =>
       Math.abs(a.root - midi) <= Math.abs(b.root - midi) ? a : b);
@@ -88,7 +88,7 @@ export async function loadSampler(ctx) {
     const env = ctx.createGain();
     const amp = env.gain;
     const attack = Math.min(seconds * .34, offset > 0 ? .014 : harp ? .003 : .085);
-    const tail = harp ? .22 : Math.min(.142, seconds * .42);
+    const tail = harp ? .22 : Math.min(.142, seconds * (dynamics ? .24 : .42));
     const end = when + seconds;
     amp.setValueAtTime(0, when);
     amp.linearRampToValueAtTime(gain * .71, when + attack * .5);
@@ -104,10 +104,25 @@ export async function loadSampler(ctx) {
       room.connect(dest);
       rooms.set(dest, room);
     }
-    source.connect(env);
+    // A bow can swell well after the attack. Keep its place in the swell when seeking.
+    let expression;
+    if (dynamics && !harp) {
+      expression = ctx.createGain();
+      const step = span / (dynamics.length - 1);
+      const at = Math.max(0, Math.min(dynamics.length - 1, offset / step));
+      const i = Math.min(dynamics.length - 2, Math.floor(at));
+      expression.gain.setValueAtTime(dynamics[i] + (at - i) * (dynamics[i+1] - dynamics[i]), when);
+      for (let j = i + 1; j < dynamics.length; j++) {
+        expression.gain.linearRampToValueAtTime(dynamics[j], when + Math.max(0, step * j - offset));
+      }
+      source.connect(expression);
+      expression.connect(env);
+    } else {
+      source.connect(env);
+    }
     env.connect(dest);
     env.connect(rooms.get(dest));
-    source.onended = () => { source.disconnect(); env.disconnect(); };
+    source.onended = () => { source.disconnect(); expression?.disconnect(); env.disconnect(); };
     source.start(when, Math.min(skip, buffer.duration));
     source.stop(end + tail + .005);
     return source;

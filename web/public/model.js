@@ -16,7 +16,14 @@ export function parse(data){
        n.d<MIN||n.t<last-.00001||n.t+n.d>duration+.00001)
       throw Error('Use one lead line with non-overlapping notes from C2 to A6.')
     last=n.t+n.d
-    return {t:round(n.t),p:n.p,d:round(n.d),part:String(n.part||'Melody').slice(0,40)}
+    const note={t:round(n.t),p:n.p,d:round(n.d),part:String(n.part||'Melody').slice(0,40)}
+    if(n.dynamics!==undefined){
+      if(!Array.isArray(n.dynamics)||n.dynamics.length<2||n.dynamics.length>16||
+         !n.dynamics.every(v=>Number.isFinite(v)&&v>=0&&v<=1.2))
+        throw Error('Use 2 to 16 dynamics values between 0 and 1.2.')
+      note.dynamics=n.dynamics.slice()
+    }
+    return note
   })
   const sections=Array.isArray(data.sections)?data.sections.filter(s=>s&&Number.isFinite(s.t)&&s.t>=0&&s.t<duration)
     .map(s=>({name:String(s.name).slice(0,60),t:s.t})).sort((a,b)=>a.t-b.t):[]

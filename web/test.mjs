@@ -2,8 +2,43 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {parse,move,resize,insert,end,midi} from './public/model.js'
+import {scheduleNotes,unlock} from './public/sound.js'
+import {randomBytes,createCipheriv,webcrypto} from 'node:crypto'
 const data=JSON.parse(readFileSync(new URL('./public/crown.json',import.meta.url)))
 const {notes,duration}=parse(data)
+test('private study accepts only the score format and rejects the previous audio payload',async t=>{
+  const key=randomBytes(32)
+  const token=key.toString('base64url')
+  const original=globalThis.fetch
+  const needsCrypto=!globalThis.crypto
+  if(needsCrypto)globalThis.crypto=webcrypto
+  t.after(()=>{globalThis.fetch=original;if(needsCrypto)delete globalThis.crypto})
+  function encrypted(payload){
+    const iv=randomBytes(12)
+    const c=createCipheriv('aes-256-gcm',key,iv)
+    const body=Buffer.concat([iv,c.update(JSON.stringify(payload)),c.final(),c.getAuthTag()])
+    globalThis.fetch=async path=>{
+      assert.equal(path,'./study.bin?v=notes2')
+      return new Response(body)
+    }
+  }
+  const study={format:'composer-notes-2',title:'Study',duration,notes:notes.slice(0,2)}
+  encrypted(study)
+  assert.deepEqual(await unlock(token),{study:parse(study)})
+  encrypted({...study,mix:'old audio'})
+  await assert.rejects(unlock(token),/Unsupported study/)
+  encrypted({...study,mix:'x'.repeat(5000)})
+  await assert.rejects(unlock(token),/short score/)
+})
+test('the sampler gets the current note, offset and swell when entering a loop',()=>{
+  const line=[{t:0,p:64,d:2,dynamics:[.55,1,.7]},{t:2,p:67,d:.4}]
+  const events=[]
+  scheduleNotes((...args)=>events.push(args),null,
+    {notes:line,tone:'strings',first:.25,hi:2.25,rate:.5,boundary:5})
+  assert.deepEqual(events[0],[null,'strings',64,5,3.5,1,.5,line[0].dynamics,4])
+  assert.deepEqual(events[1],[null,'strings',67,8.5,.5,1,0,undefined,.8])
+  assert.throws(()=>parse({duration:3,notes:[{...line[0],dynamics:[1,NaN]}]}))
+})
 test('complete lead is on the recording timeline',()=>{
   assert.equal(duration,216.6)
   assert.equal(notes.length,184)
