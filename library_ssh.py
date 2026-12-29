@@ -9,7 +9,7 @@ import re
 import socket
 import subprocess
 import sys
-import tempfile
+import secrets
 
 def check(condition, msg):
     if not condition:
@@ -32,8 +32,17 @@ def volume():
           'Unexpected Composer runtime identity')
     # Use only the managed library volume visible in this live service.
     mounts=Path(f'/proc/{pid}/mountinfo').read_text().splitlines()
-    check(any(line.split()[4]=='/app/library' for line in mounts), 'No persistent library mount')
-    root=Path(f'/proc/{pid}/root/app/library')
+    runtime=Path(f'/proc/{pid}/root')
+    link=runtime/'app/library'
+    # Absolute symlinks inside the service's isolated filesystem are relative
+    # to its root, not to the SSH host. Resolve only managed volume names.
+    check(link.is_symlink() and link.lstat().st_uid==0, 'Unexpected library link')
+    target=os.readlink(link)
+    check(re.fullmatch(r'/state/[0-9]+',target), 'Not a managed state volume')
+    pattern=r'/etc/operations-dashboard/projects/\.isolation/composer/state/[a-f0-9]{32}'
+    check(any(line.split()[4]==target and re.fullmatch(pattern,line.split()[3])
+              for line in mounts), 'No persistent Composer library mount')
+    root=runtime/target[1:]
     check(root.is_dir() and not root.is_symlink() and root.stat().st_uid==account.pw_uid,
           'Unexpected storage owner or mount')
     # Never accept a path or command from an upload. Work as the service user.
@@ -51,15 +60,19 @@ def current():
     return path.read_bytes()
 
 def install(name,payload,replace=False):
-    with tempfile.NamedTemporaryFile(dir='.',delete=False) as f:
-        try:
+    # A directory inside the service's mount namespace has no absolute
+    # getcwd() in the SSH process. Use only relative, exclusive file opens.
+    tmp=Path('.upload-'+secrets.token_hex(16))
+    f=tmp.open('xb')
+    try:
+        with f:
             f.write(payload)
             f.flush()
             os.fsync(f.fileno())
-            if replace:os.replace(f.name,name)
-            else:os.link(f.name,name)
-        finally:
-            Path(f.name).unlink(missing_ok=True)
+        if replace:os.replace(tmp,name)
+        else:os.link(tmp,name)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 def main():
     volume()
