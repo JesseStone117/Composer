@@ -7,6 +7,9 @@ import wave
 import imageio_ffmpeg
 import numpy as np
 from stage import bank, short, sample, R, ease
+from instrument_rack import InstrumentRack
+
+short.update(('i','u'))
 
 # Trim the parts before they reach the room. Lead instruments change from cue to cue.
 # Section, gain, stereo position, width, send, HP corner, upper-mid trim, air
@@ -20,6 +23,7 @@ for group, *settings in [
     ('solo',    .64,-.21,.52,.43,182, -3, 1),
     ('r',       .77,-.28,1.0,.42,200, -1, 2),
     ('cl ob l', .66, .09,.55,.48,135, -1, 2),
+    ('o',       .66, .11,.55,.48, 52, -1, 2),
     ('H h',     .73,-.33,.57,.48,100, -1, 2),
     ('tr',      .54, .32,.64,.54,198, -3, 0),
     ('t',       .74, .30,.61,.41, 76, -2, 0),
@@ -33,7 +37,7 @@ for group, *settings in [
     ('L N',     .68,-.32,.72,.36,104, -2, 1),
     ('T U',     .74, .38,.73,.33, 80, -2, 1),
     ('Y Z',     .47, .27,.67,.42,210, -3, 1),
-    ('ti',      .78,-.23,.55,.25, 48,  1, 2),
+    ('ti i u',  .78,-.23,.55,.25, 48,  1, 2),
     ('d !',    1.01, .00,.69,.17, 29,  0, 3),
     ('g & %',   .74, .27,.97,.53, 74,  0, 2),
     ('x @',     .81, .47,.92,.43,207, -2, 3),
@@ -154,6 +158,7 @@ class Performance:
         self.rng=np.random.default_rng(160741)
         self.log=[]
         self.sink=self.place
+        self.instruments=InstrumentRack(self,R)
 
     def place(self,k,i,y,depth):
         """Route a completed take, or let a session capture it for a comparison."""
@@ -170,11 +175,13 @@ class Performance:
         if k=='ti' and n<44:
             choices=[choices[len(self.log)%2]]
         root,path=min(choices,key=lambda p:abs(p[0]-n))
-        source,level,onset=take(k,path)
+        patch=self.instruments.resolve(k,n,start,path)
+        source,level,onset=self.instruments.sample(k,path,take(k,path),patch)
         if reverse:
             source=source[::-1]
         cents=TUNE.get((k,root), -9 if k=='p' else -7 if k in ('J','K') else 0)
         rate=2**((n-root+.01*(rng.normal(0,2.25)-cents))/12)
+        if patch: rate*=2**(patch.get('cents',0)/1200)
         start_time=self.clock(start)+rng.normal(0,.008 if hit else .016)
         length=self.clock(start+dur)-self.clock(start)
         if hit:
@@ -200,6 +207,7 @@ class Performance:
                 length+=leave
                 release=2*leave
         count=min(round(length*R),int((len(source)-4)/rate))
+        if count<2: raise ValueError('Take or event is too short')
         offset=min(offset,max(0,(len(source)-count*rate-4)/R))
         time=np.arange(count)/R
         phase=offset*R + time*rate*R
@@ -220,11 +228,12 @@ class Performance:
             env*=np.interp(u,[0,.24,.68,1],[.90-shape,.97-.67*shape,1+.28*shape,.73+.3*shape])
         y*=(env*volume*gain*rng.uniform(.96,1.04)/(level+1e-8))[:,None]*np.sqrt([1-pos,1+pos])
         i=round(start_time*R)
+        i,y,depth=self.instruments.apply(patch,i,y,space if send is None else send)
         if i>=len(self.dry) or i+count<=0:
             return
         y=y[max(0,-i):min(count,len(self.dry)-i)]
         i=max(i,0)
-        self.sink(k,i,y,space if send is None else send)
+        self.sink(k,i,y,depth)
         self.log.append((round(i/R,4),k,n,round(len(y)/R,4),round(gain,4),path.as_posix()))
 
     def line(self,part,start,volume,phrase,attack=.12,overlap=.105,shape=0,
@@ -247,12 +256,16 @@ class Performance:
 
     def resonance(self,k,index,start,duration,level,shift,skip,low,high,pan,peak=.52):
         """Use the ringing part of a cymbal, drum or gong without repeating its strike."""
-        path=bank[k][index][1]
+        path=self.library[k][index][1]
         x=sample(path)
+        patch=self.instruments.resolve(k,index,start,path)
+        if patch.get('prepare'):
+            x,_,_=self.instruments.sample(k,path,(x,1.,0.),patch)
         count=round(duration*R)
         t=np.arange(count)
-        phase=skip*R+t*2**(shift/12)
-        assert phase[-1]+2<len(x),path
+        phase=skip*R+t*2**((shift+patch.get('cents',0)/100)/12)
+        if not len(phase) or phase[0]<0 or phase[-1]+2>=len(x):
+            raise ValueError(f'Resonance exceeds available take {path}')
         idx=phase.astype(int)
         y=x[idx]+(x[idx+1]-x[idx])*(phase-idx)[:,None]
         size=1 << (count+1024).bit_length()
@@ -263,11 +276,12 @@ class Performance:
         y*=(ease(t/count/peak)*ease((1-t/count)/(1-peak))*(.48+t/count))[:,None]
         y*=np.sqrt([1-pan,1+pan])*level/np.max([b.std() for b in np.array_split(y,round(duration*6))])
         at=round(self.clock(start)*R)
+        at,y,depth=self.instruments.apply(patch,at,y,.13 if high<200 else .57)
         if at>=len(self.dry) or at+len(y)<=0:
             return
         y=y[max(0,-at):min(len(y),len(self.dry)-at)]
         at=max(0,at)
-        self.sink(k,at,y,.13 if high<200 else .57)
+        self.sink(k,at,y,depth)
         self.log.append((round(at/R,4),'ring-'+k,shift,round(len(y)/R,4),level,path.as_posix()))
 
     def render(self,name,title):

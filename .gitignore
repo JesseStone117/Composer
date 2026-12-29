@@ -22,3 +22,5 @@ separator/
 pit/
 web/node_modules/
 *.key
+web/library/
+private/

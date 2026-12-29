@@ -1,9 +1,38 @@
 import { createServer } from 'node:http'
-import { readdirSync, statSync, createReadStream } from 'node:fs'
+import { readdirSync, statSync, createReadStream, constants } from 'node:fs'
+import { open } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { extname } from 'node:path'
+import { extname, join } from 'node:path'
 
 const root = new URL('./public/', import.meta.url)
+const library=process.env.COMPOSER_LIBRARY || fileURLToPath(new URL('./library/',import.meta.url))
+
+// The SSH publisher atomically swaps the encrypted index. Read each request
+// from one open descriptor so simultaneous uploads cannot change its size.
+async function piece(name,req,res){
+  let handle
+  try {
+    handle=await open(join(library,name),constants.O_RDONLY | (constants.O_NOFOLLOW||0) | constants.O_NONBLOCK)
+    const st=await handle.stat()
+    if(!st.isFile() || st.size<29 || st.size>(name==='index.bin'?2:100)*1024*1024) {
+      res.writeHead(404).end()
+      return
+    }
+    res.setHeader('Content-Type','application/octet-stream')
+    res.setHeader('Content-Length',st.size)
+    if(req.method==='HEAD'||res.destroyed)return res.end()
+    const stream=handle.createReadStream()
+    handle=null
+    stream.on('error',()=>res.destroy())
+    res.on('close',()=>stream.destroy())
+    stream.pipe(res)
+  } catch(err) {
+    if(!res.headersSent)res.writeHead(['ENOENT','ELOOP','ENOTDIR'].includes(err.code)?404:503).end()
+    else res.destroy()
+  } finally {
+    if(handle)await handle.close()
+  }
+}
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript',
   '.svg':'image/svg+xml','.json':'application/json','.mix':'audio/mpeg',
   '.bin':'application/octet-stream','.txt':'text/plain; charset=utf-8'}
@@ -24,6 +53,11 @@ const server = createServer((req,res)=>{
   const path = req.url.split('?')[0]
   if (!['GET','HEAD'].includes(req.method)) return res.writeHead(405,{Allow:'GET, HEAD'}).end()
   if (path === '/health') return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({service:'composer-melody-editor',ok:true}))
+  if(path.startsWith('/library/')){
+    res.setHeader('Cache-Control','private,no-store')
+    if(!/^\/library\/(index|[a-f0-9]{32})\.bin$/.test(path))return res.writeHead(404).end()
+    return void piece(path.slice(9),req,res).catch(()=>res.destroy())
+  }
   const file = files.get(path)
   if (!file) return res.writeHead(404).end()
   const size = statSync(file).size

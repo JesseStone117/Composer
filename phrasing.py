@@ -86,9 +86,11 @@ class Musicians(Ensemble):
 
     def _sustain(self,k,n,t0,t1,level,before,after,attack,release,pan,send,shape,curve):
         root,path=self.choose(k,n)
-        x,normal,onset=take(k,path)
+        patch=self.instruments.resolve(k,n,t0,path)
+        x,normal,onset=self.instruments.sample(k,path,take(k,path),patch)
         tuning=TUNE.get((k,root),0)
         rate=2**((n-root+.01*(self.rng.normal(0,1.65)-tuning))/12)
+        if patch: rate*=2**(patch.get('cents',0)/1200)
         pickup=before or min(.26,.41*attack,onset/rate)
         end=after or .29*release
         start=t0-pickup
@@ -96,6 +98,7 @@ class Musicians(Ensemble):
         # The samples differ greatly in the amount of bow noise before the pitch settles.
         skip=onset+self.rng.uniform(.24,1.51) if before else max(0,onset-rate*pickup-.016)
         count=min(round(span*R),int((len(x)-4)/rate))
+        if count<882:raise ValueError('A connected bow needs at least 20 ms of audio')
         skip=min(skip,max(0,(len(x)-count*rate-4)/R))
         t=np.arange(count)/R
         pos=skip*R+t*R*rate
@@ -117,11 +120,12 @@ class Musicians(Ensemble):
         p=seat if pan is None else pan
         y*=(env*level*amp/max(norm,1e-8))[:,None]*np.sqrt([1-p,1+p])
         i=round(start*R)
+        i,y,depth=self.instruments.apply(patch,i,y,depth if send is None else send)
         if i+count<=0 or i>=len(self.dry):
             return
         y=y[max(0,-i):min(len(y),len(self.dry)-i)]
         i=max(0,i)
-        self.sink(k,i,y,depth if send is None else send)
+        self.sink(k,i,y,depth)
         self.log.append((round(i/R,4),k,n,round(len(y)/R,4),round(level,4),path.as_posix()))
 
     def choose(self,k,n):

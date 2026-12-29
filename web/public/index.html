@@ -12,6 +12,7 @@
   <button id="open" class="outline" data-icon="folder" aria-haspopup="dialog">Open</button>
   <div class="menuAnchor"><button id="export" class="filled" data-icon="download" aria-expanded="false">Export <i data-icon="down"></i></button>
     <div id="formats" class="menu" hidden>
+      <button id="mp3" data-icon="wave" hidden>Orchestra mix <small>.mp3</small></button>
       <button id="json" data-icon="file">Composer score <small>.json</small></button>
       <button id="midi" data-icon="keys">MIDI file <small>.mid</small></button>
       <button id="copy" data-icon="copy">Copy notes</button>
@@ -100,7 +101,7 @@
 </dialog>
 <dialog id="manual"><div class="dialogtitle"><h2>Melody editor</h2><button class="icon close" aria-label="Close" data-icon="x"></button></div>
 <p id="sourceNote"></p>
-<p><span id="recordingHelp"><strong>Recording</strong> follows the full orchestral take. </span><strong>My melody</strong> plays just your notes on sampled strings or harp. Editing switches to My melody. Switch back anytime to compare.</p>
+<p><span id="recordingHelp"><strong id="mixLabel">Recording</strong> follows the full orchestral take. </span><strong>My melody</strong> plays just your notes on sampled strings or harp. Editing switches to My melody. Switch back anytime to compare.</p>
 <p>Drag vertically to change pitch. Drag onto another note to swap pitches, or into a gap to move. Pull the right edge to adjust length. Double-click or double-tap empty space to add a note. Select a note to split or delete it.</p>
 <p>Drag across the overview or time ruler to loop a passage. Click to seek. The arrows under the roll move the view. Fit shows the whole piece. <span id="speedHelp">Playback speed changes the pitch of the full recording. </span>Sampled notes keep their pitch at every speed.</p>
 <p><kbd>Space</kbd> Play or pause &nbsp; <kbd>L</kbd> Loop &nbsp; <kbd>Home</kbd> Restart<br><kbd>↑ ↓</kbd> Pitch &nbsp; <kbd>← →</kbd> Select &nbsp; <kbd>S</kbd> Split &nbsp; <kbd>Del</kbd> Remove<br><kbd>Ctrl Z</kbd> Undo &nbsp; <kbd>Ctrl Shift Z</kbd> Redo</p>

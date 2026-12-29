@@ -1,4 +1,5 @@
 export const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi))
+export const isPieceId=id=>typeof id==='string'&&/^[0-9a-f]{32}$/.test(id)
 export const round=x=>Math.round(x*10000)/10000
 export const names=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B']
 export const pitch=p=>names[p%12]+(Math.floor(p/12)-1)

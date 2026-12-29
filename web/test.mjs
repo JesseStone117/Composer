@@ -2,11 +2,11 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {parse,move,resize,insert,end,midi} from './public/model.js'
-import {scheduleNotes,unlock} from './public/sound.js'
+import {scheduleNotes,unlock,unlockPiece,unlockLibrary} from './public/sound.js'
 import {randomBytes,createCipheriv,webcrypto} from 'node:crypto'
 const data=JSON.parse(readFileSync(new URL('./public/crown.json',import.meta.url)))
 const {notes,duration}=parse(data)
-test('private study accepts only the score format and rejects the previous audio payload',async t=>{
+function privateFixture(t,expected){
   const key=randomBytes(32)
   const token=key.toString('base64url')
   const original=globalThis.fetch
@@ -18,10 +18,14 @@ test('private study accepts only the score format and rejects the previous audio
     const c=createCipheriv('aes-256-gcm',key,iv)
     const body=Buffer.concat([iv,c.update(JSON.stringify(payload)),c.final(),c.getAuthTag()])
     globalThis.fetch=async path=>{
-      assert.equal(path,'./study.bin?v=notes2')
+      assert.equal(path,expected)
       return new Response(body)
     }
   }
+  return {token,encrypted}
+}
+test('private study accepts only the score format and rejects the previous audio payload',async t=>{
+  const {token,encrypted}=privateFixture(t,'./study.bin?v=notes2')
   const study={format:'composer-notes-2',title:'Study',duration,notes:notes.slice(0,2)}
   encrypted(study)
   assert.deepEqual(await unlock(token),{study:parse(study)})
@@ -29,6 +33,37 @@ test('private study accepts only the score format and rejects the previous audio
   await assert.rejects(unlock(token),/Unsupported study/)
   encrypted({...study,mix:'x'.repeat(5000)})
   await assert.rejects(unlock(token),/short score/)
+})
+test('encrypted library preserves upload order, skips unsafe IDs and accepts an empty server',async t=>{
+  const {token,encrypted}=privateFixture(t,'./library/index.bin')
+  const pieces=['Newer','Older'].map(title=>({id:randomBytes(16).toString('hex'),title,duration,description:'<i>text</i>'}))
+  encrypted({format:'composer-library-1',pieces:[...pieces,{...pieces[0],id:'../bad'}]})
+  assert.deepEqual(await unlockLibrary(token),pieces)
+  globalThis.fetch=async()=>new Response(null,{status:404})
+  assert.deepEqual(await unlockLibrary(token),[])
+  for(const id of ['../bad','studio','','b'.repeat(31),'F'.repeat(32)]){
+    await assert.rejects(unlockPiece(token,id),/Invalid piece ID/)
+  }
+})
+test('private piece keeps the orchestra available after decoding, separate from the editable lead',async t=>{
+  const id=randomBytes(16).toString('hex')
+  const {token,encrypted}=privateFixture(t,'./library/'+id+'.bin')
+  const mp3=randomBytes(8192)
+  const payload={format:'composer-piece-1',title:'Piece',duration,description:'A study',notes:notes.slice(0,2),
+    sections:[{t:0,name:'First'}],mix:mp3.toString('base64')}
+  encrypted(payload)
+  const {score,bytes}=await unlockPiece(token,id)
+  assert.deepEqual(score,{...parse(payload),description:payload.description})
+  const transferred=bytes()
+  structuredClone(transferred,{transfer:[transferred]})
+  assert.deepEqual(Buffer.from(bytes()),mp3)
+  await assert.rejects(unlockPiece(randomBytes(32).toString('base64url'),id))
+  for(const change of [{format:'composer-notes-2'},{mix:''}]){
+    encrypted({...payload,...change})
+    await assert.rejects(unlockPiece(token,id),/Unsupported orchestra/)
+  }
+  globalThis.fetch=async()=>new Response(null,{headers:{'Content-Length':100*1024*1024+1}})
+  await assert.rejects(unlockPiece(token,id),/too large/)
 })
 test('the sampler gets the current note, offset and swell when entering a loop',()=>{
   const line=[{t:0,p:64,d:2,dynamics:[.55,1,.7]},{t:2,p:67,d:.4}]

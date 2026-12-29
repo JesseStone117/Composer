@@ -1,5 +1,5 @@
-import {Engine,fetchBytes,unlock,peaks} from './sound.js'
-import {parse,pitch,round,clamp,MIN,copy,end,insert,resize,move,midi} from './model.js'
+import {Engine,fetchBytes,unlock,unlockLibrary,unlockPiece,peaks} from './sound.js'
+import {parse,pitch,round,clamp,MIN,copy,end,insert,resize,move,midi,isPieceId} from './model.js'
 import {icon,cover} from './art.js'
 
 const $=id=>document.getElementById(id)
@@ -34,6 +34,8 @@ let lastKey=-1,lastActive=-1,lastSection=-1,waveData=[]
 const dirty=()=>JSON.stringify(notes)!==JSON.stringify(score.notes)
 const activeNotes=()=>mode==='reference'?score.notes:notes
 const studyOpen=()=>score.id==='study'
+const pieceOpen=()=>isPieceId(score.id)
+const referenceLabel=()=>studyOpen()?'Transcription':pieceOpen()?'Orchestra':'Recording'
 const referenceReady=()=>studyOpen()||!!source
 const current=()=>audio.live?audio.position():position
 const viewTime=(el,x)=>clamp((x-el.getBoundingClientRect().left)/el.clientWidth,0,1)
@@ -51,6 +53,7 @@ function save(){
 }
 function register(id,raw,bytes){
   const track={...parse(raw),id,bytes,undo:[],redo:[],instrument:raw.instrument}
+  if(isPieceId(id))track.description=raw.description
   try{
     const stored=read('notes.'+id)
     if(stored) track.draft=parse({...track,notes:stored}).notes
@@ -59,14 +62,42 @@ function register(id,raw,bytes){
   catalog.set(id,track)
 }
 function sourceHelp(){
+  if(pieceOpen())return score.description
   if(studyOpen())return 'Transcription plays the estimated high string line from 2:24 to 2:32 of your upload. Composer performs each note with its own instruments. Both versions follow the same bowing and dynamics until you edit the notes.'
   if(score.id==='crown')return 'This is a single lead line marked from the full Composer performance. It follows the foreground as the players change. Accompaniment stays in the recording.'
   return 'This draft plays a single editable lead line. Blank scores and imported notes use the sampled instruments.'
 }
 async function openScore(id){
-  if(!catalog.has(id))return
+  const entry=catalog.get(id)
+  if(!entry)return
   stop()
   const rid=++recordingId
+  $('library').close()
+  if(entry.load){
+    // Keep the previous score intact until the private package authenticates.
+    const previous=$('saved').innerHTML
+    const main=document.querySelector('main')
+    main.setAttribute('aria-busy','true')
+    main.inert=true
+    document.querySelector('header').inert=true
+    text('saved','Loading orchestra…')
+    try{
+      const loaded=await entry.load()
+      if(rid!==recordingId)return
+      register(id,loaded.score,loaded.bytes)
+    }catch{
+      if(rid!==recordingId)return
+      $('saved').innerHTML=previous
+      if(!entry.title)catalog.delete(id)
+      toast('Could not open this piece. Check the private link or try again later.')
+      if(!score)return openScore(catalog.has('study')?'study':'crown')
+      return
+    }finally{
+      main.inert=false
+      main.setAttribute('aria-busy','false')
+      document.querySelector('header').inert=false
+    }
+  }
   score=catalog.get(id)
   $('tone').value=read('tone.'+id,score.instrument)==='harp'?'harp':'strings'
   notes=score.draft
@@ -82,17 +113,19 @@ async function openScore(id){
   if(studyOpen())mode=read('study.notesMode')==='melody'?'melody':'reference'
   waveData=[]
   source=null
-  $('library').close()
   $('cover').innerHTML=cover(id)
   text('title',score.title)
   document.title=score.title+' · Composer'
   text('duration',fmt(duration))
   text('sourceNote',sourceHelp())
+  $('sourceNote').hidden=!$('sourceNote').textContent
+  $('mp3').hidden=!pieceOpen()
   $('recording').hidden=!studyOpen()&&!score.bytes
-  $('recording').innerHTML=studyOpen()?icon('keys')+'Transcription':icon('wave')+'Recording'
+  $('recording').innerHTML=icon(studyOpen()?'keys':'wave')+referenceLabel()
   $('recording').title=studyOpen()?'Hear the fixed notes played by Composer':'Hear the orchestral mix'
   $('tone').parentElement.title=studyOpen()?'Instrument for both versions':'Instrument for My melody'
   $('recordingHelp').hidden=!score.bytes
+  text('mixLabel',referenceLabel())
   $('speedHelp').hidden=!score.bytes
   $('parts').replaceChildren(...score.sections.map(s=>new Option(s.name,String(s.t))))
   $('chapters').hidden=score.sections.length<2
@@ -299,7 +332,8 @@ function controls(){
   $('loop').setAttribute('aria-pressed',loop)
   $('melody').setAttribute('aria-pressed',mode==='melody')
   $('recording').setAttribute('aria-pressed',mode==='reference')
-  const label=studyOpen()?'2:24 – 2:32  ·  Played by Composer':score.id==='crown'?'Full score  ·  9 sections':'Draft  ·  '+fmt(duration,1)
+  const label=pieceOpen()?'Orchestra  ·  '+fmt(duration,1):
+    studyOpen()?'2:24 – 2:32  ·  Played by Composer':score.id==='crown'?'Full score  ·  9 sections':'Draft  ·  '+fmt(duration,1)
   const count=activeNotes().length
   text('meta',label+'  ·  '+count+(count===1?' note':' notes'))
 }
@@ -324,7 +358,7 @@ function paint(){
     lastKey=key
   }
   const part=studyOpen()?($('tone').value==='harp'?'Harp':'Strings'):n?.part
-  text('now',n?(part+'  ·  '+pitch(n.p)):mode==='reference'?(studyOpen()?'Transcription':'Recording'):dirty()?'Edited melody':'My melody')
+  text('now',n?(part+'  ·  '+pitch(n.p)):mode==='reference'?referenceLabel():dirty()?'Edited melody':'My melody')
   $('now').classList.toggle('edited',mode==='melody'&&dirty())
   const chapter=score.sections.filter(s=>s.t<=t+.001).length-1
   if(chapter!==lastSection){
@@ -612,7 +646,7 @@ grid.addEventListener('click',e=>{
   }
 })
 window.addEventListener('keydown',e=>{
-  if(e.target.closest('dialog,input,select')||!score||gesture)return
+  if(e.target.closest('dialog,input,select')||!score||gesture||document.querySelector('main').inert)return
   const k=e.key.toLowerCase()
   if(e.ctrlKey||e.metaKey){
     if(k==='z'||k==='y'){e.preventDefault();historyChange(k==='y'||e.shiftKey?1:0)}
@@ -630,19 +664,27 @@ window.addEventListener('keydown',e=>{
 
 function showCatalog(){
   stop()
+  renderCatalog()
+  $('library').showModal()
+}
+function renderCatalog(){
   const choices=[]
-  for(const item of catalog.values()){
+  // Keep built-in entries first and drafts after the newest-first library.
+  const items=[...catalog.values()].sort((a,b)=>Number(a.id.startsWith('draft-'))-Number(b.id.startsWith('draft-')))
+  for(const item of items){
     const button=document.createElement('button')
+    button.dataset.id=item.id
     const same=score.id===item.id
     button.setAttribute('aria-current',same)
     button.innerHTML='<span class="cover">'+cover(item.id)+'</span><span class="label"><strong></strong><small></small></span>'+icon(same?'check':'right')
     button.querySelector('strong').textContent=item.title
-    button.querySelector('small').textContent=(item.id==='study'?'Reference study':item.id==='crown'?'Full score':'Draft')+' · '+fmt(item.duration)+' · '+item.draft.length+' notes'
+    const type=isPieceId(item.id)?'Orchestra':item.id==='study'?'Reference study':item.id==='crown'?'Full score':'Draft'
+    button.querySelector('small').textContent=type+' · '+fmt(item.duration)+(item.draft?' · '+item.draft.length+' notes':'')+
+      (item.description?' · '+item.description:'')
     button.onclick=()=>same?$('library').close():openScore(item.id)
     choices.push(button)
   }
   $('catalog').replaceChildren(...choices)
-  $('library').showModal()
 }
 click('open',showCatalog)
 click('switch',showCatalog)
@@ -696,11 +738,13 @@ function download(content,ext,type){
   const a=document.createElement('a')
   const blob=new Blob([content],{type})
   a.href=URL.createObjectURL(blob)
-  a.download=(score.title.replace(/[^a-zA-Z0-9 -]+/g,'').trim()||'Composer')+' - melody.'+ext
+  const title=score.title.replace(/[^a-zA-Z0-9 -]+/g,'').trim().replace(/ +/g,' ')||'Composer'
+  a.download=title+(ext==='mp3'?' - orchestra.':' - melody.')+ext
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),5000)
   closeFormats()
 }
+click('mp3',()=>{if(pieceOpen())download(score.bytes(),'mp3','audio/mpeg')})
 click('json',()=>download(JSON.stringify({
   version:1,title:score.title,duration,notes,sections:score.sections,instrument:$('tone').value
 },null,2),'json','application/json'))
@@ -713,23 +757,44 @@ click('copy',async()=>{
   }catch{toast('Clipboard unavailable. Use Export to save your notes.')}
 })
 window.addEventListener('resize',()=>{if(score)render()})
+window.addEventListener('hashchange',()=>location.reload())
+async function loadCatalog(token,requested){
+  // A missing index must never block a built-in score or a direct private link.
+  const pieces=await unlockLibrary(token).catch(()=>[])
+  if(requested&&!pieces.some(item=>item.id===requested))pieces.push({id:requested})
+  for(const item of pieces){
+    catalog.set(item.id,{...item,load:async()=>{
+      const result=await unlockPiece(token,item.id)
+      write('study',token)
+      return result
+    }})
+  }
+  if($('library').open)renderCatalog()
+}
 async function init(){
-  const hash=location.hash.slice(1)
-  const token=new URLSearchParams(hash).get('study')||read('study')
-  let privateData
+  const params=new URLSearchParams(location.hash.slice(1))
+  const token=params.get('key')||params.get('study')||read('study')
+  const requested=isPieceId(params.get('piece'))?params.get('piece'):null
   if(token){
     try{
-      privateData=await unlock(token)
+      const privateData=await unlock(token)
       write('study',token)
       register('study',privateData.study)
-    }catch{toast('This study link could not be opened. The full score is available.')}
+    }catch{if(!requested)toast('This study link could not be opened. The full score is available.')}
   }
   const crown=await (await fetch('./crown.json')).json()
   register('crown',crown,()=>fetchBytes('./crown.mix'))
+  if(token&&(catalog.has('study')||requested)){
+    const loading=loadCatalog(token,requested)
+    if(requested)await loading
+  }
   for(const [id,draft] of Object.entries(read('drafts',{}))){
     try{if(id.startsWith('draft-'))register(id,draft)}catch{}
   }
-  const where=hash==='crown'?'crown':privateData&&hash.startsWith('study=')?'study':read('last')
+  const last=read('last')
+  const fallback=catalog.has('study')?'study':'crown'
+  if(params.has('piece')&&(!requested||!token))toast('Open this piece with its complete private link.')
+  const where=params.has('piece')?requested||fallback:params.has('study')?'study':params.has('crown')?'crown':isPieceId(last)?fallback:last
   await openScore(catalog.has(where)?where:'crown')
 }
 init().catch(e=>{text('title','Unable to load the score');text('meta','Refresh to retry.');text('saved','Offline');toast(e.message);console.error(e)})

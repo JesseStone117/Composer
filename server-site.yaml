@@ -121,7 +121,7 @@ primary:
     runtime: node
     entrypoint: server.js
     arguments: []
-  writableDirectories: []
+  writableDirectories: [library]
 services: []
 databases: []
 environment: [] # Keys only. Enter private values in the dashboard.

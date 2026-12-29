@@ -1,21 +1,60 @@
 import {loadSampler} from './sampler.js'
-import {end,parse} from './model.js'
+import {end,parse,isPieceId} from './model.js'
 
 export async function fetchBytes(path){
   const r=await fetch(path)
   if(!r.ok) throw Error('Could not load '+path+'. Please reload the page.')
   return r.arrayBuffer()
 }
-export async function unlock(token){
-  const raw=Uint8Array.from(atob(token.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
+function decode64(value){
+  const binary=atob(value)
+  const bytes=new Uint8Array(binary.length)
+  for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i)
+  return bytes
+}
+async function decrypt(token,path,limit,error,optional=false){
+  const raw=decode64(token.replaceAll('-','+').replaceAll('_','/'))
+  if(raw.length!==32)throw Error('Invalid link.')
   const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+  const response=await fetch(path,{cache:'no-store'})
+  if(optional&&response.status===404)return null
+  if(!response.ok)throw Error('The private file is unavailable.')
+  if(Number(response.headers.get('Content-Length'))>limit)throw Error(error)
+  const bytes=await response.arrayBuffer()
+  if(bytes.byteLength>limit)throw Error(error)
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(bytes,0,12)},key,new Uint8Array(bytes,12))
+  return JSON.parse(new TextDecoder().decode(data))
+}
+export async function unlock(token){
   // The earlier package included a clip. Always request the score-only version.
-  const bytes=await fetchBytes('./study.bin?v=notes2')
-  if(bytes.byteLength>4096)throw Error('The study must contain only a short score.')
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))
-  const payload=JSON.parse(new TextDecoder().decode(data))
+  const payload=await decrypt(token,'./study.bin?v=notes2',4096,'The study must contain only a short score.')
   if(payload.format!=='composer-notes-2'||'mix' in payload)throw Error('Unsupported study format.')
   return {study:parse(payload)}
+}
+export async function unlockLibrary(token){
+  const data=await decrypt(token,'./library/index.bin',2*1024*1024,'The catalog is too large.',true)
+  if(data===null)return []
+  if(data.format!=='composer-library-1'||!Array.isArray(data.pieces))throw Error('Unsupported library format.')
+  const pieces=[]
+  for(const item of data.pieces){
+    if(!isPieceId(item?.id)||typeof item.title!=='string'||!Number.isFinite(item.duration)||
+       item.duration<1||item.duration>3600)continue
+    pieces.push({id:item.id,title:item.title.slice(0,72),duration:item.duration,
+      description:typeof item.description==='string'?item.description:''})
+  }
+  return pieces
+}
+export async function unlockPiece(token,id){
+  if(!isPieceId(id))throw Error('Invalid piece ID.')
+  const payload=await decrypt(token,'./library/'+id+'.bin',100*1024*1024,'The orchestra file is too large.')
+  if(payload.format!=='composer-piece-1'||typeof payload.mix!=='string'||!payload.mix)
+    throw Error('Unsupported orchestra format.')
+  const score=parse(payload)
+  score.description=typeof payload.description==='string'?payload.description:''
+  const mix=decode64(payload.mix)
+  // Web Audio takes ownership of the input buffer. Retain the compressed
+  // performance in memory for MP3 export and reopening the score.
+  return {score,bytes:()=>mix.slice().buffer}
 }
 
 // The editor, reference and offline renders share one note scheduler.

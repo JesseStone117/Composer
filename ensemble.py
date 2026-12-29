@@ -11,7 +11,7 @@ class Ensemble(Performance):
         self.clock=clock
         super().__init__(duration)
         self.voices=np.zeros_like(self.send)
-        self.library=dict(bank)
+        self.library={key:list(items) for key,items in bank.items()}
         self.counts={}
         def group(k,base,pattern,notes):
             paths=sorted(Path('players').glob(pattern+'.wav'))

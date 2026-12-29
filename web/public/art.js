@@ -1,3 +1,4 @@
+import {isPieceId} from './model.js'
 const paths={
  folder:'M3 19h17a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H11L9 4H4a2 2 0 0 0-2 2v12a1 1 0 0 0 1 1Z M2 10h19',
  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
@@ -32,7 +33,8 @@ export function icon(id){
 let sequence=0
 export function cover(id){
  const n='cover'+sequence++
- const [sky,fog,rock]=id==='study'?['#5f2b28','#ffc27e','#462631']:id==='crown'?['#213045','#bcd5d4','#233345']:['#483056','#e1bad4','#382343']
+ const [sky,fog,rock]=isPieceId(id)?['#1b1831','#ed9668','#4a2943']:
+  id==='study'?['#5f2b28','#ffc27e','#462631']:id==='crown'?['#213045','#bcd5d4','#233345']:['#483056','#e1bad4','#382343']
  const line=(y,amount,seed)=>Array.from({length:161},(_,i)=>{
    const h=Math.sin(i*.09+seed)+.67*Math.cos(i*.246+seed)+.27*Math.cos(i*.65+seed)+.17*Math.sin(i*2.72)
    return i+' '+(y+h*amount+Math.sin(i*.038+seed)*14).toFixed(1)
