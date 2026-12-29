@@ -101,7 +101,7 @@ def mix(dry,orchestra,voices):
                 result[i-1024:i,c]+=block[-1024:]
     return result
 
-def tag_wave(filename,title):
+def tag_wave(filename,title,credits=CREDITS):
     """Embed the recording attributions with the uncompressed master."""
     def chunk(tag,data):
         return tag+len(data).to_bytes(4,'little')+data+(b'\0' if len(data)%2 else b'')
@@ -109,7 +109,7 @@ def tag_wave(filename,title):
         assert fp.read(4)==b'RIFF'
         fp.seek(0,2)
         fp.write(chunk(b'LIST',b'INFO'+chunk(b'INAM',title.encode()+b'\0')+
-                       chunk(b'ICMT',CREDITS.encode()+b'\0')))
+                       chunk(b'ICMT',credits.encode()+b'\0')))
         length=fp.tell()
         fp.seek(4)
         fp.write((length-8).to_bytes(4,'little'))

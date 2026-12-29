@@ -6,12 +6,36 @@ from pathlib import Path
 
 import numpy as np
 from colour import colour, validate
+from bowing import bowing, validate_bowing
 from takesmith import prepare
 
 def bounded(name,x,lo,hi):
     if isinstance(x,bool) or not isinstance(x,(int,float)) or not lo<=x<=hi:
         raise ValueError(f'{name} must be between {lo} and {hi}')
     return x
+
+def attack_frame(audio,rate,threshold_db=-14):
+    """First audible 2 ms block relative to the loudest block in the first 350 ms.
+
+    The linked stereo gate is measured on a fully shaped take. Return None
+    for silence so a silent event keeps its original schedule.
+    """
+    bounded('attack threshold',threshold_db,-48,-1)
+    if not isinstance(rate,(int,float)) or not 8000<=rate<=384000:
+        raise ValueError('Expected a sample rate between 8000 and 384000 Hz')
+    x=np.asarray(audio)
+    if x.ndim!=2 or x.shape[1]!=2 or x.dtype.kind!='f':
+        raise ValueError('Expected a floating point stereo take')
+    x=x[:round(rate*.35)].astype('d',copy=False)
+    if not len(x):return None
+    if not np.isfinite(x).all():raise ValueError('Nonfinite take')
+    stride=round(rate*.002)
+    starts=np.arange(0,len(x),stride)
+    energy=np.add.reduceat(np.einsum('ij,ij->i',x,x),starts)
+    energy[-1]*=stride/(len(x)-starts[-1])
+    peak=energy.max()
+    if not peak:return None
+    return int(starts[np.argmax(energy>=peak*10**(threshold_db/10))])
 
 def _check_path(name,points,rate):
     if not isinstance(points,(tuple,list)) or not 2<=len(points)<=16:
@@ -69,6 +93,8 @@ class InstrumentRack:
                 if names==['*'] or k in names for _,path in items):
             raise ValueError(f'Unknown take {source!r}')
         dsp=dict(settings)
+        if 'bowing' in dsp:
+            validate_bowing(dsp.pop('bowing'),self.rate)
         if 'take_from' in dsp:
             root=dsp.pop('take_from')
             bounded('recorded pitch',root,0,127)
@@ -83,6 +109,7 @@ class InstrumentRack:
                 raise ValueError('Use up to eight harmonic gains starting at the fundamental')
             for g in gains:bounded('harmonic gain',g,-12,12)
         for name,lo,hi in [('db',-90,18),('cents',-1200,1200),('delay_ms',-250,250),
+                           ('sync_attack_db',-48,-1),
                            ('balance',-1,1),('room',0,3),('attack_s',0,30),('release_s',0,30)]:
             if name in dsp: bounded(name,dsp.pop(name),lo,hi)
         if 'curve' in dsp:
@@ -185,7 +212,7 @@ class InstrumentRack:
             self._cache[key]=(y,level,onset)
         return self._cache[key]
 
-    def apply(self,settings,i,y,depth):
+    def apply(self,settings,i,y,depth,*,cue=None):
         """Shape a note after its own dynamics, before room sends and capture."""
         if not settings:return i,y,depth
         dsp=settings.copy()
@@ -193,7 +220,9 @@ class InstrumentRack:
         dsp.pop('cents',None)
         dsp.pop('pitch_path',None)
         motion=dsp.pop('tone_path',None)
-        i+=round(dsp.pop('delay_ms',0)*self.rate/1000)
+        strokes=dsp.pop('bowing',None)
+        delay=round(dsp.pop('delay_ms',0)*self.rate/1000)
+        sync=dsp.pop('sync_attack_db',None)
         depth*=dsp.pop('room',1.)
         db=dsp.pop('db',0)
         balance=dsp.pop('balance',0)
@@ -208,9 +237,13 @@ class InstrumentRack:
         # Shape before balance so reducing stereo width does not undo placement.
         y=colour(y,self.rate,**dsp) if dsp else y.copy()
         if motion:y=_moving_eq(y,self.rate,motion)
+        if strokes is not None:y=bowing(y,self.rate,**strokes)
         y*=10**(db/20)*np.sqrt([1-balance,1+balance])
         if curve is not None:
             y*=np.interp(np.linspace(0.,1.,len(y)),np.linspace(0.,1.,len(curve)),curve)[:,None]
         if rise: y[:rise]*=np.sin(np.linspace(0,np.pi/2,min(len(y),rise)))[:,None]
         if fall: y[-fall:]*=np.sin(np.linspace(np.pi/2,0,min(len(y),fall)))[:,None]
-        return i,y,depth
+        if sync is not None:
+            offset=attack_frame(y,self.rate,sync)
+            if offset is not None:i=(i if cue is None else cue)-offset
+        return i+delay,y,depth

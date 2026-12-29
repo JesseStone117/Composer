@@ -144,7 +144,7 @@ class Musicians(Ensemble):
         p=seat if pan is None else pan
         y*=(env*level*amp/max(norm,1e-8))[:,None]*np.sqrt([1-p,1+p])
         i=round(start*R)
-        i,y,depth=self.instruments.apply(patch,i,y,depth if send is None else send)
+        i,y,depth=self.instruments.apply(patch,i,y,depth if send is None else send,cue=round(t0*R))
         if i+count<=0 or i>=len(self.dry):
             return
         y=y[max(0,-i):min(len(y),len(self.dry)-i)]

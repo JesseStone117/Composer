@@ -189,7 +189,8 @@ class Performance:
         cents=TUNE.get((k,root), -9 if k=='p' else -7 if k in ('J','K') else 0)
         rate=2**((n-root+.01*(rng.normal(0,2.25)-cents))/12)
         if patch: rate*=2**(patch.get('cents',0)/1200)
-        start_time=self.clock(start)+rng.normal(0,.008 if hit else .016)
+        cue=self.clock(start)
+        start_time=cue+rng.normal(0,.008 if hit else .016)
         length=self.clock(start+dur)-self.clock(start)
         explicit=offset is not None and not join
         remaining=max(0.,onset-(offset or 0.))
@@ -246,7 +247,7 @@ class Performance:
             env*=np.interp(u,[0,.24,.68,1],[.90-shape,.97-.67*shape,1+.28*shape,.73+.3*shape])
         y*=(env*volume*gain*rng.uniform(.96,1.04)/(level+1e-8))[:,None]*np.sqrt([1-pos,1+pos])
         i=round(start_time*R)
-        i,y,depth=self.instruments.apply(patch,i,y,space if send is None else send)
+        i,y,depth=self.instruments.apply(patch,i,y,space if send is None else send,cue=round(cue*R))
         if i>=len(self.dry) or i+count<=0:
             return
         y=y[max(0,-i):min(count,len(self.dry)-i)]
@@ -302,13 +303,17 @@ class Performance:
         self.sink(k,at,y,depth)
         self.log.append((round(at/R,4),'ring-'+k,shift,round(len(y)/R,4),level,path.as_posix()))
 
-    def render(self,name,title):
+    def render(self,name,title,*,master=None):
+        """Use master={} for a static-gain export with optional mastering controls."""
         with open(name+'-notes.tsv','w',newline='') as fp:
             writer=csv.writer(fp,delimiter='\t')
             writer.writerow(['cue','part','pitch_or_index','seconds','gain','source'])
             writer.writerows(sorted(self.log))
         print(len(self.log),'events',flush=True)
         out=self.mixdown(self.dry,self.send)
+        if master is not None:
+            from mastering import export_master
+            return export_master(name,out,R,title,self.credits,**master)
         head=min(4000,len(out))
         tail=min(R,len(out))
         out[:head]*=ease(np.linspace(0,1,head))[:,None]

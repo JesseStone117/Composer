@@ -105,4 +105,30 @@ wide = low_reflections(mix, amount=.25, low=48, high=190)
 
 The low and high limits are in Hz. The return adds opposite signals to the two channels, so the mono sum stays the same. Start with a low amount and check speakers and headphones. A strong return can pull the bass to one side or make it diffuse. The original mix stays unchanged.
 
-Check with `python -m unittest test_expression test_balance test_rack test_colour test_takesmith test_audition`. For the web workflow see [publishing](Publishing.md).
+## Shape a measured tremolo
+
+Start with a recorded bow and listen for its existing motion. A regular retrigger can sound mechanical. Use a small change in pressure on the sustained recording and check it against the original take at the same level.
+
+```python
+with players.instruments.use('r', bowing=dict(
+        hz=11.8, end_hz=12.6, depth_db=2.4, split_hz=820,
+        body=.28, jitter=.06, alternate=.14, seed=72)):
+    players.play('r', 62, 1.0, 4.8, .35, attack=.18, release=.31)
+```
+
+The rate counts each direction of travel as one stroke. `depth_db` sets the amount of movement in the upper band. `body` applies a fraction of that movement below `split_hz`. A value of 1 moves both bands together. `jitter` changes spacing and strength, and `alternate` reduces every other stroke. The local seed gives a desk a repeatable motion without changing the random choices of other players. Set `depth_db=0` to bypass the effect.
+
+## Align the sound of an attack
+
+The beginning of a recording can precede the audible strike. For a cue that must land precisely, set `sync_attack_db` on that note. Use the ordinary timing variation for the other players.
+
+```python
+with players.instruments.use('ti', sync_attack_db=-14, delay_ms=8):
+    players.play('ti', 48, 3.0, .8, .47, release=.21)
+```
+
+Composer measures the shaped take in stereo blocks of about 2 ms and looks for the first block within 14 dB of the loudest block in the first 350 ms. It places that block at the written cue, then applies the 8 ms delay. The initial pickup can now begin earlier than the cue. Leave space at the start of the piece to retain it. A slow fade or a breath can trigger the detector early, so check an exposed note first. The calculation leaves silent takes on their existing schedule.
+
+See [mixing and export](Finishing.md) for stereo automation, peak control and multitrack MIDI. For the web workflow see [publishing](Publishing.md).
+
+Run `python -m unittest test_expression test_balance test_rack test_colour test_takesmith test_audition test_bowing test_sync_attack` to check the performance controls.
