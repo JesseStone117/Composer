@@ -7,7 +7,7 @@ import {parseArgs} from 'node:util'
 import {parse} from './web/public/model.js'
 
 const {values:v,positionals:[notes,mp3,...extra]}=parseArgs({
-  options:{...Object.fromEntries(['key','local','ssh','description','id'].map(k=>[k,{type:'string'}])),
+  options:{...Object.fromEntries(['key','local','ssh','description','id','log'].map(k=>[k,{type:'string'}])),
     public:{type:'boolean'},study:{type:'boolean'}},
   allowPositionals:true})
 function requireThat(condition,message){if(!condition)throw Error(message)}
@@ -38,7 +38,21 @@ function ssh(args,input) {
   requireThat(result.status===0,result.stderr.toString().trim()||'SSH transfer failed')
   return result.stdout
 }
-const score=parse(JSON.parse(read(notes,'utf8')))
+const source=JSON.parse(read(notes,'utf8'))
+const sibling=mp3?.replace(/\.mp3$/i,'-notes.tsv')
+if(v.study)requireThat(!v.log&&!source.orchestra,'Publish a full performance to include orchestra parts.')
+const log=v.log||(!source.orchestra&&sibling&&sibling!==mp3&&existsSync(sibling)?sibling:null)
+if(log){
+  const converter=new URL('./orchestra_score.py',import.meta.url)
+  const {fileURLToPath}=await import('node:url')
+  const result=spawnSync(process.platform==='win32'?'python':'python3',
+    ['-B',fileURLToPath(converter),log,String(source.duration)],
+    {encoding:'utf8',maxBuffer:10*1024**2,windowsHide:true})
+  if(result.error)throw result.error
+  requireThat(result.status===0,result.stderr||'Could not read performance log')
+  source.orchestra=JSON.parse(result.stdout)
+}
+const score=parse(source)
 if(v.study){
   const bytes=encode({format:'composer-notes-2',...score})
   requireThat(bytes.length<=4096,'Study must fit in 4 KiB')
@@ -84,5 +98,6 @@ if(v.ssh){
   requireThat(sha(previous())===sha(old),'Local catalog changed. Retry.')
   renameSync(dest+'.'+id,dest)
 }
-console.log('Published',score.title,score.duration+'s',score.notes.length+' lead notes,',catalog.pieces.length+' pieces')
+console.log('Published',score.title,score.duration+'s',score.notes.length+' lead notes,',
+  (score.orchestra?.length||0)+' orchestra parts,',catalog.pieces.length+' pieces')
 console.log('Open #piece='+id)

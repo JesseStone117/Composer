@@ -4,7 +4,11 @@ The homepage lists public recordings newest first, followed by the short study, 
 
 ## Listen and share
 
-**Orchestra** plays the original mix and **My melody** auditions the editable lead through sampled strings or harp. The built-in Crown VII calls the original mix **Recording**. The eight-second study has a fixed **Transcription** and an editable lead, both played by Composer.
+**Orchestra** plays the full mix. Each row shows one part. The brighter bars show which notes are sounding. Select a bar to jump to its start and inspect its pitch and timing. **Find part** scrolls to an instrument. **Fit** shows the whole performance in time and **Compact rows** shows more players at once. Unpitched drums and cymbals show hits. Older performances without an instrument log show only the lead.
+
+**My melody** auditions the editable lead through sampled strings or harp. Changes here leave the original performance intact. The eight-second study has a fixed **Transcription** and an editable lead, both played by Composer.
+
+One-minute takes with the same title before the middle dot offer a **Blind comparison** link below the timeline. Switch during playback to compare the same instant. Reveal the results to see the titles.
 
 Use **Library** to switch scores. **Copy link** shares the public library or the current original score. The link omits edits and local drafts. Direct links end in `#library`, `#piece=<id>`, `#study` or `#crown`. Older links open the same public view and obsolete credentials are removed from the address bar and browser storage.
 
@@ -14,7 +18,7 @@ The browser reads the public catalog, short note-only study and built-in score f
 
 Press **Fit** for the whole contour or choose a section below the roll. Click to seek or drag over the waveform to set a loop. Drag vertically to repitch. Drop on a different note to exchange pitches without changing the rhythm. Pull the right edge to resize. Double-click an empty lane to insert.
 
-Use **Library → Make a copy** to branch a draft. Edits stay on this device. Use **Export → Composer score** and **Import score** to move a draft to another browser. Export before clearing browser data.
+Use **Library → Make a copy** to branch a draft. Edits stay on this device. Use **Export → Melody score** and **Import score** to move a draft to another browser. Export before clearing browser data.
 
 ## Local playback
 

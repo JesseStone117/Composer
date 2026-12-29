@@ -10,6 +10,8 @@ From the repository root, provide the finished MP3 and its matching Composer JSO
 node publish.mjs private/score.json private/mix.mp3 --public --ssh $composerHost --description "An orchestral study in three movements"
 ```
 
+When a matching `mix-notes.tsv` sits next to `mix.mp3`, the uploader uses Python to include every recorded instrument event. Use `--log path/to/performance.tsv` to specify a different log. A score with an embedded `orchestra` array already has its parts. Explicit logs override embedded parts. Without either source, the viewer shows just the melody. Sample filenames are excluded from the published score.
+
 Each upload has its own ID. The command prints a fragment that you can append to the site URL, for example `#piece=<id>`. Refresh the homepage for the new catalog. A listener's edits stay in their browser. The browser has no write access to the library.
 
 The publisher checks the host and service, drops privileges to the service account, and writes to its verified persistent mount. It validates the score, checks the transferred bytes and stores the combined package before updating the catalog. If another upload changed the index during transfer, it stops. Refresh before repeating an interrupted transfer. A failure can leave an unlisted package, while the previous catalog remains usable.

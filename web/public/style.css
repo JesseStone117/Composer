@@ -234,3 +234,48 @@ kbd{padding:1px 4px;background:#34363e;border-radius:4px;color:white;font-size:1
  body.browsing #share span{display:inline}
 }
 @media(max-width:390px){#open svg,.mode i:first-child,.mode button svg{display:none}.mode .drop select{padding-left:8px!important}.tools .divider{display:none}.top{gap:3px}#gridSelect select{max-width:57px}.transport{gap:3px;padding:8px 6px}.strip:has(#selection:not([hidden])) #chapters{display:none}}
+
+/* The orchestra and melody share a transport, time ruler and zoom controls. */
+.fullScore .history,.fullScore .tools>.divider,.fullScore #split,.fullScore #del,.fullScore #reset,.fullScore #gridSelect,
+.fullScore .corner i,.fullScore .scrollPitch,.editor:not(.fullScore) #inspect{display:none}
+#orchestraTools,#inspect{display:flex;align-items:center;gap:10px}
+#jumpPart{width:126px;color:var(--ink);background:#26282f;border:1px solid #3a3d46;border-radius:7px}
+#orchestraTools .drop i{z-index:2}
+#editLead{color:var(--accent);padding-inline:9px}
+.fullScore .roll{--key:clamp(160px,17vw,222px);--height:clamp(330px,48vh,680px)}
+.fullScore #ruler{margin-right:var(--gutter,0px)}
+.fullScore .corner{font-size:12px;color:#c6c8d1}
+#compact{width:100%;height:100%;min-height:0;justify-content:start;padding:0 0 0 16px;font-size:12px;border-radius:0}
+#compact[aria-pressed=true]{color:var(--accent)}
+#ensemble{grid-column:1/-1;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;scrollbar-color:#646876 #1d1f23;scrollbar-width:thin}
+#ensemble:focus-visible,.partName:focus-visible{outline-offset:-2px}
+#ensembleBody{position:relative;min-height:100%}
+.partRow{display:grid;grid-template-columns:var(--key) minmax(0,1fr);min-height:var(--lane);background:#22242b;border-bottom:1px solid #353740}
+.partRow:nth-child(even){background:#1d1f25}
+.partName{justify-content:start;text-align:left;line-height:1.22;padding:6px 10px 6px 16px;gap:10px;white-space:normal;overflow-wrap:anywhere;font-size:13px;color:#c0c4cc;border-radius:0;border-right:var(--seam);background:#23252c}
+.partName:before{content:"";display:block;flex:none;width:7px;height:7px;border-radius:50%;background:var(--tint);opacity:.57}
+.partRow.playing .partName{color:var(--ink);background:#2e3039}
+.partRow.playing .partName:before{opacity:1;box-shadow:0 0 7px var(--tint)}
+.partLane{position:relative;overflow:hidden;cursor:crosshair}
+#ensembleTime{position:absolute;inset:0 0 0 var(--key);pointer-events:none;overflow:hidden}
+#ensembleTicks{position:absolute;inset:0}
+#ensembleLoop{position:absolute;inset-block:0;background:#ffaf7405;border-inline:1px dashed #ffb580ba;box-shadow:0 0 0 4000px #06050761;z-index:2}
+#ensembleNeedle{position:absolute;inset-block:0;width:2px;background:#fff4d7;box-shadow:0 0 6px #0005;z-index:3}
+.partNote{position:absolute;z-index:1;display:block;min-height:0;min-width:2px;overflow:hidden;padding:0;text-align:center;font:600 10px/1 ui-monospace,Consolas,monospace;border-radius:4px;opacity:var(--strength,1);color:#17181c;background:var(--tint);box-shadow:inset 0 0 0 1px #17181d50}
+.partNote.sounding{opacity:1;box-shadow:0 0 8px #f9e9d630;background:color-mix(in srgb,var(--tint) 58%,white)}
+.partNote:hover:not(:disabled),.partNote.inspected{background:#fff6e4;color:#1c1c1c;opacity:1;outline:1px solid var(--tint);outline-offset:1px}
+#inspect{padding:2px 14px 2px 20px;color:#f6ddc5;font-size:13px;font-variant-numeric:tabular-nums;justify-content:space-between;border-top:var(--seam);background:#2a2828;overflow-wrap:anywhere}
+.fullScore .compactRows{--height:clamp(330px,calc(var(--tracks)*23px),62vh)}
+.compactRows .partRow{min-height:clamp(22px,calc(var(--height)/var(--tracks)),44px)}
+.compactRows .partName{padding-block:2px;min-height:0;font-size:12px}
+.compactRows .partNote{font-size:0;border-radius:2px;min-height:2px}
+@media(max-width:620px){
+ .fullScore .roll{--key:clamp(95px,30vw,142px);--height:clamp(300px,44svh,530px)}
+ .partName,.compactRows .partName,#compact{font-size:11px;padding-inline:7px;gap:6px}
+ .partName:before{width:5px;height:5px}
+ #orchestraTools{gap:2px}#jumpPart{width:95px;padding-left:6px;font-size:12px}
+ #editLead{padding:0 4px;font-size:12px;gap:4px}
+ #inspect{padding:3px 7px 3px 11px;font-size:12px}
+ #inspect .icon{width:24px}
+}
+@media(max-width:370px){#editLead svg{display:none}.fullScore .tools .icon,.fullScore #fit{width:28px}.top .brand{font-size:0;gap:0}.clock .slash,#duration{display:none}}

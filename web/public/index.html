@@ -14,9 +14,9 @@
   <div class="menuAnchor"><button id="export" class="filled" data-icon="download" aria-expanded="false">Export <i data-icon="down"></i></button>
     <div id="formats" class="menu" hidden>
       <button id="mp3" data-icon="wave" hidden>Orchestra mix <small>.mp3</small></button>
-      <button id="json" data-icon="file">Composer score <small>.json</small></button>
-      <button id="midi" data-icon="keys">MIDI file <small>.mid</small></button>
-      <button id="copy" data-icon="copy">Copy notes</button>
+      <button id="json" data-icon="file">Melody score <small>.json</small></button>
+      <button id="midi" data-icon="keys">Melody MIDI <small>.mid</small></button>
+      <button id="copy" data-icon="copy">Copy melody notes</button>
     </div>
   </div>
   <button class="icon" id="help" data-icon="help" title="How to use Composer" aria-label="How to use Composer"></button>
@@ -51,6 +51,10 @@
       <div class="volume"><button class="icon" id="mute" data-icon="volume" aria-label="Mute"></button><input type="range" id="volume" min="0" max="1" value=".8" step=".01" aria-label="Volume"></div>
     </div>
     <div class="tools">
+      <div id="orchestraTools" hidden>
+        <label class="drop"><select id="jumpPart" aria-label="Jump to instrument"></select><i data-icon="down"></i></label>
+        <button id="editLead" data-icon="music" title="Open the editable lead line in My melody">Edit melody</button>
+      </div>
       <div class="history">
         <button class="icon" id="undo" title="Undo (Ctrl Z)" aria-label="Undo" data-icon="undo" disabled></button>
         <button class="icon" id="redo" title="Redo (Ctrl Shift Z)" aria-label="Redo" data-icon="redo" disabled></button>
@@ -63,17 +67,29 @@
       <label class="drop" id="gridSelect" title="Snap timing to grid"><i data-icon="magnet"></i><select aria-label="Snap timing" id="snap"><option value="0">Free</option><option value=".05">0.05s</option><option value=".1">0.1s</option><option value=".25">0.25s</option><option value=".5">0.5s</option></select><i data-icon="down"></i></label>
       <span class="divider"></span>
       <button class="icon" id="out" title="Zoom out" aria-label="Zoom out" data-icon="minus"></button>
-      <button id="fit" title="Show the entire melody" data-icon="fit">Fit</button>
+      <button id="fit" title="Show the entire timeline" aria-label="Fit entire timeline" data-icon="fit">Fit</button>
       <button class="icon" id="in" title="Zoom in" aria-label="Zoom in" data-icon="plus"></button>
     </div>
     <div class="roll">
-      <div class="corner"><i data-icon="keys"></i></div>
+      <div class="corner"><i data-icon="keys"></i><button id="compact" aria-pressed="false" title="Switch between detailed and compact rows" hidden>Compact rows</button></div>
       <div id="ruler" title="Click to seek. Drag to select a loop."></div>
       <div id="keys" aria-label="Pitch preview"></div>
       <div id="grid" tabindex="0" aria-label="Piano roll. Select a note, then use arrow keys to change it.">
         <div id="lanes"></div><div id="ticks"></div><div id="loopShade"></div><div id="notes"></div>
         <div id="needle"></div>
       </div>
+      <div id="ensemble" hidden tabindex="0" role="region" aria-label="Orchestra parts. Scroll for more instruments. Choose a note to inspect it and seek to its start.">
+        <div id="ensembleBody">
+          <div id="partRows"></div>
+          <div id="ensembleTime" aria-hidden="true">
+            <div id="ensembleTicks"></div><div id="ensembleLoop" hidden></div><div id="ensembleNeedle"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="inspect" hidden>
+      <div id="noteInfo" role="status"></div>
+      <button id="dismissNote" class="icon" aria-label="Close note details" data-icon="x"></button>
     </div>
     <div class="strip">
       <span id="now" aria-live="off"></span>
@@ -116,11 +132,12 @@
 </section>
 <dialog id="manual"><div class="dialogtitle"><h2>Melody editor</h2><button class="icon close" aria-label="Close" data-icon="x"></button></div>
 <p id="sourceNote"></p>
+<p id="partsHelp" hidden>In the orchestra view, each labeled row follows one part. Higher bars mean higher notes within that part. Scroll to see every instrument. Choose a note to see its pitch and timing and jump to its start. Choose <strong>My melody</strong> to edit the lead line.</p>
 <p><span id="recordingHelp"><strong id="mixLabel">Recording</strong> follows the full orchestral take. </span><strong>My melody</strong> plays just your notes on sampled strings or harp. Editing switches to My melody. Switch back anytime to compare.</p>
 <p>Drag vertically to change pitch. Drag onto another note to swap pitches, or into a gap to move. Pull the right edge to adjust length. Double-click or double-tap empty space to add a note. Select a note to split or delete it.</p>
 <p>Drag across the overview or time ruler to loop a passage. Click to seek. The arrows under the roll move the view. Fit shows the whole piece. <span id="speedHelp">Playback speed changes the pitch of the full recording. </span>Sampled notes keep their pitch at every speed.</p>
 <p><kbd>Space</kbd> Play or pause &nbsp; <kbd>L</kbd> Loop &nbsp; <kbd>Home</kbd> Restart<br><kbd>↑ ↓</kbd> Pitch &nbsp; <kbd>← →</kbd> Select &nbsp; <kbd>S</kbd> Split &nbsp; <kbd>Del</kbd> Remove<br><kbd>Ctrl Z</kbd> Undo &nbsp; <kbd>Ctrl Shift Z</kbd> Redo</p>
-<p>Export a Composer score to open it again here or use it in the orchestral engine. MIDI carries notes and timing. Both use the written speed.</p>
+<p>Export a melody score to reopen your lead line here or use it in the orchestral engine. Melody MIDI carries its notes and timing. Both use the written speed.</p>
 <p><a href="./credits.txt" target="_blank">Recording credits</a> · <a href="./tones/credits.txt" target="_blank">Instrument credits</a></p>
 </dialog>
 <dialog id="newScore">

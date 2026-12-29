@@ -1,4 +1,4 @@
-'use strict'
+import {loadPiece} from './sound.js'
 const $=id=>document.getElementById(id)
 const add=(parent,tag,text,cls='')=>{
   const el=document.createElement(tag)
@@ -21,7 +21,6 @@ const pair=['a','b'].map(name=>params.get(name))
 const validPair=pair.every(id=>/^[a-f0-9]{32}$/.test(id))&&pair[0]!==pair[1]&&
   params.getAll('a').length===1&&params.getAll('b').length===1
 const key='composer.blind.'+pair.join('.')
-const answerNames=['Second pass','Third pass']
 const letters='AB'
 function fresh(){
   const first=crypto.getRandomValues(new Uint8Array(1))[0]&1
@@ -42,12 +41,7 @@ function save(){
   try{localStorage.setItem(key,JSON.stringify(round))}
   catch{$('privacy').textContent='A and B stay fixed for this round. Keep this tab open to retain your answers.'}
 }
-// Integrated LUFS of the two final one-minute performances, measured with
-// FFmpeg EBU R128. The pair link lists the second pass before the third pass.
-const clips=[{lufs:-15.4},{lufs:-15.4}]
-const target=Math.min(...clips.map(c=>c.lufs))
-const trim=clips.map(c=>target-c.lufs)
-let ctx,master,buffers,run=null,frame=0,index=0,selected=0,pos=0,previous=.8,generation=0,pending=false
+let ctx,master,takes,run=null,frame=0,index=0,selected=0,pos=0,previous=.8,generation=0,pending=false
 const decks=[$('a'),$('b')]
 const choices=[...document.querySelectorAll('[data-vote]')]
 const list=[],steps=[]
@@ -56,17 +50,14 @@ async function prepare(){
   master=ctx.createGain()
   master.gain.value=+$('gain').value
   master.connect(ctx.destination)
+  // Keep each title with its audio regardless of fetch order or the A/B shuffle.
   return Promise.all(pair.map(async id=>{
-    const response=await fetch('./library/'+id+'.json',{cache:'no-store',redirect:'error'})
-    if(!response.ok||Number(response.headers.get('Content-Length'))>100*1024*1024)
-      throw Error('Unavailable performance')
-    const item=await response.json()
-    if(item?.format!=='composer-piece-1'||typeof item.mix!=='string'||!item.mix||
-       (item.duration!==undefined&&item.duration!==60))throw Error('Invalid performance')
-    const encoded=atob(item.mix)
-    const raw=new Uint8Array(encoded.length)
-    for(let i=0;i<encoded.length;i++)raw[i]=encoded.charCodeAt(i)
-    return ctx.decodeAudioData(raw.buffer)
+    const {score,bytes}=await loadPiece(id)
+    if(score.duration!==60)throw Error('Invalid duration')
+    const buffer=await ctx.decodeAudioData(bytes())
+    if(!Number.isFinite(buffer.duration)||Math.abs(buffer.duration-60)>.08)
+      throw Error('Invalid recording length')
+    return {title:score.title,buffer}
   }))
 }
 function position(){
@@ -92,11 +83,11 @@ function tick(){
 }
 function controls(){
   document.body.classList.toggle('running',!!run)
-  $('play').querySelector('span').textContent=buffers?(run?'Pause':'Play'):'Loading'
+  $('play').querySelector('span').textContent=takes?(run?'Pause':'Play'):'Loading'
   $('symbol').setAttribute('d',run?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3L21 12L6 21Z')
   decks.forEach((el,i)=>{
     el.setAttribute('aria-pressed',i===selected)
-    const label=round.revealed?answerNames[round.order[i]]:run?(i===selected?'Listening':'Switch to '+letters[i]):'Play '+letters[i]
+    const label=round.revealed?takes[round.order[i]].title:run?(i===selected?'Listening':'Switch to '+letters[i]):'Play '+letters[i]
     el.querySelector('span').textContent=label
   })
 }
@@ -124,7 +115,7 @@ function audioError(){
   $('error').textContent='Unable to start audio. Open the complete file in a current browser with audio enabled.'
 }
 async function play(){
-  if(!buffers)return
+  if(!takes)return
   const request=++generation
   pending=true
   try{
@@ -138,11 +129,11 @@ async function play(){
     // Both decoders feed one sample clock. A take change moves only the gains.
     round.order.forEach((id,i)=>{
       const node=ctx.createBufferSource(),channel=ctx.createGain()
-      node.buffer=buffers[id]
+      node.buffer=takes[id].buffer
       node.loop=!!index
       node.loopStart=from
       node.loopEnd=end
-      channel.gain.value=i===selected?10**(trim[id]/20):0
+      channel.gain.value=i===selected?1:0
       node.connect(channel).connect(output)
       channels.push(channel)
       sources.push(node)
@@ -180,7 +171,7 @@ async function play(){
 function listen(i){
   selected=i
   if(!run){controls();play();return}
-  run.channels.forEach((channel,j)=>ramp(channel.gain,i===j?10**(trim[round.order[j]]/20):0))
+  run.channels.forEach((channel,j)=>ramp(channel.gain,i===j?1:0))
   controls()
 }
 function jump(t){
@@ -200,7 +191,7 @@ function volume(){
 function displayVote(vote){
   if(!vote)return 'No vote'
   if(vote==='tie')return 'Tie'
-  return vote+' · '+answerNames[round.order[letters.indexOf(vote)]]
+  return vote+' · '+takes[round.order[letters.indexOf(vote)]].title
 }
 function status(){
   round.votes.forEach((v,i)=>{
@@ -247,13 +238,11 @@ function results(){
   $('totals').replaceChildren()
   $('breakdown').replaceChildren()
   const excerpts=round.votes.slice(1)
-  round.order.forEach((id,i)=>{
+  round.order.forEach((_,i)=>{
     const card=add($('totals'),'div','','summary')
-    add(card,'strong',letters[i]+' · '+answerNames[id])
+    add(card,'strong',displayVote(letters[i]))
     const n=excerpts.filter(v=>v===letters[i]).length
     add(card,'b',n+(n===1?' passage':' passages'))
-    add(card,'small',clips[id].lufs.toFixed(1)+' LUFS original')
-    add(card,'small',trim[id].toFixed(1)+' dB playback trim')
   })
   const ties=excerpts.filter(v=>v==='tie').length
   $('overview').textContent='Full minute · '+displayVote(round.votes[0])+'      ·      '+ties+(ties===1?' tie':' ties')+
@@ -265,7 +254,7 @@ function results(){
     add(line,'b',displayVote(round.votes[i]))
     if(round.notes[i].trim())add(row,'p',round.notes[i])
   })
-  $('method').textContent='The full minute counts separately. Each take was measured over the whole minute with FFmpeg EBU R128. Playback matches the quieter take at '+target.toFixed(1)+' LUFS, preserving each performance’s dynamics.'
+  $('method').textContent='The full minute counts separately. Both takes share one volume control and play at their published levels.'
   $('results').showModal()
 }
 passages.forEach(([label,start],i)=>{
@@ -308,7 +297,7 @@ $('clear').onclick=()=>{
   $('confirm').close()
 }
 document.addEventListener('keydown',e=>{
-  if(!buffers||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('textarea')||document.querySelector('dialog[open]'))return
+  if(!takes||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('textarea')||document.querySelector('dialog[open]'))return
   const k=e.key.toLowerCase()
   if(k==='home'&&e.target.matches('input'))return
   const id={' ':'play',a:'a',b:'b',m:'mute',home:'home'}[k]
@@ -320,9 +309,7 @@ function unavailable(){
 }
 if(!validPair)unavailable()
 else prepare().then(data=>{
-  if(data.some(buffer=>!Number.isFinite(buffer.duration)||Math.abs(buffer.duration-60)>.08))
-    throw Error('Invalid duration')
-  buffers=data
+  takes=data
   save()
   choose(0)
   volume()

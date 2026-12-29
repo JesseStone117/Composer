@@ -92,7 +92,9 @@ def reduce_lead(events, handoffs, duration):
 
 
 def crown():
+    from orchestra_score import orchestra
     return dict(id='crown', title='The Hollow Crown VII', duration=216.6,
+                orchestra=orchestra(CROWN_LOG,216.6),
                 notes=reduce_lead(read_events(CROWN_LOG), CROWN_HANDOFFS, 216.6),
                 sections=[dict(t=t, name=name) for t, name in CROWN_SECTIONS])
 

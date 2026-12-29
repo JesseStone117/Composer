@@ -45,7 +45,12 @@ export async function loadPiece(id){
   const payload=await readPackage('./library/'+id+'.json',100*1024*1024,'The orchestra file is too large.')
   if(payload.format!=='composer-piece-1'||typeof payload.mix!=='string'||!payload.mix)
     throw Error('Unsupported orchestra format.')
-  const score=parse(payload)
+  let score
+  try{score=parse(payload)}catch(err){
+    if(!payload.orchestra)throw err
+    // A bad optional timeline must never prevent hearing the original mix.
+    score=parse({...payload,orchestra:undefined})
+  }
   score.description=typeof payload.description==='string'?payload.description:''
   const mix=decode64(payload.mix)
   // Web Audio takes ownership of the input buffer. Retain the compressed

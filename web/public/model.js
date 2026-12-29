@@ -7,6 +7,29 @@ export const end=n=>round(n.t+n.d)
 export const MIN=.08
 export const copy=notes=>notes.map(n=>({...n}))
 
+// A performance is polyphonic. It has no lead-line pitch limits, minimum
+// grid length or prohibition on overlaps. Keep source paths out of exports.
+function readOrchestra(lanes,duration){
+  const ids=new Set()
+  let count=0
+  if(!Array.isArray(lanes)||!lanes.length||lanes.length>128)throw Error('Invalid orchestra parts.')
+  return lanes.map(lane=>{
+    if(typeof lane?.id!=='string'||!/^[a-z0-9-]{1,64}$/.test(lane.id)||ids.has(lane.id)||
+        typeof lane.name!=='string'||!lane.name.trim()||lane.name.length>64||
+        !Array.isArray(lane.notes)||!lane.notes.length)throw Error('Invalid orchestra part.')
+    ids.add(lane.id)
+    let last=0
+    const notes=lane.notes.map(n=>{
+      if(++count>50000||!Number.isFinite(n?.t)||n.t<last||!Number.isFinite(n.d)||n.d<=0||
+          n.t+n.d>duration+.00001||!Number.isInteger(n.p)||n.p<1||n.p>127||
+          !Number.isFinite(n.g)||n.g<0||n.g>100)throw Error('Invalid orchestra event.')
+      last=n.t
+      return {t:n.t,d:n.d,p:n.p,g:n.g}
+    })
+    return {id:lane.id,name:lane.name,notes}
+  })
+}
+
 export function parse(data){
   const {duration,notes}=data
   if(!Number.isFinite(duration)||duration<1||duration>3600||!Array.isArray(notes)||notes.length>8000)
@@ -28,7 +51,9 @@ export function parse(data){
   })
   const sections=Array.isArray(data.sections)?data.sections.filter(s=>s&&Number.isFinite(s.t)&&s.t>=0&&s.t<duration)
     .map(s=>({name:String(s.name).slice(0,60),t:s.t})).sort((a,b)=>a.t-b.t):[]
-  return {title:String(data.title||'Untitled').slice(0,72),duration,notes:cleaned,sections}
+  const score={title:String(data.title||'Untitled').slice(0,72),duration,notes:cleaned,sections}
+  if(data.orchestra!==undefined)score.orchestra=readOrchestra(data.orchestra,duration)
+  return score
 }
 
 // Horizontal drags over occupied time exchange pitches, keeping the rhythm intact.

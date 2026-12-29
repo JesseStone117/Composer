@@ -57,13 +57,26 @@ class Musicians(Ensemble):
         self.rng=np.random.default_rng(seed)
 
     def phrase(self,k,m,beat,text,gain,*,shift=0,pan=None,send=None,
-               curve=(.65,.98,1,.79,.46),attack=.22,release=.49,link=.13):
+               curve=(.65,.98,1,.79,.46),attack=.22,release=.49,link=.13,
+               pressure=None,link_repeats=False):
+        """Shape a whole line with curve and each stroke with pressure.
+
+        Pressure values are evenly spaced over a note's musical duration.
+        The crossfade uses the first/last value outside that interval.
+        Set link_repeats to change bows without restarting a repeated pitch
+        from silence. Rests still break the line.
+        """
         score=notes(text,shift)
         if k in short or k not in self.library:
             raise ValueError('Choose a sustained part for a phrase')
         if (not len(curve) or not np.isfinite(curve).all() or min(curve)<0
             or min(attack, release)<=0 or link<0):
             raise ValueError('Invalid dynamics or articulation')
+        if pressure is not None:
+            pressure=np.asarray(pressure,dtype=float)
+            if (pressure.ndim!=1 or len(pressure)<2 or not np.isfinite(pressure).all()
+                    or np.any(pressure<0)):
+                raise ValueError('Pressure needs at least two finite, nonnegative values')
         ends=np.r_[0,np.cumsum([d for _,d,_ in score])]
         nudge=self.rng.normal(0,.011,len(ends))
         marks=np.array([m(beat+b) for b in ends])+nudge
@@ -77,14 +90,15 @@ class Musicians(Ensemble):
                 continue
             t0,t1=marks[j:j+2]
             after=0.
-            if j+1<len(score) and score[j+1][0] not in (0,n):
+            if (j+1<len(score) and score[j+1][0]
+                    and (link_repeats or score[j+1][0]!=n)):
                 after=min(link,.29*(t1-t0),.29*(marks[j+2]-t1))
             self._sustain(k,n,t0,t1,gain*accent,before,after,attack,release,
-                          pan,send,shape,curve)
+                          pan,send,shape,curve,pressure)
             before=after
         return beat+ends[-1]
 
-    def _sustain(self,k,n,t0,t1,level,before,after,attack,release,pan,send,shape,curve):
+    def _sustain(self,k,n,t0,t1,level,before,after,attack,release,pan,send,shape,curve,pressure=None):
         root,path=self.choose(k,n)
         patch=self.instruments.resolve(k,n,t0,path)
         x,normal,onset=self.instruments.sample(k,path,take(k,path),patch)
@@ -117,6 +131,10 @@ class Musicians(Ensemble):
         env=np.sqrt(a*b)*np.interp(t+start,shape,curve)
         if before and after:
             env*=1-.046*np.sin(np.pi*t/span)**2
+        if pressure is not None:
+            # Anchor the gesture to the beat. Including pickup and crossfade
+            # time here would move the accent whenever the link changes.
+            env*=np.interp(t-pickup,np.linspace(0.,t1-t0,len(pressure)),pressure)
         p=seat if pan is None else pan
         y*=(env*level*amp/max(norm,1e-8))[:,None]*np.sqrt([1-p,1+p])
         i=round(start*R)

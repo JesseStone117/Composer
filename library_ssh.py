@@ -76,6 +76,27 @@ def document(data, expected):
 def number(n, low, high):
     return type(n) in (int,float) and low<=n<=high
 
+def validate_orchestra(lanes,duration):
+    check(isinstance(lanes,list) and 1<=len(lanes)<=128,'Invalid orchestra')
+    ids=set()
+    count=0
+    for lane in lanes:
+        check(isinstance(lane,dict) and set(lane)=={'id','name','notes'} and
+              isinstance(lane['id'],str) and re.fullmatch('[a-z0-9-]{1,64}',lane['id']) and
+              lane['id'] not in ids and isinstance(lane['name'],str) and
+              lane['name'].strip() and len(lane['name'])<=64 and
+              isinstance(lane['notes'],list) and lane['notes'],'Invalid orchestra part')
+        ids.add(lane['id'])
+        count+=len(lane['notes'])
+        check(count<=50000,'Too many orchestra events')
+        last=0
+        for note in lane['notes']:
+            check(isinstance(note,dict) and set(note)=={'t','d','p','g'} and
+                  number(note['t'],last,duration) and number(note['d'],0,duration-note['t']+.00001)
+                  and note['d']>0 and type(note['p']) is int and 1<=note['p']<=127
+                  and number(note['g'],0,100),'Invalid orchestra event')
+            last=note['t']
+
 def validate_score(score, study=False):
     # Accept only the public score schema. In particular a study must never
     # include recorded audio, private link fields or extra data in its notes.
@@ -83,13 +104,15 @@ def validate_score(score, study=False):
     if study:
         check(set(score)<=fields,'Unexpected study fields')
     else:
-        check(set(score)==fields|{'description','mix'},'Unexpected piece fields')
+        check(set(score)-{'orchestra'}==fields|{'description','mix'},'Unexpected piece fields')
     duration=score.get('duration')
     notes=score.get('notes')
     sections=score.get('sections',[])
     check(isinstance(score.get('title'),str) and len(score['title'])<=72 and
           number(duration,1,3600) and isinstance(notes,list) and len(notes)<=8000 and
           isinstance(sections,list),'Invalid score')
+    if 'orchestra' in score:
+        validate_orchestra(score['orchestra'],duration)
     last=0
     for note in notes:
         check(isinstance(note,dict) and set(note)<={'p','t','d','part','dynamics'} and

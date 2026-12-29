@@ -2,6 +2,18 @@
 
 Use the engine for performance changes and the web roll to edit the melody. Start with phrasing, note lengths, real recorded articulations and rests. Treat a patch as a correction to a particular sound. Check a few exposed notes and compare at a similar volume before changing the entire orchestra.
 
+## Connect the bows
+
+Write successive pitches in one `Musicians.phrase` call. Use `curve` for the long musical line and `pressure` for the motion inside each stroke. Pressure follows the written note even when the neighbouring notes overlap. Keep the ends above zero for a connected sound. A rest breaks the line.
+
+```python
+players.phrase('v', float, 0.5, 'C4:.7 D4:.6 D4:.8 G4:1.4', .42,
+               curve=(.68, .88, 1., .85), pressure=(.94, 1.09, .85, .91),
+               link=.065, link_repeats=True)
+```
+
+Here each change of bow blends for up to 65 ms on each side of the note boundary. With `link_repeats=True`, the two D notes share that transition. Leave it off to let repeated notes restart independently. The default pressure leaves existing performances unchanged.
+
 ## Listen first
 
 Run these from the repository root with the sample libraries installed.

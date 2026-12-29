@@ -1,6 +1,7 @@
 import {Engine,fetchBytes,loadLibrary,loadStudy,loadPiece,peaks} from './sound.js'
 import {parse,pitch,round,clamp,MIN,copy,end,insert,resize,move,midi,isPieceId} from './model.js'
 import {icon,cover} from './art.js'
+import {orchestraView} from './orchestra.js'
 
 const $=id=>document.getElementById(id)
 const click=(id,fn)=>$(id).addEventListener('click',fn)
@@ -28,6 +29,7 @@ const audio=new Engine()
 const catalog=new Map()
 const browsing=()=>document.body.classList.contains('browsing')
 const grid=$('grid')
+const orchestra=orchestraView({seek,fmt})
 let score,source,notes=[],duration=0,mode='reference',position=0,playing=false,seq=0
 let left=0,span=8,top=87,rows=15,sel=-1,region=null,loop=false
 let gesture=null,stacks=[[],[]],frame=0,recordingId=0,duplicate=false
@@ -36,7 +38,9 @@ const dirty=()=>JSON.stringify(notes)!==JSON.stringify(score.notes)
 const activeNotes=()=>mode==='reference'?score.notes:notes
 const studyOpen=()=>score.id==='study'
 const pieceOpen=()=>isPieceId(score.id)
-const referenceLabel=()=>studyOpen()?'Transcription':pieceOpen()?'Orchestra':'Recording'
+const hasParts=()=>!!score.bytes&&!!score.orchestra?.length
+const fullScore=()=>mode==='reference'&&hasParts()
+const referenceLabel=()=>studyOpen()?'Transcription':pieceOpen()||hasParts()?'Orchestra':'Recording'
 const referenceReady=()=>studyOpen()||!!source
 const current=()=>audio.live?audio.position():position
 const viewTime=(el,x)=>clamp((x-el.getBoundingClientRect().left)/el.clientWidth,0,1)
@@ -65,10 +69,24 @@ function register(id,raw,bytes){
 function sourceHelp(){
   if(pieceOpen())return score.description
   if(studyOpen())return 'Transcription plays the estimated high string line from 2:24 to 2:32 of the source recording. Composer performs each note with its own instruments. Both versions follow the same bowing and dynamics until you edit the notes.'
-  if(score.id==='crown')return 'This is a single lead line marked from the full Composer performance. It follows the foreground as the players change. Accompaniment stays in the recording.'
+  if(score.id==='crown')return hasParts()?'The editable melody follows the foreground as the players change.':'This is a single lead line marked from the full Composer performance. It follows the foreground as the players change. Accompaniment stays in the recording.'
   return 'This draft plays a single editable lead line. Blank scores and imported notes use the sampled instruments.'
 }
 function updateShortcut(){
+  if(pieceOpen()&&score.duration===60&&score.title.includes(' · ')){
+    const family=score.title.split(' · ')[0]+' · '
+    const takes=[...catalog.values()].filter(t=>isPieceId(t.id)&&t.duration===60&&t.title.startsWith(family))
+    const i=takes.findIndex(t=>t.id===score.id)
+    if(i>=0&&takes.length>=2){
+      const older=takes[i+1]||takes[i], newer=takes[i+1]?takes[i]:takes[i-1]
+      const partner=older===takes[i]?newer:older
+      $('other').hidden=false
+      text('other','Blind comparison with '+partner.title.slice(family.length)+' ')
+      $('other').insertAdjacentHTML('beforeend',icon('arrow'))
+      $('other').onclick=()=>location.assign('./blind.html?a='+older.id+'&b='+newer.id)
+      return
+    }
+  }
   const other=score.id==='crown'&&catalog.has('study')?'study':'crown'
   $('other').hidden=score.id===other
   text('other','Open '+catalog.get(other).title+' ')
@@ -149,13 +167,14 @@ async function openScore(id){
   $('recording').title=studyOpen()?'Hear the fixed notes played by Composer':'Hear the orchestral mix'
   $('tone').parentElement.title=studyOpen()?'Instrument for both versions':'Instrument for My melody'
   $('recordingHelp').hidden=!score.bytes
+  $('partsHelp').hidden=!hasParts()
+  orchestra.load(hasParts()?score.orchestra:[])
   text('mixLabel',referenceLabel())
   $('speedHelp').hidden=!score.bytes
   $('parts').replaceChildren(...score.sections.map(s=>new Option(s.name,String(s.t))))
   $('chapters').hidden=score.sections.length<2
   lastSection=-1
   updateShortcut()
-  $('tip').lastElementChild.textContent=innerWidth<=620?'Drag a note to move or swap. Double-tap to add. Drag the waveform to loop.':'Drag notes to move or swap · Pull the right edge to resize · Double-click to add'
   $('saved').innerHTML=icon('check')+'Saved locally'
   document.querySelector('main').setAttribute('aria-busy','false')
   $('play').disabled=mode==='reference'&&!referenceReady()
@@ -262,7 +281,7 @@ function vertical(delta){
   top=clamp(top+delta,35+rows,93)
   plot()
 }
-function plot(fit=false){
+function piano(fit){
   const visibleNotes=activeNotes().filter(visible)
   if(fit){
     const vv=visibleNotes.map(n=>n.p)
@@ -282,24 +301,37 @@ function plot(fit=false){
   }
   $('keys').innerHTML=keys
   $('lanes').innerHTML=lanes
-  const step=[.1,.2,.5,1,2,5,10,15,30,60,120,300,600,1200].find(s=>s*grid.clientWidth/span>66)||1800
+  $('higher').disabled=top>=93
+  $('lower').disabled=top-rows+1<=36
+}
+function plot(fit=false){
+  const full=fullScore()
+  document.querySelector('.editor').classList.toggle('fullScore',full)
+  $('ensemble').hidden=$('orchestraTools').hidden=$('compact').hidden=!full
+  $('tone').parentElement.hidden=full
+  $('keys').hidden=grid.hidden=full
+  $('tip').lastElementChild.textContent=full?'Choose a note to see its timing and jump to it. Drag the ruler to loop a passage.':
+    innerWidth<=620?'Drag a note to move or swap. Double-tap to add. Drag the waveform to loop.':'Drag notes to move or swap · Pull the right edge to resize · Double-click to add'
+  if(full)orchestra.draw(left,span)
+  else piano(fit)
+  const width=$('ruler').clientWidth
+  const step=[.1,.2,.5,1,2,5,10,15,30,60,120,300,600,1200].find(s=>s*width/span>66)||1800
   const minor=step/4
   let ticks='',marks=''
   for(let i=Math.ceil(left/minor-.00001);i*minor<left+span;i++){
     const x=tx(i*minor),major=i%4===0
     ticks+='<div class="vtick '+(major?'major':'')+'" style="left:'+x+'"></div>'
-    const enoughSpace=(left+span-i*minor)*grid.clientWidth/span>51
+    const enoughSpace=(left+span-i*minor)*width/span>51
     marks+='<div class="mark '+(major?'':'minor')+'" style="left:'+x+'">'+(major&&enoughSpace?fmt(i*minor,step>=1?0:1):'')+'</div>'
   }
-  $('ticks').innerHTML=ticks
+  $(full?'ensembleTicks':'ticks').innerHTML=ticks
   $('ruler').innerHTML=marks+'<div class="flag" id="flag"></div>'
-  $('higher').disabled=top>=93
-  $('lower').disabled=top-rows+1<=36
   $('out').disabled=span>=duration
   $('in').disabled=span<=1.6
   $('prev').disabled=left<.001
   $('next').disabled=left+span>=duration-.001
-  drawNotes()
+  if(full){controls();paint()}
+  else drawNotes()
 }
 function drawNotes(){
   const frag=document.createDocumentFragment()
@@ -352,7 +384,11 @@ function controls(){
   $('loop').setAttribute('aria-pressed',loop)
   $('melody').setAttribute('aria-pressed',mode==='melody')
   $('recording').setAttribute('aria-pressed',mode==='reference')
-  const label=pieceOpen()?'Orchestra  ·  '+fmt(duration,1):
+  if(fullScore()){
+    text('meta',score.orchestra.length+(score.orchestra.length===1?' part':' parts')+'  ·  '+orchestra.count.toLocaleString()+' notes  ·  '+fmt(duration,1))
+    return
+  }
+  const label=hasParts()?'My melody  ·  '+fmt(duration,1):pieceOpen()?'Orchestra  ·  '+fmt(duration,1):
     studyOpen()?'2:24 – 2:32  ·  Played by Composer':score.id==='crown'?'Full score  ·  9 sections':'Draft  ·  '+fmt(duration,1)
   const count=activeNotes().length
   text('meta',label+'  ·  '+count+(count===1?' note':' notes'))
@@ -361,7 +397,18 @@ function paint(){
   const t=position
   text('time',fmt(t))
   $('head').style.left=percent(t/duration)
-  $('needle').style.left=$('flag').style.left=tx(t)
+  $('flag').style.left=tx(t)
+  const chapter=score.sections.filter(s=>s.t<=t+.001).length-1
+  if(chapter!==lastSection){
+    $('parts').selectedIndex=chapter
+    lastSection=chapter
+  }
+  if(fullScore()){
+    $('now').classList.remove('edited')
+    text('now',orchestra.paint(t,playing))
+    return
+  }
+  $('needle').style.left=tx(t)
   const list=activeNotes()
   const active=list.findIndex(n=>n.t<=t&&end(n)>t)
   const sounding=playing?active:-1
@@ -380,11 +427,6 @@ function paint(){
   const part=studyOpen()?($('tone').value==='harp'?'Harp':'Strings'):n?.part
   text('now',n?(part+'  ·  '+pitch(n.p)):mode==='reference'?referenceLabel():dirty()?'Edited melody':'My melody')
   $('now').classList.toggle('edited',mode==='melody'&&dirty())
-  const chapter=score.sections.filter(s=>s.t<=t+.001).length-1
-  if(chapter!==lastSection){
-    $('parts').selectedIndex=chapter
-    lastSection=chapter
-  }
 }
 function drawWave(){
   const canvas=$('wave'),ctx=canvas.getContext('2d')
@@ -411,12 +453,13 @@ function drawWave(){
   $('view').hidden=duration===span
   $('view').style.left=percent(left/duration)
   $('view').style.width=percent(span/duration)
-  $('range').hidden=$('loopShade').hidden=$('clearRange').hidden=!region
+  const shade=$(fullScore()?'ensembleLoop':'loopShade')
+  $('range').hidden=shade.hidden=$('clearRange').hidden=!region
   if(region){
     $('range').style.left=percent(region[0]/duration)
     $('range').style.width=percent((region[1]-region[0])/duration)
-    $('loopShade').style.left=tx(region[0])
-    $('loopShade').style.width=percent((region[1]-region[0])/span)
+    shade.style.left=tx(region[0])
+    shade.style.width=percent((region[1]-region[0])/span)
   }
 }
 function render(fit=false){
@@ -501,6 +544,14 @@ click('loop',()=>setLoop(!loop))
 click('clearRange',()=>{region=null;setLoop(false)})
 click('recording',()=>{sel=-1;setMode('reference')})
 click('melody',()=>setMode('melody'))
+click('editLead',()=>setMode('melody'))
+click('compact',()=>{
+  const compact=document.querySelector('.roll').classList.toggle('compactRows')
+  $('compact').setAttribute('aria-pressed',compact)
+  text('compact',compact?'Expand rows':'Compact rows')
+  $('ensemble').scrollTop=0
+  render()
+})
 $('speed').onchange=()=>{if(playing)start(current())}
 $('tone').onchange=()=>{
   write('tone.'+score.id,$('tone').value)
@@ -535,12 +586,14 @@ $('keys').addEventListener('click',e=>{
   const p=+e.target.dataset.p
   if(p)audio.preview(p,$('tone').value)
 })
-grid.addEventListener('wheel',e=>{
+function scrollRoll(e){
+  if(fullScore()&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&Math.abs(e.deltaX)<=Math.abs(e.deltaY))return
   e.preventDefault()
-  if(e.ctrlKey||e.metaKey)changeWindow(span*(e.deltaY>0?1.2:1/1.2),left+viewTime(grid,e.clientX)*span)
+  if(e.ctrlKey||e.metaKey)changeWindow(span*(e.deltaY>0?1.2:1/1.2),left+viewTime($('ruler'),e.clientX)*span)
   else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))pan(Math.sign(e.deltaX||e.deltaY)*span*.16)
   else vertical(-Math.sign(e.deltaY)*2)
-},{passive:false})
+}
+for(const el of [grid,$('ensemble')])el.addEventListener('wheel',scrollRoll,{passive:false})
 for(const el of [$('wave').parentElement,$('ruler')]){
   const fromX=x=>el.id==='ruler'?left+span*viewTime(el,x):duration*viewTime(el,x)
   let drag=null
@@ -669,10 +722,15 @@ window.addEventListener('keydown',e=>{
   if(browsing()||e.target.closest('dialog,input,select')||!score||gesture||document.querySelector('main').inert)return
   const k=e.key.toLowerCase()
   if(e.ctrlKey||e.metaKey){
-    if(k==='z'||k==='y'){e.preventDefault();historyChange(k==='y'||e.shiftKey?1:0)}
+    if(!fullScore()&&(k==='z'||k==='y')){e.preventDefault();historyChange(k==='y'||e.shiftKey?1:0)}
     return
   }
   if(e.altKey)return
+  if(fullScore()){
+    if(k==='escape'){orchestra.clear();closeFormats();return}
+    if(k==='arrowleft'||k==='arrowright'){e.preventDefault();pan((k==='arrowleft'?-.85:.85)*span);return}
+    if(![' ','home','l'].includes(k))return
+  }
   const keys={
     ' ':toggle,home:()=>seek(region?.[0]??0),l:()=>setLoop(!loop),s:split,
     delete:remove,backspace:remove,arrowup:()=>shiftPitch(1),arrowdown:()=>shiftPitch(-1),

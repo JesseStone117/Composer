@@ -5,6 +5,19 @@ import {parse,move,resize,insert,end,midi} from './public/model.js'
 import {scheduleNotes,loadStudy,loadLibrary,loadPiece} from './public/sound.js'
 const data=JSON.parse(readFileSync(new URL('./public/crown.json',import.meta.url)))
 const {notes,duration}=parse(data)
+test('all orchestra events including unisons, low instruments and short attacks survive parsing',()=>{
+  const hit={p:26,t:.3,d:.026,g:1.7}
+  const lane={id:'double-basses',name:'Basses',notes:[hit,{...hit,d:.5}]}
+  const score={title:'Studio',duration:3,notes:[],orchestra:[lane]}
+  const parsed=parse(score)
+  assert.deepEqual(parsed.orchestra,score.orchestra)
+  assert.notEqual(parsed.orchestra[0].notes[0],hit)
+  assert.throws(()=>parse({...score,orchestra:[lane,lane]}))
+  for(const invalid of [{d:0},{d:3},{p:128},{t:-.1},{g:Infinity},{t:NaN}]){
+    assert.throws(()=>parse({...score,orchestra:[{...lane,notes:[{...hit,...invalid}]}]}))
+  }
+  assert.equal(parse(data).orchestra.flatMap(l=>l.notes).length,623)
+})
 function fixture(t,expected){
   const original=globalThis.fetch
   t.after(()=>{globalThis.fetch=original})

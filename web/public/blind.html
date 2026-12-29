@@ -55,7 +55,8 @@ header{border-bottom:1px solid #ffffff18}
 .mode{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
 .mode svg{height:16px;width:16px}
 .switch{gap:13px;margin:17px 0}
-.deck{flex:1;height:99px;border:1px solid #42494f;position:relative;display:flex;flex-direction:column;gap:4px;background:#13171a;font-size:12px;color:var(--muted)}
+.deck{flex:1;min-width:0;min-height:99px;border:1px solid #42494f;position:relative;display:flex;flex-direction:column;gap:4px;background:#13171a;font-size:12px;color:var(--muted)}
+.deck span,#message,#results{overflow-wrap:anywhere}
 .deck strong{font:normal 40px/1 Georgia,serif;color:var(--ink)}
 .deck[aria-pressed=true]{border-color:var(--gold);background:linear-gradient(125deg,#3a3128,#2d2925);color:var(--gold)}
 .deck[aria-pressed=true] strong{color:var(--gold)}
@@ -112,9 +113,8 @@ dialog h2{font-size:27px}
 .summary{background:#111619;border:1px solid var(--line);border-radius:10px;padding:14px}
 .summary strong{display:block;font-size:16px;color:var(--gold)}
 .summary b{display:block;font-size:21px;margin:6px 0 3px}
-.summary small{display:block;font-size:12px}
 .result{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
-.result b{flex:none;font-weight:600}
+.result b{max-width:65%;text-align:right;font-weight:600}
 .result p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
 @media(max-width:930px){
  .desk{grid-template-columns:31% 1fr;gap:12px}.menu{padding:13px 7px 8px}.track{gap:6px;padding:9px 7px}
@@ -129,7 +129,7 @@ dialog h2{font-size:27px}
  .menu .row{display:none}#passages{overflow-x:auto;flex-direction:row;scrollbar-width:thin;scrollbar-color:#42474d transparent;padding-bottom:5px;gap:7px}
  .track{flex:none;min-height:40px;background:#1a1e21;border:1px solid #353b40;font-size:13px;padding:7px 10px}
  .track:first-child{margin:0}.track .num{min-width:auto}.track .mark{margin-left:3px}
- .workspace{padding:16px}h2{font-size:24px}.switch{gap:9px;margin:14px 0 12px}.deck{height:82px}
+ .workspace{padding:16px}h2{font-size:24px}.switch{gap:9px;margin:14px 0 12px}.deck{min-height:82px}
  .deck strong{font-size:32px}.controls{padding:10px 0 12px}.volume{gap:0}#gain{width:71px}
  .vote{padding-top:12px}.vote.row{gap:8px}.choice button{height:34px}.noteLabel{margin:10px 0 4px}
  textarea{min-height:55px;padding:8px;font-size:16px}.actions{padding:10px 0 14px;gap:8px}.progress{flex-basis:100%;justify-content:center}
@@ -142,7 +142,7 @@ dialog h2{font-size:27px}
 <body>
 <header><div class="wrap top">
   <div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 12v4m4-9v14m4-17v20m4-14v8m4-12v16m4-13v10m4-7v4"/></svg>Composer</div>
-  <div class="tip"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18M8 3v4m8 3v4M6 17v4"/></svg>Loudness matched</div>
+  <div class="tip"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18M8 3v4m8 3v4M6 17v4"/></svg>Shared volume</div>
 </div></header>
 <section id="opening" class="intro wrap" role="status">
   <h1 id="openingTitle">Preparing your blind test…</h1>
