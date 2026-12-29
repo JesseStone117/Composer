@@ -30,3 +30,32 @@ Open the local app at http://127.0.0.1:4173. Use one writer for local uploads. T
 ## Operations
 
 The host manifest declares `library` as a persistent runtime directory. Keep mixes, scores, credentials and working files outside the web package. Keep a backup of the original mixes and scores. Public packages are plain JSON. The earlier encrypted archive uses separate filenames and is absent from the public catalog. The server never needs an archive key or listener credentials.
+
+## Attach production data to a public performance
+
+Anyone can download this optional ZIP. Review every file before publishing. Keep private project backups, recordings, rendered audio, instrument samples, code, credentials and machine-specific paths out of it. The validator checks common mistakes. It cannot determine whether every value in a score or text file is safe to disclose.
+
+Include a small `studio.json` at the root. Set `id` to the 32 lowercase hex digits from the published link. Set `mixSha256` to the 64 lowercase hex digits of the original published MP3's SHA-256 checksum. Hash the exact MP3 bytes before base64 encoding.
+
+```json
+{
+  "format": "composer-studio-1",
+  "public": true,
+  "id": "<published track ID>",
+  "mixSha256": "<SHA-256 of the published MP3>"
+}
+```
+
+Include the score and performance data alongside the manifest. Use relative paths such as `Composer/Score/events.tsv` or `Composer/Performance/console.json`. The ZIP can contain UTF-8 JSON, TSV, CSV, TXT and Markdown files, MIDI (`.mid`) and numeric Composer MixCurve `.npz` files. Use stored or deflated ZIP entries. Limits are 750 MiB for the ZIP, 2 GiB expanded, 8,192 entries, 128 MiB per NPZ and 32 MiB per other file.
+
+Run the offline check first. For a local rehearsal, use the existing directory that contains the public track and catalog. Use the authorized Composer SSH target to publish.
+
+```powershell
+python -B publish_studio.py $pieceId private/studio.zip --check
+python -B publish_studio.py $pieceId private/studio.zip --local web/library
+python -B publish_studio.py $pieceId private/studio.zip --ssh $composerHost
+```
+
+The offline check prints the ID, byte length, ZIP checksum and declared mix checksum. A local or SSH upload also checks the catalog and hashes the stored MP3. SSH verifies the active service and persistent volume before transfer. The publisher verifies the received bytes and refuses to overwrite a different attachment. Retry an interruption with the identical ZIP. Publish a new track ID for a different edition.
+
+The running app serves `/library/<id>.studio.zip` and `/library/<id>.studio.json` once both files are in place. The JSON gives the exact ZIP size in bytes and its SHA-256 checksum in `size` and `sha256`. Verify both before importing. No release is needed for a new attachment. Run `python -B -m unittest -v test_studio` for local tests without a network transfer.

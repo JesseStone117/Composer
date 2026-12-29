@@ -129,6 +129,32 @@ with players.instruments.use('ti', sync_attack_db=-14, delay_ms=8):
 
 Composer measures the shaped take in stereo blocks of about 2 ms and looks for the first block within 14 dB of the loudest block in the first 350 ms. It places that block at the written cue, then applies the 8 ms delay. The initial pickup can now begin earlier than the cue. Leave space at the start of the piece to retain it. A slow fade or a breath can trigger the detector early, so check an exposed note first. The calculation leaves silent takes on their existing schedule.
 
-See [mixing and export](Finishing.md) for stereo automation, peak control and multitrack MIDI. For the web workflow see [publishing](Publishing.md).
+## Connect two bowed notes
 
-Run `python -m unittest test_expression test_balance test_rack test_colour test_takesmith test_audition test_bowing test_sync_attack` to check the performance controls.
+Pass `handoff={}` when calling `Musicians.phrase` to redistribute the pressure where two takes overlap. The original rhythm and the length of each note stay fixed. Leave it unset to keep the earlier performance. Use `link_repeats=True` for a change of bow on a held pitch. Rests always break the connection.
+
+```python
+players.phrase('v', float, 1., 'G4:1 A4:1 A4:1', .42, link=.115,
+               link_repeats=True, handoff=dict(center=.54, settle=.72,
+               reach_cents=9., contact=-.09, lift_db=-.18))
+```
+
+`center` is the fraction of the overlap at which the players trade weight. Increase `settle` toward 1 to correct more of a dip or bump. `contact` changes the brightness at the join and `lift_db` changes its level. `reach_cents` controls a small slide in the direction of the next pitch. It has no effect on a repeated pitch. Use `bow_transfer.transfer` directly to process matching stereo overlap slices with these same controls.
+
+## Keep a singer's attack and release
+
+`vocal_take.sing` takes a single recorded vowel as a mono floating point array. Supply its recorded pitch and the desired pitch as MIDI numbers. The result has exactly `round(rate * duration)` samples. Set `start` and `release` in seconds on the original take. Choose points that leave enough sustained sound on both sides of the cut.
+
+```python
+from vocal_take import sing
+
+note = sing(samples, 44100, root=72, pitch=73, duration=.47,
+            start=.21, release=1.63, join=.61, blend=.031,
+            cents=(-9, 3, 0, -5), pressure=(.72, 1.12, .93, .81))
+```
+
+The middle is shortened by matching cycles and crossfading at `join`, a fraction of the performed note. `blend` is measured in seconds. Leave `release` unset to play straight through from the start. The bend in cents and pressure multipliers are evenly spaced over the performed note. Optionally pass a pitch `trace` of increasing pairs of take time in seconds and deviation from the root in cents. `retain=1` keeps the original vibrato. Reduce it to soften that motion. Use separate takes, entrances, positions and releases for individual singers. Check their combined level before adding more singers.
+
+See [mixing and export](Finishing.md) for stereo automation, peak control and multitrack MIDI. For the web workflow see [publishing](Publishing.md) and [full track files](web/TrackFormat.md).
+
+Run `python -m unittest test_expression test_balance test_rack test_colour test_takesmith test_audition test_bowing test_sync_attack test_articulation` to check the performance controls.

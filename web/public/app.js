@@ -1,7 +1,10 @@
 import {Engine,fetchBytes,loadLibrary,loadStudy,loadPiece,peaks} from './sound.js'
-import {parse,pitch,round,clamp,MIN,copy,end,insert,resize,move,midi,isPieceId} from './model.js'
+import {parse,pitch,round,clamp,MIN,copy,end,interval,insert,resize,move,midi,isPieceId} from './model.js'
 import {icon,cover} from './art.js'
 import {orchestraView} from './orchestra.js'
+import {loadSampler,samplerBlob} from './sampler.js'
+import {packTrack,unpackTrack} from './bundle.js'
+import {snapshot,restoreTrack,publishedStudio,publishedStudioInfo,localCards,loadLocal,storeImport,storeEdits} from './session.js'
 
 const $=id=>document.getElementById(id)
 const click=(id,fn)=>$(id).addEventListener('click',fn)
@@ -36,11 +39,11 @@ let gesture=null,stacks=[[],[]],frame=0,recordingId=0,duplicate=false
 let lastKey=-1,lastActive=-1,lastSection=-1,waveData=[]
 const dirty=()=>JSON.stringify(notes)!==JSON.stringify(score.notes)
 const activeNotes=()=>mode==='reference'?score.notes:notes
-const studyOpen=()=>score.id==='study'
+const studyOpen=()=>score.origin==='study'
 const pieceOpen=()=>isPieceId(score.id)
 const hasParts=()=>!!score.bytes&&!!score.orchestra?.length
 const fullScore=()=>mode==='reference'&&hasParts()
-const referenceLabel=()=>studyOpen()?'Transcription':pieceOpen()||hasParts()?'Orchestra':'Recording'
+const referenceLabel=()=>studyOpen()?'Transcription':isPieceId(score.origin)||hasParts()?'Orchestra':'Recording'
 const referenceReady=()=>studyOpen()||!!source
 const current=()=>audio.live?audio.position():position
 const viewTime=(el,x)=>clamp((x-el.getBoundingClientRect().left)/el.clientWidth,0,1)
@@ -50,15 +53,51 @@ const visible=n=>n.t<left+span&&end(n)>left
 const snap=t=>+$('snap').value?round(Math.round(t/+$('snap').value)*+$('snap').value):round(t)
 const within=(t)=>t>=left&&t<=left+span
 const selection=()=>notes[sel]
+function captureView(){
+  return {
+    mode,position:current(),region,loop,left,span,top,rows,selected:sel,
+    instrument:$('tone').value,speed:$('speed').value,snap:$('snap').value,
+    volume:+$('volume').value,lastVolume,inspected:orchestra.selection(),
+    compact:$('compact').getAttribute('aria-pressed')==='true',scroll:Math.max(0,$('ensemble').scrollTop)
+  }
+}
+function rememberLocal(){
+  if(!score?.local||gesture||browsing())return
+  const track=score
+  const view=track.view=captureView()
+  storeEdits(track).then(()=>{
+    if(track===score&&track.view===view)$('saved').innerHTML=icon('check')+'Saved locally'
+  }).catch(()=>{
+    if(track===score&&track.view===view){
+      text('saved','Export to save')
+      toast('This browser could not save the changes. Export the full track to keep them.')
+    }
+  })
+}
+// Preserve changes to the view even when the user never edits a note.
+// Coalesce scroll and drag events, and flush immediately on navigation.
+let viewTimer
+function queueViewSave(){
+  if(!score?.local)return
+  const track=score
+  clearTimeout(viewTimer)
+  viewTimer=setTimeout(()=>{
+    if(score===track&&!browsing()&&JSON.stringify(track.view)!==JSON.stringify(captureView()))rememberLocal()
+  },300)
+}
+for(const event of ['click','change','pointerup','wheel','keyup'])
+  document.querySelector('main').addEventListener(event,queueViewSave,{passive:true})
+$('ensemble').addEventListener('scroll',queueViewSave)
 function save(){
+  if(score.local)return rememberLocal()
   if(studyOpen())write('study.notesMode',mode)
   const ok=write('notes.'+score.id,notes)&&write('tone.'+score.id,$('tone').value)
   $('saved').innerHTML=ok?icon('check')+'Saved locally':'Export to save'
   if(!ok)toast('This browser could not save your edit. Use Export to keep it.')
 }
-function register(id,raw,bytes){
-  const track={...parse(raw),id,bytes,undo:[],redo:[],instrument:raw.instrument}
-  if(isPieceId(id))track.description=raw.description
+function register(id,raw,bytes,original=raw){
+  const track={...parse(raw),id,origin:id,original,bytes,undo:[],redo:[],instrument:original.instrument}
+  if(typeof original.description==='string')track.description=original.description
   try{
     const stored=read('notes.'+id)
     if(stored) track.draft=parse({...track,notes:stored}).notes
@@ -67,9 +106,9 @@ function register(id,raw,bytes){
   catalog.set(id,track)
 }
 function sourceHelp(){
-  if(pieceOpen())return score.description
+  if(isPieceId(score.origin))return score.description||''
   if(studyOpen())return 'Transcription plays the estimated high string line from 2:24 to 2:32 of the source recording. Composer performs each note with its own instruments. Both versions follow the same bowing and dynamics until you edit the notes.'
-  if(score.id==='crown')return hasParts()?'The editable melody follows the foreground as the players change.':'This is a single lead line marked from the full Composer performance. It follows the foreground as the players change. Accompaniment stays in the recording.'
+  if(score.origin==='crown')return hasParts()?'The editable melody follows the foreground as the players change.':'This is a single lead line marked from the full Composer performance. It follows the foreground as the players change. Accompaniment stays in the recording.'
   return 'This draft plays a single editable lead line. Blank scores and imported notes use the sampled instruments.'
 }
 function updateShortcut(){
@@ -88,7 +127,8 @@ function updateShortcut(){
     }
   }
   const other=score.id==='crown'&&catalog.has('study')?'study':'crown'
-  $('other').hidden=score.id===other
+  $('other').hidden=score.id===other||!catalog.has(other)
+  if($('other').hidden)return
   text('other','Open '+catalog.get(other).title+' ')
   $('other').insertAdjacentHTML('beforeend',icon('arrow'))
   $('other').onclick=()=>openScore(other)
@@ -112,7 +152,7 @@ function cancelOpening(){
   recordingId++
   loading(null)
 }
-async function openScore(id){
+async function openScore(id,prepared=null){
   cancelOpening()
   const entry=catalog.get(id)
   if(!entry)return showCatalog()
@@ -121,6 +161,7 @@ async function openScore(id){
     render()
     return
   }
+  rememberLocal()
   stop()
   const rid=++recordingId
   if(entry.load){
@@ -129,12 +170,14 @@ async function openScore(id){
     try{
       const loaded=await entry.load()
       if(rid!==recordingId)return
-      register(id,loaded.score,loaded.bytes)
+      if(entry.imported)catalog.set(id,loaded)
+      else register(id,loaded.score,loaded.bytes,loaded.original)
     }catch{
       if(rid!==recordingId)return
       if(!entry.title)catalog.delete(id)
       showCatalog()
-      text('libraryStatus','Recording unavailable. Choose another score or refresh to try again.')
+      text('libraryStatus',entry.imported?'Saved track unavailable. Try importing the original .composer file again.':
+        'Recording unavailable. Choose another score or refresh to try again.')
       return
     }finally{
       if(rid===recordingId)loading(null)
@@ -142,7 +185,8 @@ async function openScore(id){
   }
   score=catalog.get(id)
   showEditor(id)
-  $('tone').value=read('tone.'+id,score.instrument)==='harp'?'harp':'strings'
+  audio.useSampler(score.local?.sampler,prepared?.play)
+  $('tone').value=score.view?.instrument??(read('tone.'+id,score.instrument)==='harp'?'harp':'strings')
   notes=score.draft
   stacks=[score.undo,score.redo]
   duration=score.duration
@@ -153,15 +197,26 @@ async function openScore(id){
   span=duration<25?duration:Math.min(duration,innerWidth<=620?9:17)
   loop=duration<25
   mode=score.bytes&&!dirty()?'reference':'melody'
-  if(studyOpen())mode=read('study.notesMode')==='melody'?'melody':'reference'
+  if(score.id==='study')mode=read('study.notesMode')==='melody'?'melody':'reference'
+  const v=score.view
+  if(v){
+    ;({position,region,loop,mode,left,span,top,rows,selected:sel,lastVolume}=v)
+    $('speed').value=v.speed
+    $('snap').value=v.snap
+    $('volume').value=v.volume
+    $('volume').oninput()
+    compactRows(v.compact)
+  }
   waveData=[]
   source=null
-  $('cover').innerHTML=cover(id)
+  $('cover').innerHTML=cover(score.origin)
   text('title',score.title)
   text('duration',fmt(duration))
   text('sourceNote',sourceHelp())
   $('sourceNote').hidden=!$('sourceNote').textContent
-  $('mp3').hidden=!pieceOpen()
+  $('mp3').hidden=!score.bytes
+  $('studio').hidden=!score.local?.studio
+  text('fullHint','')
   $('recording').hidden=!studyOpen()&&!score.bytes
   $('recording').innerHTML=icon(studyOpen()?'keys':'wave')+referenceLabel()
   $('recording').title=studyOpen()?'Hear the fixed notes played by Composer':'Hear the orchestral mix'
@@ -169,6 +224,7 @@ async function openScore(id){
   $('recordingHelp').hidden=!score.bytes
   $('partsHelp').hidden=!hasParts()
   orchestra.load(hasParts()?score.orchestra:[])
+  if(v)orchestra.restore(v.inspected)
   text('mixLabel',referenceLabel())
   $('speedHelp').hidden=!score.bytes
   $('parts').replaceChildren(...score.sections.map(s=>new Option(s.name,String(s.t))))
@@ -179,11 +235,12 @@ async function openScore(id){
   document.querySelector('main').setAttribute('aria-busy','false')
   $('play').disabled=mode==='reference'&&!referenceReady()
   $('recording').disabled=!referenceReady()
-  render(true)
+  render(!v)
+  if(v)$('ensemble').scrollTop=v.scroll
   if(score.bytes){
     try {
       // Keep only the current decoded full mix in memory.
-      const buffer=await audio.ctx.decodeAudioData(await score.bytes())
+      const buffer=prepared?.buffer??await audio.ctx.decodeAudioData(await score.bytes())
       if(rid!==recordingId)return
       source=buffer
       waveData=peaks(source)
@@ -261,7 +318,7 @@ function setMode(m){
   if(m==='reference'&&!referenceReady())return
   const t=current()
   mode=m
-  if(studyOpen())write('study.notesMode',mode)
+  if(score.id==='study')write('study.notesMode',mode)
   $('play').disabled=false
   if(playing)start(t)
   render(true)
@@ -389,7 +446,7 @@ function controls(){
     return
   }
   const label=hasParts()?'My melody  ·  '+fmt(duration,1):pieceOpen()?'Orchestra  ·  '+fmt(duration,1):
-    studyOpen()?'2:24 – 2:32  ·  Played by Composer':score.id==='crown'?'Full score  ·  9 sections':'Draft  ·  '+fmt(duration,1)
+    studyOpen()?'2:24 – 2:32  ·  Played by Composer':score.origin==='crown'?'Full score  ·  9 sections':'Draft  ·  '+fmt(duration,1)
   const count=activeNotes().length
   text('meta',label+'  ·  '+count+(count===1?' note':' notes'))
 }
@@ -521,9 +578,9 @@ function split(){
   const n=selection()
   if(!n||n.d<MIN*2)return
   const copyNotes=copy(notes)
-  const at=round(n.t+n.d/2)
-  copyNotes[sel].d=round(at-n.t)
-  copyNotes.splice(sel+1,0,{...n,t:at,d:round(end(n)-at)})
+  const at=clamp(round(n.t+n.d/2),n.t+MIN,end(n)-MIN)
+  copyNotes[sel].d=interval(n.t,at)
+  copyNotes.splice(sel+1,0,{...n,t:at,d:interval(at,end(n))})
   commit(copyNotes,sel+1)
 }
 function remove(){
@@ -545,17 +602,21 @@ click('clearRange',()=>{region=null;setLoop(false)})
 click('recording',()=>{sel=-1;setMode('reference')})
 click('melody',()=>setMode('melody'))
 click('editLead',()=>setMode('melody'))
-click('compact',()=>{
-  const compact=document.querySelector('.roll').classList.toggle('compactRows')
+function compactRows(compact){
+  document.querySelector('.roll').classList.toggle('compactRows',compact)
   $('compact').setAttribute('aria-pressed',compact)
   text('compact',compact?'Expand rows':'Compact rows')
+}
+click('compact',()=>{
+  compactRows(!document.querySelector('.roll').classList.contains('compactRows'))
   $('ensemble').scrollTop=0
   render()
 })
 $('speed').onchange=()=>{if(playing)start(current())}
 $('tone').onchange=()=>{
-  write('tone.'+score.id,$('tone').value)
+  if(!score.local)write('tone.'+score.id,$('tone').value)
   setMode(studyOpen()?mode:'melody')
+  rememberLocal()
   if(!playing)audio.preview(selection()?.p??activeNotes()[0]?.p??69,$('tone').value)
 }
 let lastVolume=.8
@@ -579,7 +640,7 @@ function pan(delta){
 click('next',()=>pan(span*.85))
 click('prev',()=>pan(-span*.85))
 $('parts').onchange=()=>{
-  span=innerWidth<=620?9:17
+  span=Math.min(duration,innerWidth<=620?9:17)
   seek(+$('parts').value,true)
 }
 $('keys').addEventListener('click',e=>{
@@ -721,6 +782,10 @@ grid.addEventListener('click',e=>{
 window.addEventListener('keydown',e=>{
   if(browsing()||e.target.closest('dialog,input,select')||!score||gesture||document.querySelector('main').inert)return
   const k=e.key.toLowerCase()
+  if(e.target.closest('.menuAnchor')){
+    if(k==='escape'){closeFormats();$('export').focus()}
+    return
+  }
   if(e.ctrlKey||e.metaKey){
     if(!fullScore()&&(k==='z'||k==='y')){e.preventDefault();historyChange(k==='y'||e.shiftKey?1:0)}
     return
@@ -754,6 +819,7 @@ function showEditor(id){
 }
 function showCatalog(){
   cancelOpening()
+  rememberLocal()
   stop()
   document.body.classList.add('browsing')
   document.title='Music library · Composer'
@@ -790,9 +856,10 @@ function renderCatalog(){
     button.dataset.id=item.id
     const same=score?.id===item.id
     button.setAttribute('aria-current',same)
-    const type=isPieceId(item.id)?'Orchestra':item.id==='study'?'Reference study':item.id==='crown'?'Full score':'Local draft'
+    const type=isPieceId(item.id)?'Orchestra':item.id==='study'?'Reference study':item.id==='crown'?'Full score':
+      item.imported||item.local?'Imported track':'Local draft'
     const featured=!choices.length
-    button.innerHTML='<span class="cover">'+cover(item.id)+'</span><span class="label"><small></small><strong></strong><span class="caption"></span></span>'+
+    button.innerHTML='<span class="cover">'+cover(item.origin||item.id)+'</span><span class="label"><small></small><strong></strong><span class="caption"></span></span>'+
       '<span class="openTrack">'+(featured?'Open score':'')+icon(same?'check':'arrow')+'</span>'
     button.querySelector('strong').textContent=item.title
     button.querySelector('small').textContent=(featured&&isPieceId(item.id)?'Latest · ':'')+type+' · '+fmt(item.duration)+
@@ -834,9 +901,17 @@ click('duplicate',()=>draftForm(true))
 function newTrack(raw){
   const key='draft-'+crypto.randomUUID()
   const parsed={...parse(raw),instrument:raw.instrument==='harp'?'harp':'strings'}
-  register(key,parsed)
+  // Keep extra musical metadata from a hand-authored score for a later
+  // full export, without treating any of those fields as editor settings.
+  if('mix' in raw)throw Error('Use a .composer track for a score with a recording.')
+  const original={...raw,instrument:parsed.instrument}
+  if(typeof original.title!=='string')original.title=parsed.title
+  if(typeof original.description!=='string')delete original.description
+  if(!Array.isArray(original.sections)||original.sections.length!==parsed.sections.length||
+      !original.sections.every(s=>typeof s?.name==='string'))original.sections=parsed.sections
+  register(key,parsed,undefined,original)
   const drafts=read('drafts',{})
-  drafts[key]=parsed
+  drafts[key]=original
   if(!write('drafts',drafts))toast('Storage is full. Export this melody before leaving.')
   openScore(key)
 }
@@ -848,32 +923,131 @@ $('draft').onsubmit=e=>{
   newTrack({title,duration:+$('length').value,notes:duplicate?copy(notes):[],sections:duplicate?score.sections:[],instrument:$('tone').value})
 }
 click('import',()=>$('file').click())
+// Block conflicting edits while checking the file. No track is installed
+// until the complete archive, score, sampler and original mix are usable.
+async function transfer(title,work){
+  if($('transfer').open)return
+  closeFormats()
+  text('transferTitle',title)
+  $('transfer').showModal()
+  try{
+    const message=await work()
+    if(message)toast(message)
+  }catch(e){
+    const message=e instanceof SyntaxError?'Choose a valid Composer file.':e.message
+    if(browsing())text('libraryStatus',message)
+    toast(message)
+  }finally{$('transfer').close()}
+}
+$('transfer').oncancel=e=>e.preventDefault()
+async function importTrack(file){
+  const bundle=await unpackTrack(file)
+  const id='draft-'+crypto.randomUUID()
+  const track=restoreTrack(id,bundle)
+  text('transferTitle','Checking recordings…')
+  let play,buffer
+  try{
+    play=await loadSampler(audio.ctx,bundle.sampler)
+    if(bundle.mix)buffer=await audio.ctx.decodeAudioData(await bundle.mix.arrayBuffer())
+  }catch{throw Error('Could not read the recordings. Import a complete, playable track.')}
+  text('transferTitle','Saving a private copy…')
+  let saved
+  try{
+    await storeImport(track,bundle.state)
+    // Use the browser's own blobs immediately. Moving or deleting the
+    // selected file after import must not break this copy in the same tab.
+    saved=await loadLocal(id)
+  }catch{
+    throw Error('This browser could not save the track. Check local storage space and site permissions.')
+  }
+  catalog.set(id,saved)
+  await openScore(id,{play,buffer})
+  return 'Full track imported. Saved only in this browser.'
+}
 $('file').onchange=async()=>{
   const f=$('file').files[0]
   if(!f)return
   $('file').value=''
+  text('libraryStatus','')
+  if(/\.(composer|zip)$/i.test(f.name))return transfer('Checking full track…',()=>importTrack(f))
   try{
-    if(f.size>2_000_000)throw Error('Choose a Composer JSON file smaller than 2 MB.')
+    if(f.size>2_000_000)throw Error('Choose a .composer track or a melody JSON file under 2 MB.')
     newTrack(JSON.parse(await f.text()))
   }catch(e){toast(e instanceof SyntaxError?'Choose a valid JSON score.':e.message)}
 }
 function closeFormats(){$('formats').hidden=true;$('export').setAttribute('aria-expanded',false)}
+async function describeExport(track){
+  const parts=track.orchestra||[]
+  const count=parts.reduce((n,part)=>n+part.notes.length,0)
+  const summary=['Edits and history',count&&count.toLocaleString()+' orchestra events',track.bytes&&'original mix','sampler'].filter(Boolean).join(' · ')
+  const local=track.local
+  const remote=!local&&isPieceId(track.id)
+  $('studio').hidden=!local?.studio
+  text('fullHint',summary+(remote?' · Checking studio files…':''))
+  try{
+    const studio=local?local.studio:remote?await publishedStudioInfo(track.id):null
+    if(score!==track)return
+    $('studio').hidden=!studio
+    const extra=studio?' · Studio ZIP ('+(studio.size/1e6).toLocaleString(undefined,{maximumFractionDigits:1})+' MB)':
+      track.bytes?' · No studio ZIP':''
+    text('fullHint',summary+extra)
+  }catch{
+    if(score===track)text('fullHint',summary+' · Could not check studio files. Retry the export.')
+  }
+}
 click('export',()=>{
   $('formats').hidden=!$('formats').hidden
   $('export').setAttribute('aria-expanded',!$('formats').hidden)
+  if(!$('formats').hidden)describeExport(score)
 })
 document.addEventListener('click',e=>{if(!e.target.closest('.menuAnchor'))closeFormats()})
 function download(content,ext,type){
   const a=document.createElement('a')
-  const blob=new Blob([content],{type})
+  const blob=content instanceof Blob?content:new Blob([content],{type})
   a.href=URL.createObjectURL(blob)
   const title=score.title.replace(/[^a-zA-Z0-9 -]+/g,'').trim().replace(/ +/g,' ')||'Composer'
-  a.download=title+(ext==='mp3'?' - orchestra.':' - melody.')+ext
+  const label=ext==='composer'?'':ext==='zip'?' - studio':ext==='mp3'?' - orchestra':' - melody'
+  a.download=title+label+'.'+ext
   a.click()
-  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
   closeFormats()
 }
-click('mp3',()=>{if(pieceOpen())download(score.bytes(),'mp3','audio/mpeg')})
+async function exportTrack(attachment=null){
+  const track=score
+  const view=captureView()
+  if(attachment){
+    if(attachment.size<22||attachment.size>750*1024*1024||
+      new DataView(await attachment.slice(0,4).arrayBuffer()).getUint32(0,true)!==0x04034b50)
+      throw Error('Choose a production ZIP file up to 750 MiB.')
+  }
+  // An imported track is self-contained. Its original public id is
+  // descriptive only, even if a newer recording now exists at that id.
+  const studio=attachment??(track.local?track.local.studio:await publishedStudio(track.id))
+  const mix=track.local?track.local.mix:track.bytes?new Blob([await track.bytes()],{type:'audio/mpeg'}):null
+  const sampler=track.local?.sampler??await samplerBlob()
+  const state=snapshot(track,view,!!studio)
+  text('transferTitle','Packing full track…')
+  const data={state,mix,sampler,studio}
+  restoreTrack(track.id,data)
+  download(await packTrack(data),'composer')
+  return studio?'Full track includes the studio ZIP.':'Full track includes all saved app data. No studio ZIP is attached.'
+}
+click('fullTrack',()=>transfer('Collecting track files…',()=>exportTrack()))
+click('attachStudio',()=>{closeFormats();$('studioFile').click()})
+$('studioFile').onchange=()=>{
+  const f=$('studioFile').files[0]
+  $('studioFile').value=''
+  if(f)transfer('Checking production ZIP…',()=>exportTrack(f))
+}
+click('studio',()=>transfer('Checking studio files…',async()=>{
+  const file=score.local?score.local.studio:await publishedStudio(score.id)
+  if(!file)throw Error('Studio archive unavailable. Reopen the export menu.')
+  download(file,'zip')
+}))
+click('mp3',async()=>{
+  if(!score.bytes)return
+  try{download(await score.bytes(),'mp3','audio/mpeg')}catch{toast('Could not save the orchestra mix.')}
+})
 click('json',()=>download(JSON.stringify({
   version:1,title:score.title,duration,notes,sections:score.sections,instrument:$('tone').value
 },null,2),'json','application/json'))
@@ -905,19 +1079,32 @@ async function navigate(id){
 async function init(){
   const id=route()
   try{localStorage.removeItem('cm1.study')}catch{}
-  const [crown,study,items]=await Promise.all([
-    fetch('./crown.json').then(r=>r.json()),
-    loadStudy().catch(()=>null),
-    loadLibrary().catch(()=>null)
+  const [crown,study,items,imports]=await Promise.all([
+    fetch('./crown.json').then(r=>r.json()).catch(()=>null),
+    loadStudy(true).catch(()=>null),
+    loadLibrary().catch(()=>null),
+    localCards().catch(()=>null)
   ])
-  register('crown',crown,()=>fetchBytes('./crown.mix'))
+  if(crown){
+    let mix
+    register('crown',crown,async()=>{
+      mix??=fetchBytes('./crown.mix').catch(err=>{mix=null;throw err})
+      return (await mix).slice(0)
+    })
+  }
   if(study)register('study',study)
   for(const item of items||[])catalog.set(item.id,{...item,load:()=>loadPiece(item.id)})
   for(const [id,draft] of Object.entries(read('drafts',{}))){
     try{if(id.startsWith('draft-'))register(id,draft)}catch{}
   }
+  for(const card of imports||[]){
+    catalog.set(card.id,{...card,imported:true,load:()=>loadLocal(card.id)})
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberLocal()})
+  window.addEventListener('pagehide',rememberLocal)
   window.addEventListener('hashchange',()=>navigate(route()))
   await navigate(id)
   if(!items&&browsing())text('libraryStatus','Some recordings are unavailable. Refresh to try again.')
+  if(!imports&&browsing())text('libraryStatus','Local track storage is unavailable. Check your browser settings to import full tracks.')
 }
 init().catch(()=>text('librarySummary','Unable to load scores. Refresh to retry.'))

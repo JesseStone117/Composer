@@ -1,24 +1,31 @@
-"""Content transfer only. Sent over SSH by publish.mjs, never installed."""
+"""Read and publish Composer library files. Sent over SSH, never installed."""
+import ast
 import base64
 import binascii
 from contextlib import contextmanager
-import fcntl
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
-import pwd
 import re
 import socket
+import stat
+import struct
 import subprocess
 import sys
 import secrets
+import zipfile
+import zlib
+
+STUDIO_LIMIT = 750 * 1024**2
 
 def check(condition, msg):
     if not condition:
         raise SystemExit(msg)
 
 def volume():
+    import pwd
     check(socket.gethostname() == 'jessestone-dev-droplet', 'Unexpected Composer host')
     config = json.loads(Path('/etc/operations-dashboard/projects/composer/project.json').read_bytes())
     check(config['application']['id'] == 'composer' and
@@ -162,12 +169,26 @@ def public_upload(piece_id, data, index):
 
 @contextmanager
 def locked_library():
+    if os.name == 'nt':
+        # Local rehearsal on Windows uses exclusive creation. A remote
+        # transfer always takes the Linux volume lock below.
+        yield None
+        return
+    import fcntl
     directory=os.open('.',os.O_DIRECTORY|os.O_RDONLY)
     try:
         fcntl.flock(directory,fcntl.LOCK_EX)
         yield directory
     finally:
         os.close(directory)
+
+def install_exclusive(tmp, name):
+    # Windows rename refuses an existing target and works on volumes where
+    # hard links are disabled. On POSIX only link gives us this guarantee.
+    if os.name == 'nt':
+        os.rename(tmp, name)
+    else:
+        os.link(tmp, name)
 
 def install(name,payload,replace=False):
     # A directory inside the service's mount namespace has no absolute
@@ -180,13 +201,255 @@ def install(name,payload,replace=False):
             f.flush()
             os.fsync(f.fileno())
         if replace:os.replace(tmp,name)
-        else:os.link(tmp,name)
+        else:install_exclusive(tmp,name)
     finally:
         tmp.unlink(missing_ok=True)
+
+
+def studio_parameters(piece_id, size, checksum, mix):
+    check(re.fullmatch('[a-f0-9]{32}', piece_id) and type(size) is int and
+          29 <= size <= STUDIO_LIMIT and re.fullmatch('[a-f0-9]{64}', checksum) and
+          re.fullmatch('[a-f0-9]{64}', mix), 'Invalid studio transfer parameters')
+
+
+def studio_file(name, limit, optional=False):
+    path = Path(name)
+    check(not path.is_symlink(), 'Unexpected library link')
+    try:
+        status = path.lstat()
+    except FileNotFoundError:
+        if optional:
+            return None
+        raise SystemExit('Missing public recording')
+    check(stat.S_ISREG(status.st_mode) and 1 <= status.st_size <= limit, 'Unexpected library entry')
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
+    with os.fdopen(os.open(path, flags), 'rb') as src:
+        check(os.path.samestat(status, os.fstat(src.fileno())), 'Library file changed')
+        if name.endswith('.zip'):
+            return status.st_size, studio_hash(src)
+        value = src.read(limit + 1)
+        check(len(value) == status.st_size, 'Library file changed')
+        return value
+
+
+def studio_hash(source):
+    source.seek(0)
+    h = hashlib.sha256()
+    for chunk in iter(lambda: source.read(1024**2), b''):
+        h.update(chunk)
+    source.seek(0)
+    return h.hexdigest()
+
+
+def studio_status(piece_id, size, checksum, mix):
+    """Verify the stored mix and both destinations. Never modify a track or catalog."""
+    studio_parameters(piece_id, size, checksum, mix)
+    items = catalog(current(True))
+    entry = next((item for item in items if item['id'] == piece_id), None)
+    check(entry, 'Track is absent from the public catalog')
+    piece = document(studio_file(piece_id+'.json', 100*1024**2), 'composer-piece-1')
+    validate_score(piece)
+    check(all(piece[key] == entry[key] for key in ('title', 'description', 'duration')),
+          'Public catalog and recording do not match')
+    try:
+        audio = base64.b64decode(piece['mix'], validate=True)
+    except (ValueError, TypeError, binascii.Error):
+        raise SystemExit('Invalid published MP3 encoding')
+    check(len(audio)>256 and (audio.startswith(b'ID3') or audio[0]==255 and audio[1]&224==224)
+          and sha(audio) == mix, 'Studio archive does not match the published MP3')
+    info = json.dumps(dict(size=size, sha256=checksum), separators=(',', ':')).encode()
+    previous = studio_file(piece_id+'.studio.json', 1024, True)
+    check(previous is None or previous == info, 'A different studio descriptor already exists')
+    stored = studio_file(piece_id+'.studio.zip', STUDIO_LIMIT, True)
+    check(stored is None or stored == (size, checksum), 'A different studio archive already exists')
+    return info, previous is not None, stored is not None
+
+
+def studio_entries(z, count, maximum):
+    entries = z.infolist()
+    check(not z.comment and 1 <= len(entries) <= count and
+          sum(f.file_size for f in entries) <= maximum, 'Unsupported studio ZIP size or comment')
+    seen, files, folders = set(), set(), set()
+    for f in entries:
+        name = f.filename
+        parts = name.rstrip('/').split('/')
+        kind = stat.S_IFMT(f.external_attr >> 16)
+        check(name == f.orig_filename and len(name) <= 512 and
+              not f.comment and f.flag_bits & 1 == 0 and
+              f.compress_type in (zipfile.ZIP_DEFLATED, zipfile.ZIP_STORED) and
+              kind in (0, stat.S_IFDIR if f.is_dir() else stat.S_IFREG) and
+              name.lower() not in seen, 'Invalid ZIP entry')
+        for part in parts:
+            check(re.fullmatch(r'[a-zA-Z0-9_-][a-zA-Z0-9_. -]{0,149}', part) and
+                  part[-1] not in '. ' and not re.fullmatch(r'(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])',
+                  part.split('.')[0]), 'Unsafe studio filename')
+        check(not re.search(r'(?i)(?:^|[-_/. ])(?:credentials?|passwords?|secrets?|id_rsa|tokens?|env|'
+                            r'private[-_ ]?key|api[-_ ]?key|service[-_ ]?account)(?=$|[-_/. ])', name),
+              'Private material is not allowed in a public studio archive')
+        key = name.rstrip('/').lower()
+        parents = {'/'.join(parts[:n]).lower() for n in range(1, len(parts))}
+        check(not parents.intersection(files) and key not in files and (f.is_dir() or key not in folders),
+              'Conflicting studio paths')
+        seen.add(name.lower())
+        folders.update(parents)
+        if f.is_dir():
+            folders.add(key)
+            check(not f.file_size and not name.endswith('//'), 'Unsupported directory entry')
+        else:
+            files.add(key)
+            yield f
+
+
+def studio_curve(payload):
+    """Accept only numeric MixCurve controls. Never unpickle a supplied array."""
+    check(payload.startswith(b'PK\x03\x04') and payload[-22:-18]==b'PK\x05\x06', 'Invalid NPZ envelope')
+    with zipfile.ZipFile(io.BytesIO(payload)) as z:
+        shapes = {}
+        for f in studio_entries(z, 3, 256*1024**2):
+            dtypes = {'times.npy':'<f8', 'hz.npy':'<f8',
+                      'centidb_deltas.npy':'|u1', 'gains_db.npy':'<f4'}
+            check(f.filename in dtypes, 'Unexpected NPZ member')
+            with z.open(f) as src:
+                prefix = src.read(8)
+                check(prefix[:6] == b'\x93NUMPY' and prefix[6:] in (b'\x01\x00',b'\x02\x00',b'\x03\x00'),
+                      'Expected a numeric NPY file')
+                length = int.from_bytes(src.read(2 if prefix[6] == 1 else 4), 'little')
+                check(1 <= length <= 1024, 'Unsupported NPY header size')
+                header = ast.literal_eval(src.read(length).decode('ascii').strip())
+                dtype = dtypes[f.filename]
+                check(isinstance(header,dict) and header.get('descr') == dtype and
+                      type(header.get('fortran_order')) is bool and
+                      set(header)=={'descr','fortran_order','shape'}, 'Invalid NPY header')
+                shape = header['shape']
+                check(isinstance(shape,tuple) and 1 <= len(shape) <= 4 and
+                      all(type(v) is int and 1 <= v <= 10000000 for v in shape),
+                      'Invalid MixCurve dimensions')
+                expected = int(dtype[-1])
+                for v in shape:
+                    expected *= v
+                check(expected == f.file_size-src.tell(), 'Unexpected NPY data length')
+                shapes[f.filename] = shape
+                while src.read(1024**2):
+                    pass
+        t, hz = shapes.get('times.npy', ()), shapes.get('hz.npy', ())
+        check(len(t)==len(hz)==1 and (shapes.get('centidb_deltas.npy') == (2,3,*t,*hz) or
+              shapes.get('gains_db.npy') == (*t,*hz,3)), 'Expected a Composer MixCurve')
+
+
+def studio_midi(data):
+    check(data.startswith(b'MThd\x00\x00\x00\x06'), 'Invalid MIDI file')
+    fmt, tracks, division = struct.unpack('>HHH', data[8:14])
+    check(fmt in (0, 1, 2) and division and 1 <= tracks <= 8192, 'Invalid MIDI header')
+    pos = 14
+    for _ in range(tracks):
+        check(data[pos:pos+4] == b'MTrk', 'Expected a MIDI track')
+        size = int.from_bytes(data[pos+4:pos+8], 'big')
+        pos += 8 + size
+        check(4 <= size and data[pos-3:pos] == b'\xff\x2f\x00', 'Invalid MIDI track')
+    check(pos == len(data), 'Unexpected embedded data in MIDI')
+
+
+def inspect_studio(source, piece_id):
+    """Read only. Never extract paths, import scripts, or execute project content."""
+    check(re.fullmatch('[a-f0-9]{32}', piece_id), 'Invalid public track ID')
+    source.seek(0, 2)
+    check(29 <= source.tell() <= STUDIO_LIMIT, 'Studio archive must fit within 750 MiB')
+    source.seek(0)
+    check(source.read(4) == b'PK\x03\x04', 'Expected a ZIP file')
+    source.seek(-22, 2)
+    check(source.read(4) == b'PK\x05\x06', 'Unexpected data at end of ZIP')
+    manifest = None
+    entries = 0
+    try:
+        with zipfile.ZipFile(source) as z:
+            for f in studio_entries(z, 8192, 2*1024**3):
+                name = f.filename
+                ext = Path(name).suffix.lower()
+                check(ext in ('.npz','.txt','.json','.tsv','.csv','.mid','.md') and
+                      f.file_size <= (128 if ext=='.npz' else 32)*1024**2,
+                      'Use only score data, plain text, MIDI and MixCurve NPZ files')
+                entries += 1
+                payload = z.read(f)
+                if ext == '.npz':
+                    studio_curve(payload)
+                    continue
+                if ext == '.mid':
+                    studio_midi(payload)
+                    continue
+                text = payload.decode('utf-8-sig')
+                check('\0' not in text and not re.search(
+                      r'(?i)(?:-----BEGIN [^\n]*PRIVATE KEY|\.codex-attachments|data:audio/|'
+                      r'[a-z]:[\\/]+Users[\\/]|/Users/|/home/|(?:ghp_|github_pat_)[a-z0-9_]{15,}|'
+                      r'(?:password|secret|token|api[_-]?key)["\']?\s*[:=]\s*["\']?[^\s,]{5,}|'
+                      r'[A-Za-z0-9+/]{4096,})', text),
+                      'Unexpected embedded media, private path or credential')
+                if ext == '.json':
+                    if name == 'studio.json':
+                        check(len(payload)<=4096, 'Oversize studio manifest')
+                        def unique(fields):
+                            check(len(fields) == len(dict(fields)), 'Ambiguous studio manifest')
+                            return dict(fields)
+                        manifest = json.loads(text, object_pairs_hook=unique)
+                        check(isinstance(manifest,dict), 'Invalid studio manifest')
+                    else:
+                        json.loads(text)
+    except (zipfile.BadZipFile, UnicodeError, ValueError, SyntaxError, RecursionError,
+            RuntimeError, NotImplementedError, EOFError, struct.error, zlib.error):
+        raise SystemExit('Invalid studio archive or embedded data')
+    check(entries>1 and manifest and set(manifest)=={'format','public','id','mixSha256'} and
+          manifest['format']=='composer-studio-1' and manifest['public'] is True and
+          manifest['id']==piece_id and isinstance(manifest['mixSha256'],str) and
+          re.fullmatch('[a-f0-9]{64}', manifest['mixSha256']), 'Expected a public studio.json for this track')
+    source.seek(0)
+    return manifest['mixSha256']
+
+
+def receive_studio(source, piece_id, size, checksum, mix):
+    """Stage, verify, then link both files without replacing any existing entry."""
+    studio_parameters(piece_id, size, checksum, mix)
+    tmp = Path('.upload-'+secrets.token_hex(16))
+    output = tmp.open('x+b')
+    try:
+        with output:
+            remaining = size
+            h = hashlib.sha256()
+            while remaining:
+                block = source.read(min(1024**2, remaining))
+                check(block, 'Incomplete studio transfer')
+                output.write(block)
+                h.update(block)
+                remaining -= len(block)
+            check(not source.read(1) and h.hexdigest() == checksum, 'Studio hash or length mismatch')
+            output.flush()
+            os.fsync(output.fileno())
+            check(inspect_studio(output, piece_id) == mix, 'Incorrect studio manifest hash')
+        with locked_library() as directory:
+            info, descriptor_ready, zip_ready = studio_status(piece_id, size, checksum, mix)
+            if not zip_ready:
+                install_exclusive(tmp, piece_id+'.studio.zip')
+            if not descriptor_ready:
+                install(piece_id+'.studio.json', info)
+            if directory is not None:
+                os.fsync(directory)
+    finally:
+        tmp.unlink(missing_ok=True)
+
 
 def main():
     volume()
     action=sys.argv[1:2]
+    if len(sys.argv)==6 and action in (['studio-check'],['studio-put']):
+        piece_id, size, checksum, mix = sys.argv[2:]
+        check(re.fullmatch('[0-9]{1,9}', size), 'Invalid studio size')
+        args = (piece_id, int(size), checksum, mix)
+        if action==['studio-check']:
+            _, descriptor_ready, zip_ready = studio_status(*args)
+            result = 'Stored' if descriptor_ready and zip_ready else 'Ready'
+        else:
+            receive_studio(sys.stdin.buffer, *args)
+            result = 'Stored'
+        print(result, 'studio', piece_id, checksum)
+        return
     if len(sys.argv)==2 and action in (['read'],['public-read']):
         public=action==['public-read']
         data=current(public)

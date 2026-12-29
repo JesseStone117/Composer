@@ -21,11 +21,12 @@ async function readPackage(path,limit,error,optional=false){
   if(bytes.byteLength>limit)throw Error(error)
   return JSON.parse(new TextDecoder().decode(bytes))
 }
-export async function loadStudy(){
+export async function loadStudy(original=false){
   const payload=await readPackage('./library/study.json',4096,'The study must contain only a short score.',true)
   if(payload===null)return null
   if(payload.format!=='composer-notes-2'||'mix' in payload)throw Error('Unsupported study format.')
-  return parse(payload)
+  const score=parse(payload)
+  return original?payload:score
 }
 export async function loadLibrary(){
   const data=await readPackage('./library/public.json',2*1024*1024,'The catalog is too large.',true)
@@ -55,7 +56,8 @@ export async function loadPiece(id){
   const mix=decode64(payload.mix)
   // Web Audio takes ownership of the input buffer. Retain the compressed
   // performance in memory for MP3 export and reopening the score.
-  return {score,bytes:()=>mix.slice().buffer}
+  delete payload.mix
+  return {score,original:payload,bytes:()=>mix.slice().buffer}
 }
 
 // The editor, reference and offline renders share one note scheduler.
@@ -91,10 +93,24 @@ export class Engine{
     this.previewId=0
     this.live=false
     this.voices=new Set()
+    this.sampler=null
+  }
+  useSampler(blob=null,play=null){
+    if(blob===this.sampler&&this.bank)return
+    this.previewId++
+    this.fade(this.touch)
+    this.sampler=blob
+    this.bank=play?Promise.resolve(play):null
     this.load()
   }
   load(){
-    if(!this.bank) this.bank=loadSampler(this.ctx).catch(()=>{this.bank=null; return null})
+    if(!this.bank){
+      const bank=loadSampler(this.ctx,this.sampler).catch(()=>{
+        if(this.bank===bank)this.bank=null
+        return null
+      })
+      this.bank=bank
+    }
     return this.bank
   }
   arm(){

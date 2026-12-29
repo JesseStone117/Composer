@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ensemble import Ensemble
+from bow_transfer import check_transfer, transfer
 from performance import R, take, TUNE, CHAIRS, ease, short
 from workbench import pitch
 
@@ -58,15 +59,18 @@ class Musicians(Ensemble):
 
     def phrase(self,k,m,beat,text,gain,*,shift=0,pan=None,send=None,
                curve=(.65,.98,1,.79,.46),attack=.22,release=.49,link=.13,
-               pressure=None,link_repeats=False):
+               pressure=None,link_repeats=False,handoff=None):
         """Shape a whole line with curve and each stroke with pressure.
 
         Pressure values are evenly spaced over a note's musical duration.
         The crossfade uses the first/last value outside that interval.
         Set link_repeats to change bows without restarting a repeated pitch
-        from silence. Rests still break the line.
+        from silence. Rests still break the line. Set handoff={} to shape
+        how each pair shares bow pressure during the existing overlap.
         """
         score=notes(text,shift)
+        if handoff is not None:
+            check_transfer(handoff)
         if k in short or k not in self.library:
             raise ValueError('Choose a sustained part for a phrase')
         if (not len(curve) or not np.isfinite(curve).all() or min(curve)<0
@@ -84,8 +88,12 @@ class Musicians(Ensemble):
             raise ValueError('Phrase too fast for legato')
         shape=np.linspace(marks[0],marks[-1],len(curve))
         before=0.
+        pending=None
         for j,(n,_,accent) in enumerate(score):
             if not n:
+                if pending is not None:
+                    self.sink(k,*pending[:3])
+                    pending=None
                 before=0.
                 continue
             t0,t1=marks[j:j+2]
@@ -93,12 +101,25 @@ class Musicians(Ensemble):
             if (j+1<len(score) and score[j+1][0]
                     and (link_repeats or score[j+1][0]!=n)):
                 after=min(link,.29*(t1-t0),.29*(marks[j+2]-t1))
-            self._sustain(k,n,t0,t1,gain*accent,before,after,attack,release,
-                          pan,send,shape,curve,pressure)
+            current=self._sustain(k,n,t0,t1,gain*accent,before,after,attack,release,
+                                  pan,send,shape,curve,pressure,defer=handoff is not None)
+            if handoff is not None:
+                if pending is not None:
+                    if before and current is not None:
+                        i,a,_,previous=pending
+                        offset,b,_,_=current
+                        overlap=i+len(a)-offset
+                        if 8<=overlap<=min(len(a),len(b)):
+                            a[-overlap:],b[:overlap]=transfer(
+                                a[-overlap:],b[:overlap],R,n-previous,**handoff)
+                    self.sink(k,*pending[:3])
+                pending=current
             before=after
+        if pending is not None:
+            self.sink(k,*pending[:3])
         return beat+ends[-1]
 
-    def _sustain(self,k,n,t0,t1,level,before,after,attack,release,pan,send,shape,curve,pressure=None):
+    def _sustain(self,k,n,t0,t1,level,before,after,attack,release,pan,send,shape,curve,pressure=None,*,defer=False):
         root,path=self.instruments.select(k,n,t0,self.choose(k,n))
         patch=self.instruments.resolve(k,n,t0,path)
         x,normal,onset=self.instruments.sample(k,path,take(k,path),patch)
@@ -149,8 +170,11 @@ class Musicians(Ensemble):
             return
         y=y[max(0,-i):min(len(y),len(self.dry)-i)]
         i=max(0,i)
-        self.sink(k,i,y,depth)
+        if not defer:
+            self.sink(k,i,y,depth)
         self.log.append((round(i/R,4),k,n,round(len(y)/R,4),round(level,4),path.as_posix()))
+        if defer:
+            return i,y,depth,n
 
     def choose(self,k,n):
         return min(self.library[k],key=lambda item:abs(item[0]-n))

@@ -40,8 +40,16 @@ body.browsing{background:radial-gradient(ellipse 70% 360px at 35% 0,#392b293d,tr
 #help{margin-left:3px}
 #help svg{width:20px;height:20px}
 .menuAnchor{position:relative}
-.menu{position:absolute;right:0;top:calc(100% + 10px);width:230px;z-index:20;padding:5px;border:1px solid #ffffff26;background:#25272d;border-radius:12px;box-shadow:0 12px 40px #0006}
+.menu{position:absolute;right:0;top:calc(100% + 10px);width:min(288px,100vw - 64px);max-height:calc(100dvh - 84px);overflow:auto;z-index:20;padding:5px;border:1px solid #ffffff26;background:#25272d;border-radius:12px;box-shadow:0 12px 40px #0006}
 .menu button{width:100%;justify-content:flex-start;padding:11px 12px;gap:10px}
+#fullTrack{font-weight:650;background:#ffb58017;color:var(--accent)}
+#fullTrack:hover{background:#ffb58028}
+#fullTrack small{color:inherit;font-weight:500}
+#fullHint{font-size:12px;color:#c5c8cd;margin:0 6px 4px;padding:8px 6px 12px;border-bottom:1px solid #ffffff1c}
+#attachStudio{color:#c5c8cd;font-size:13px;border-top:1px solid #ffffff1c;border-radius:0 0 8px 8px;white-space:normal;text-align:left}
+#transfer{max-width:min(360px,92vw)}
+#transfer h2{font-size:23px;white-space:normal}
+#transfer progress{width:100%;height:6px;margin-top:16px;accent-color:var(--accent)}
 small{font-size:12px;color:var(--quiet);margin-left:auto}
 .piece{justify-content:space-between;gap:16px;padding:clamp(21px,4.1vh,48px) 0 clamp(20px,3.4vh,40px)}
 #switch{gap:18px;padding:0;text-align:left;white-space:normal;min-width:0}

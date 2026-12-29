@@ -12,13 +12,21 @@ Takes with the same duration and the same title before the middle dot offer a **
 
 Use **Library** to switch scores. **Copy link** shares the public library or the current original score. The link omits edits and local drafts. Direct links end in `#library`, `#piece=<id>`, `#study` or `#crown`. Older links open the same public view and obsolete credentials are removed from the address bar and browser storage.
 
-The browser reads the public catalog, short note-only study and built-in score from JSON. It downloads the full mix only for a selected recording. **Export → Orchestra mix** saves the selected package’s original MP3. JSON and MIDI export the editable lead.
+The browser reads the public catalog, short note-only study and built-in score from JSON. It downloads the full mix only for a selected recording. **Export → Orchestra mix** saves the original MP3. JSON and MIDI export the editable lead.
+
+## Back up a complete track
+
+1. Open a score and choose **Export → Full track**. Keep the resulting `.composer` file. It contains the original score, all available orchestra events, dynamics and sections, the editable lead, the current undo and redo history, the sampled instruments and the original mix when present. It also remembers the playhead, loop, playback mode, speed, volume, selected notes and editor view.
+2. In any Composer browser, choose **Library → Import track** and open the file. Playback starts paused. Composer verifies the contents, then saves a new private copy in IndexedDB. Reimporting the same file creates a separate copy. Open it again from the library, switch between the performance and your melody or keep editing. **Reset** restores the original lead.
+3. Export again after making changes. Clearing site data can erase local tracks. Keep your backup outside the browser.
+
+The export menu shows the number of orchestral events and whether a studio ZIP is attached. **Full track** includes that ZIP automatically. Use **Export → Studio archive** to save it separately from a published recording or an imported copy. Older releases preserve everything the app stored for them. They may lack an orchestration log or the separate production files. **Full track with your ZIP** embeds a production archive from your device in place of any existing attachment for that export only. Composer treats its contents as opaque data. See [the portable track format](TrackFormat.md) for file limits and verification.
 
 ## Edit a melody
 
 Press **Fit** for the whole contour or choose a section below the roll. Click to seek or drag over the waveform to set a loop. Drag vertically to repitch. Drop on a different note to exchange pitches without changing the rhythm. Pull the right edge to resize. Double-click an empty lane to insert.
 
-Use **Library → Make a copy** to branch a draft. Edits stay on this device. Use **Export → Melody score** and **Import score** to move a draft to another browser. Export before clearing browser data.
+Use **Library → Make a copy** to branch the lead into a new melody. Edits stay on this device. Use **Export → Melody score** and **Library → Import track** to move only the melody as JSON.
 
 ## Local playback
 
@@ -31,7 +39,7 @@ Use Node 18 or newer in this folder. Run `npm ci`, `npm test`, `npm run build`, 
 From the repository root, install the Python requirements and run `python fetch_samples.py --hall`. The shipped web assets already work without installing any sample libraries.
 
 - `python crown_vii.py` renders the full score and event log. Run `python roll_score.py` to refresh the lead under `web/public/crown.json`. Review the instrument choices in `CROWN_HANDOFFS` after a rewrite. Re-encode the matching WAV with FFmpeg as a 160 kbps stereo MP3 in `web/public/crown.mix`, preserving credits. The extension keeps this distributable mix separate from local working audio.
-- For another composition, run `python roll_score.py Piece-notes.tsv --part flute --duration 38 -o piece.json` with the actual duration and part. Choose **Library → Import score**. For a melody that changes players, pass the handoffs to `reduce_lead` as in `crown()`.
+- For another composition, run `python roll_score.py Piece-notes.tsv --part flute --duration 38 -o piece.json` with the actual duration and part. Choose **Library → Import track**. For a melody that changes players, pass the handoffs to `reduce_lead` as in `crown()`.
 - `python roll_tones.py` rebuilds the sampled instrument bank. It checks 26 CC0 source recordings against the local manifest.
 - `python -m unittest -v test_roll_score` checks the export and import timing.
 

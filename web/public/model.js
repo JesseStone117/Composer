@@ -3,7 +3,13 @@ export const isPieceId=id=>typeof id==='string'&&/^[0-9a-f]{32}$/.test(id)
 export const round=x=>Math.round(x*10000)/10000
 export const names=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B']
 export const pitch=p=>names[p%12]+(Math.floor(p/12)-1)
-export const end=n=>round(n.t+n.d)
+export const end=n=>n.t+n.d
+// Remove binary floating-point noise from a grid edit, without rounding
+// away a source boundary that has more precision than the editor grid.
+export function interval(from,to){
+  const d=to-from
+  return Math.abs(round(d)-d)<1e-10?round(d):d
+}
 export const MIN=.08
 export const copy=notes=>notes.map(n=>({...n}))
 
@@ -40,7 +46,9 @@ export function parse(data){
        n.d<MIN||n.t<last-.00001||n.t+n.d>duration+.00001)
       throw Error('Use one lead line with non-overlapping notes from C2 to A6.')
     last=n.t+n.d
-    const note={t:round(n.t),p:n.p,d:round(n.d),part:String(n.part||'Melody').slice(0,40)}
+    // Grid gestures quantize their own results. Reading a score must not
+    // change the time of an untouched note or its recorded articulation.
+    const note={t:n.t,p:n.p,d:n.d,part:String(n.part||'Melody').slice(0,40)}
     if(n.dynamics!==undefined){
       if(!Array.isArray(n.dynamics)||n.dynamics.length<2||n.dynamics.length>16||
          !n.dynamics.every(v=>Number.isFinite(v)&&v>=0&&v<=1.2))
@@ -71,7 +79,7 @@ export function move(notes,i,t,p,duration){
   if(j===-1) j=out.length
   const lo=j?end(out[j-1]):0,hi=out[j]?.t??duration
   if(hi-lo<n.d-.00001) return [notes,i]
-  n.t=round(clamp(t,lo,hi-n.d))
+  n.t=clamp(round(t),lo,hi-n.d)
   n.p=p
   out.splice(j,0,n)
   return [out,j]
@@ -80,12 +88,12 @@ export function move(notes,i,t,p,duration){
 export function resize(notes,i,t,duration){
   const out=copy(notes),n=out[i],next=out[i+1]
   const limit=next?end(next)-MIN:duration
-  const right=round(clamp(t,n.t+MIN,limit))
+  const right=clamp(round(t),n.t+MIN,limit)
   if(next&&right>next.t){
-    next.d=round(end(next)-right)
+    next.d=interval(right,end(next))
     next.t=right
   }
-  n.d=round(right-n.t)
+  n.d=interval(n.t,right)
   return out
 }
 
@@ -94,11 +102,11 @@ export function insert(notes,t,p,duration,length=.5){
   let j=out.findIndex(n=>n.t>t)
   if(j===-1) j=out.length
   const left=out[j-1], right=out[j]
-  const start=round(Math.max(t,left?left.t+MIN:0))
+  const start=Math.max(round(t),left?left.t+MIN:0)
   const limit=left&&end(left)>start?end(left):right?.t??duration
-  const d=round(Math.min(limit-start,length))
+  const d=interval(start,Math.min(limit,start+round(length)))
   if(d<MIN) return [notes,-1]
-  if(left&&end(left)>start) left.d=round(start-left.t)
+  if(left&&end(left)>start) left.d=interval(left.t,start)
   out.splice(j,0,{t:start,p,d,part:'Melody'})
   return [out,j]
 }

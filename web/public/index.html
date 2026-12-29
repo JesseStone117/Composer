@@ -11,13 +11,18 @@
   <div class="spring"></div><span id="saved" role="status">Loading score…</span>
   <button id="open" class="outline" data-icon="folder">Library</button>
   <button id="share" class="outline" data-icon="link" title="Copy a public link to this recording" aria-label="Copy link"><span>Copy link</span></button>
-  <div class="menuAnchor"><button id="export" class="filled" data-icon="download" aria-expanded="false">Export <i data-icon="down"></i></button>
-    <div id="formats" class="menu" hidden>
+  <div class="menuAnchor"><button id="export" class="filled" data-icon="download" aria-expanded="false" aria-controls="formats">Export <i data-icon="down"></i></button>
+    <div id="formats" class="menu" role="group" aria-label="Export formats" hidden>
+      <button id="fullTrack" data-icon="download" aria-describedby="fullHint">Full track <small>.composer</small></button>
+      <p id="fullHint" aria-live="polite"></p>
+      <button id="studio" data-icon="folder" hidden>Studio archive <small>.zip</small></button>
       <button id="mp3" data-icon="wave" hidden>Orchestra mix <small>.mp3</small></button>
       <button id="json" data-icon="file">Melody score <small>.json</small></button>
       <button id="midi" data-icon="keys">Melody MIDI <small>.mid</small></button>
       <button id="copy" data-icon="copy">Copy melody notes</button>
+      <button id="attachStudio" data-icon="plus" title="Export the full track with your own production ZIP in place of any studio attachment">Full track with your ZIP…</button>
     </div>
+    <input type="file" id="studioFile" hidden accept=".zip,application/zip">
   </div>
   <button class="icon" id="help" data-icon="help" title="How to use Composer" aria-label="How to use Composer"></button>
 </div></header>
@@ -114,7 +119,7 @@
   <div class="libraryHead">
     <div><h2 id="libraryTitle">Music library</h2><p id="librarySummary" role="status">Loading scores…</p></div>
     <div class="dialogbuttons">
-      <button class="outline" id="import" data-icon="folder">Import score</button>
+      <button class="outline" id="import" data-icon="folder" title="Open a .composer track or a melody JSON score">Import track</button>
       <button class="outline" id="duplicate" data-icon="copy" hidden>Make a copy</button>
       <button class="filled" id="blank" data-icon="plus">New melody</button>
     </div>
@@ -127,8 +132,8 @@
   <div id="libraryStatus" role="status"></div>
   <div id="catalog"></div>
   <p id="noMatches" hidden>No matching scores. Try a shorter title.</p>
-  <p class="libraryHint">Recordings are public. Your edits and drafts stay in this browser.</p>
-  <input type="file" id="file" hidden accept=".json,application/json">
+  <p class="libraryHint">Published recordings are public. Imported tracks and edits stay in this browser.</p>
+  <input type="file" id="file" hidden accept=".composer,.json,application/json,application/zip">
 </section>
 <dialog id="manual"><div class="dialogtitle"><h2>Melody editor</h2><button class="icon close" aria-label="Close" data-icon="x"></button></div>
 <p id="sourceNote"></p>
@@ -137,7 +142,9 @@
 <p>Drag vertically to change pitch. Drag onto another note to swap pitches, or into a gap to move. Pull the right edge to adjust length. Double-click or double-tap empty space to add a note. Select a note to split or delete it.</p>
 <p>Drag across the overview or time ruler to loop a passage. Click to seek. The arrows under the roll move the view. Fit shows the whole piece. <span id="speedHelp">Playback speed changes the pitch of the full recording. </span>Sampled notes keep their pitch at every speed.</p>
 <p><kbd>Space</kbd> Play or pause &nbsp; <kbd>L</kbd> Loop &nbsp; <kbd>Home</kbd> Restart<br><kbd>↑ ↓</kbd> Pitch &nbsp; <kbd>← →</kbd> Select &nbsp; <kbd>S</kbd> Split &nbsp; <kbd>Del</kbd> Remove<br><kbd>Ctrl Z</kbd> Undo &nbsp; <kbd>Ctrl Shift Z</kbd> Redo</p>
-<p>Export a melody score to reopen your lead line here or use it in the orchestral engine. Melody MIDI carries its notes and timing. Both use the written speed.</p>
+<p><strong>Export → Full track</strong> saves a .composer file with the original score, editable melody, undo history, instruments and playback settings. It includes the mix, orchestra parts and studio archive where available. Older recordings may have only the data stored in the app.</p>
+<p>Use <strong>Library → Import track</strong> to reopen a private copy. To include a production ZIP from your device, choose <strong>Full track with your ZIP</strong>. Your ZIP replaces any studio archive in that export. Composer never runs its contents.</p>
+<p>Melody score and MIDI save just the editable lead at written speed. Import a melody score to start a new draft.</p>
 <p><a href="./credits.txt" target="_blank">Recording credits</a> · <a href="./tones/credits.txt" target="_blank">Instrument credits</a></p>
 </dialog>
 <dialog id="newScore">
@@ -145,6 +152,10 @@
   <label>Name<input id="draftName" required maxlength="72"></label>
   <label>Duration in seconds<input type="number" id="length" min="1" max="3600" step="any" value="10" required></label>
   <button class="filled" type="submit">Create</button></form>
+</dialog>
+<dialog id="transfer" aria-labelledby="transferTitle">
+  <h2 id="transferTitle" role="status"></h2>
+  <progress aria-labelledby="transferTitle"></progress>
 </dialog>
 <div role="status" id="toast" hidden></div>
 <script type="module" src="./app.js"></script>

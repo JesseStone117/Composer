@@ -1,28 +1,58 @@
 import { createServer } from 'node:http'
 import { readdirSync, statSync, createReadStream, constants } from 'node:fs'
-import { open } from 'node:fs/promises'
+import { lstat, open } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { extname, join } from 'node:path'
 
 const root = new URL('./public/', import.meta.url)
 const library=process.env.COMPOSER_LIBRARY || fileURLToPath(new URL('./library/',import.meta.url))
 
+async function libraryFile(name) {
+  const path=join(library,name)
+  // Windows lacks O_NOFOLLOW. Refuse links there as well.
+  if(!constants.O_NOFOLLOW && !(await lstat(path)).isFile())
+    throw Object.assign(new Error('Invalid file'),{code:'ENOENT'})
+  return open(path,constants.O_RDONLY | (constants.O_NOFOLLOW||0) | constants.O_NONBLOCK)
+}
+
+// The publisher links the descriptor last. Never expose an incomplete pair.
+async function studioInfo(name,size) {
+  const descriptor=await libraryFile(name.replace(/\.zip$/,'.json'))
+  try {
+    const st=await descriptor.stat()
+    if(!st.isFile() || st.size<29 || st.size>1024)return null
+    const bytes=Buffer.alloc(st.size)
+    if((await descriptor.read(bytes,0,st.size,0)).bytesRead!==st.size)return null
+    let info
+    try {info=JSON.parse(bytes)} catch {return null}
+    return info?.size===size && typeof info.sha256==='string' &&
+      /^[a-f0-9]{64}$/.test(info.sha256) && Object.keys(info).length===2 ? bytes : null
+  } finally {
+    await descriptor.close()
+  }
+}
+
 // The SSH publisher atomically swaps the catalog. Read each request
 // from one open descriptor so simultaneous uploads cannot change its size.
 async function piece(name,req,res){
   let handle
   try {
-    handle=await open(join(library,name),constants.O_RDONLY | (constants.O_NOFOLLOW||0) | constants.O_NONBLOCK)
+    const studio=name.includes('.studio.')
+    const zip=name.endsWith('.zip')
+    handle=await libraryFile(studio?name.replace(/\.json$/,'.zip'):name)
     const st=await handle.stat()
-    const max=name==='study.json'?4096:(['public.json','index.bin'].includes(name)?2:100)*1024*1024
+    const max=studio?750*1024*1024:name==='study.json'?4096:(['public.json','index.bin'].includes(name)?2:100)*1024*1024
     if(!st.isFile() || st.size<29 || st.size>max) {
       res.writeHead(404).end()
       return
     }
-    res.setHeader('Content-Type',name.endsWith('.json')?'application/json; charset=utf-8':'application/octet-stream')
-    res.setHeader('Content-Length',st.size)
+    const info=studio && await studioInfo(name,st.size)
+    if(studio && !info)return res.writeHead(404).end()
+    res.setHeader('Content-Type',zip?'application/zip':name.endsWith('.json')?'application/json; charset=utf-8':'application/octet-stream')
+    res.setHeader('Content-Length',studio && !zip?info.length:st.size)
     if(req.method==='HEAD'||res.destroyed)return res.end()
-    const stream=handle.createReadStream()
+    if(studio && !zip)return res.end(info)
+    const stream=handle.createReadStream({end:st.size-1})
     handle=null
     stream.on('error',()=>res.destroy())
     res.on('close',()=>stream.destroy())
@@ -56,7 +86,7 @@ const server = createServer((req,res)=>{
   if (path === '/health') return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({service:'composer-melody-editor',ok:true}))
   if(path.startsWith('/library/')){
     res.setHeader('Cache-Control',path.endsWith('.json')?'no-store':'private,no-store')
-    if(!/^\/library\/(?:(?:public|study|[a-f0-9]{32})\.json|(?:index|[a-f0-9]{32})\.bin)$/.test(path))return res.writeHead(404).end()
+    if(!/^\/library\/(?:(?:public|study|[a-f0-9]{32})\.json|(?:index|[a-f0-9]{32})\.bin|[a-f0-9]{32}\.studio\.(?:zip|json))$/.test(path))return res.writeHead(404).end()
     return void piece(path.slice(9),req,res).catch(()=>res.destroy())
   }
   const file = files.get(path)

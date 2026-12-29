@@ -51,14 +51,45 @@ function roomResponse(ctx) {
   return ir;
 }
 
-export async function loadSampler(ctx) {
-  const response = await fetch(bankURL);
-  if (!response.ok) throw new Error('Could not load the instrument recordings.');
-  const bytes = await response.arrayBuffer();
+let builtIn;
+export function samplerBlob() {
+  // Playback and export share the very same compressed recording.
+  return builtIn ??= fetch(bankURL).then(response => {
+    if (!response.ok) throw new Error('Could not load the instrument recordings.');
+    return response.blob();
+  }).catch(err => { builtIn = null; throw err; });
+}
+
+export function samplerIndex(bytes) {
+  const invalid = () => { throw Error('Invalid instrument recordings in this track.'); };
+  if (bytes.byteLength < 5) invalid();
   const indexEnd = 4 + new DataView(bytes).getUint32(0, true);
+  if (indexEnd >= bytes.byteLength || indexEnd > 65536) invalid();
   const index = JSON.parse(new TextDecoder().decode(bytes.slice(4, indexEnd)));
+  if (!Array.isArray(index) || !index.length || index.length > 128) invalid();
+  const tones = new Set();
+  let end = 0;
+  for (const row of index) {
+    if (!Array.isArray(row) || row.length !== 5) invalid();
+    const [tone, root, cents, at, seconds] = row;
+    if (!['strings','harp'].includes(tone) || !Number.isInteger(root) || root < 1 || root > 127 ||
+        !Number.isFinite(cents) || Math.abs(cents) > 100 ||
+        !Number.isFinite(at) || at < end - .00001 ||
+        !Number.isFinite(seconds) || seconds < (tone === 'harp' ? .4 : 1.9) || at + seconds > 300) invalid();
+    end = at + seconds;
+    tones.add(tone);
+  }
+  if (tones.size !== 2) invalid();
+  return {index, indexEnd};
+}
+
+export async function loadSampler(ctx, blob = null) {
+  const bytes = await (blob ?? await samplerBlob()).arrayBuffer();
+  const {index, indexEnd} = samplerIndex(bytes);
   const recording = await ctx.decodeAudioData(bytes.slice(indexEnd));
   const [, , , last, length] = index[index.length - 1];
+  if (recording.numberOfChannels !== 2 || Math.abs(recording.duration - last - length) > .15)
+    throw Error('The instrument recording is incomplete.');
   // Some decoders retain the MP3 encoder's priming frames.
   const delay = recording.duration > last + length + .022 ? 1105 / 44100 : 0;
   const instruments = {strings: [], harp: []};

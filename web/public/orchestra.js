@@ -104,12 +104,12 @@ export function orchestraView({seek,fmt}){
     const name=unpitched.has(part.id)?part.name:part.name+' · '+label
     return name+' · '+fmt(n.t,3)+' – '+fmt(n.t+n.d,3)+' · '+Number(n.d.toFixed(3))+' s'
   }
-  function inspect(track,bar){
+  function inspect(track,bar,jump=true){
     clear()
     selected=bar
     $('noteInfo').textContent=info(track.part,bar)
     $('inspect').hidden=false
-    seek(bar.note.t)
+    if(jump)seek(bar.note.t)
     highlight=track.lane.querySelector('[data-index="'+track.bars.indexOf(bar)+'"]')
     highlight?.classList.add('inspected')
   }
@@ -163,5 +163,16 @@ export function orchestraView({seek,fmt}){
     if(!count)return playing?'Rest':'Orchestra'
     return voices+(voices===1?' part':' parts')+' · '+count+(count===1?' note':' notes')
   }
-  return {load,draw,paint,clear,get count(){return total}}
+  function restore(indices){
+    const track=indices&&parts[indices[0]]
+    if(track?.bars[indices[1]])inspect(track,track.bars[indices[1]],false)
+  }
+  function selection(){
+    if(selected)for(const [i,part] of parts.entries()){
+      const j=part.bars.indexOf(selected)
+      if(j>=0)return [i,j]
+    }
+    return null
+  }
+  return {load,draw,paint,clear,selection,restore,get count(){return total}}
 }
