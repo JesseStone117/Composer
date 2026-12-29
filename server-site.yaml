@@ -1,0 +1,195 @@
+# INSTALLED HOST CAPABILITIES (generated from protected validation policy)
+# Preset agapenotes-rust-vite: runtime=binary; Approved command vectors: cargo: protected exact argument vector (ask the host operator for the non-secret contract); npm ["ci"]; npm ["run", "build"]; npm: protected exact argument vector (ask the host operator for the non-secret contract); npm: ci [--ignore-scripts], test, run build/check/test, run build -- --base {asset_base}; cargo: build/test/check with --release, --locked, --offline, --frozen, --workspace, --all-targets.
+#   Packaging: File server/target/release/agapenotes-server -> agapenotes-server; executable=true; internalSymlinks=false.
+#   Packaging: Directory dist -> dist; executable=false; internalSymlinks=false.
+#   Requires operator review: custom runtime identity; unavailable for automatic YAML onboarding.
+# Preset node-web: runtime=node; Approved command vectors: npm ["ci"]; npm ["run", "build"]; npm: ci [--ignore-scripts], test, run build/check/test, run build -- --base {asset_base}.
+#   Packaging: Directory . -> .; executable=false; internalSymlinks=true.
+# Preset rust-web: runtime=binary; Approved command vectors: cargo ["build", "--release", "--locked"]; cargo ["test", "--release", "--locked"]; cargo: build/test/check with --release, --locked, --offline, --frozen, --workspace, --all-targets.
+#   Packaging: File target/release/server -> server; executable=true; internalSymlinks=false.
+# Preset vite-static: runtime=protected host runtime; Approved command vectors: npm ["ci"]; npm ["run", "build", "--", "--base", "{asset_base}"]; npm: ci [--ignore-scripts], test, run build/check/test, run build -- --base {asset_base}.
+#   Packaging: Directory dist -> site; executable=false; internalSymlinks=false.
+# Preset rust-npm-web: runtime=binary; Approved command vectors: cargo ["build", "--release", "--locked"]; cargo ["test", "--locked"]; cargo ["test", "--release", "--locked"]; npm ["ci", "--ignore-scripts"]; npm ["ci"]; npm ["run", "build"]; npm ["run", "check"].
+#   Packaging: File target/release/server -> server; executable=true; internalSymlinks=false.
+#   Packaging: Directory dist -> public; executable=false; internalSymlinks=false.
+# Installed is policy approval, not proof of installed executables. Controller preflight checks actual build-identity access.
+# Missing tools/presets require operator Host setup or protected policy review. YAML cannot approve them.
+# rootDirectory is the build working directory; artifacts become the runtime working directory.
+# Declare environment names/required/build/description only; enter values separately. HOST/HOSTNAME/PORT are host-assigned.
+# writableDirectories are runtime-relative private persistent mounts retained across releases; runtime code stays read-only.
+# Health checks require application-specific identity; a build or HTTP 200 alone is insufficient.
+# SERVER WEBSITE: SINGLE-FILE HANDOFF TO THE PROJECT-BUILDING AGENT
+#
+# Read these comments before building. Complete the YAML below for the actual
+# project and return this same file as its deployment manifest. Keep these
+# instructions with it. Commit the file with any .yaml/.yml name, or give the
+# finished file to the user for separate upload. No second config or guide is needed.
+#
+# Describe the actual architecture; do not force every app into the same layout.
+# A server can serve its own frontend. A separate static frontend and API can use
+# primary plus services below, in THIS file. Do not create a second manifest.
+# The generated INSTALLED HOST CAPABILITIES section is authoritative for this host.
+# Repository examples use standard IDs only when the operator has installed them.
+# Other runtimes need
+# an installed protected host preset. Docker, PostgreSQL/Redis provisioning,
+# background workers, root package installation, cloud resources and GPUs are not
+# automatically provided. External services may be used through declared env keys.
+# Identify unsupported needs before presenting the project as deployable.
+#
+# For Node, name the actual packaged JavaScript entry point in primary.start.
+# Use a production server, not a dev/preview command. Install locked dependencies
+# and build all frontend/server assets. rootDirectory is repository-relative.
+# Keep every runtime dependency and public asset in the published artifacts.
+# Bind the server to 127.0.0.1 and the host-provided PORT. Use "{port}" in start
+# arguments when needed; there is no shell or $VARIABLE expansion in these arrays.
+# Implement healthPath with a stable application-specific JSON service identity
+# or distinctive HTML page title, so another app's response cannot pass health.
+#
+# Code is read-only. Declare real writable runtime paths for uploads, embedded
+# databases and framework caches in writableDirectories. The host gives them
+# private persistent storage. For Next.js this includes the correct .next/cache
+# path. Test runtime paths against the PACKAGE layout, not just the source tree.
+#
+# Environment entries contain NAMES, required, build and description only. Private
+# values are entered separately in the dashboard. Never include values, passwords,
+# tokens, secret defaults or private URLs in this file, its comments or commands.
+# Only keys marked build: true reach builds. Runtime-only secrets stay private.
+# Public frontend build variables are browser-visible. PORT/HOST/HOSTNAME are
+# assigned by the host and must not be declared. Do not hardcode host paths,
+# public IPs, OS accounts, systemd units, Caddy config or privileged commands.
+#
+# Test a clean locked build and the exact packaged production startup. Check every
+# web service's health, frontend/API connection, required variables, asset filename
+# casing, cache writes and realistic phone layouts. Explain external prerequisites.
+# A successful build alone does not prove the server starts or the site works.
+#
+# Optional additional server example (uses that installed preset's build/start):
+# services:
+#   - id: api
+#     name: API
+#     profile: rust-web
+#     rootDirectory: backend
+#     binaryName: server
+#     healthPath: /health
+#     healthText: my-application-api
+#     listenVariable: LISTEN_ADDR
+#     dataDirectory: data
+#     runtimeDirectories: []
+#
+# Rust primary example: profile: rust-web; start: {runtime: binary,
+# entrypoint: server, arguments: []}; artifacts: [{source: target/release/server,
+# destination: server, kind: file, executable: true}]. Choose the real binary name.
+# rust-web approves Cargo only. For Rust plus a compiled npm frontend, the
+# operator may install rust-npm-web: npm/Cargo builds, a binary production runtime,
+# and separately packaged frontend files. This does not require a Node process.
+# With rust-npm-web available, combine npm ci, npm run build and
+# cargo build --release --locked; package dist -> public plus the executable.
+# Keep all build steps relative to rootDirectory; use project-owned npm scripts
+# for nested frontend builds. Per-step workingDirectory is not a YAML field.
+# Replace the Node build steps with the approved cargo tool for Cargo-only builds, for example
+# [{tool: cargo, arguments: [test, --locked]},
+#  {tool: cargo, arguments: [build, --release, --locked]}]. Do not retain npm steps.
+# For a Node server needing no compilation, keep npm ci and remove run build.
+# A primary artifact accepts source, destination, kind: file|directory,
+# executable and allowInternalSymlinks. Paths are relative. Omit artifacts to keep
+# the selected preset's packaging. Build tools must already be approved by it.
+#
+# Optional exact project addresses, also supported for existing projects:
+# domains:
+#   - hostname: dashboard.example.com
+#     service: primary
+#     redirectWww: true
+#     rootRedirect: /dashboard
+#     manageDns: true
+# DNS is published only for a zone and project authorized by the host operator.
+# With manageDns omitted, enter the records at your DNS provider as usual.
+# Finish this one file: replace placeholders and do not invent schema fields.
+# No !include, anchors, multiple YAML documents or secret values.
+schemaVersion: 1
+kind: operations-project
+primary:
+  profile: node-web
+  rootDirectory: web
+  healthPath: /health
+  healthText: composer-melody-editor
+  build:
+    - tool: npm
+      arguments: [ci]
+    - tool: npm
+      arguments: [run, build]
+  start:
+    runtime: node
+    entrypoint: server.js
+    arguments: []
+  writableDirectories: []
+services: []
+databases: []
+environment: [] # Keys only. Enter private values in the dashboard.
+# Example runtime variable:
+# environment:
+#   - key: DATABASE_URL
+#     required: true
+#     description: Connection string for an existing database; runtime only.
+# For Next.js, a root-installed dependency can use:
+# start: {runtime: node, entrypoint: node_modules/next/dist/bin/next, arguments: [start, --hostname, "127.0.0.1", --port, "{port}"]}
+# Add .next/cache (or the actual nested cache path) to writableDirectories.
+
+# COMPLETE GENERIC COMBINED-BUILD EXAMPLE (requires installed rust-npm-web)
+# One Rust production process serves compiled public assets. No Node server is
+# required merely because npm/TypeScript/Vite ran during build. Replace names and
+# paths with actual build outputs. npm run build must emit dist; the Rust process
+# must serve public from its runtime directory and honor HOST/PORT.
+# BEGIN VALIDATED EXAMPLE rust-frontend
+# # Generic single Rust production process with a compiled frontend.
+# # Requires the operator-installed rust-npm-web protected preset plus npm/Cargo.
+# schemaVersion: 1
+# kind: operations-project
+# primary:
+#   profile: rust-npm-web
+#   rootDirectory: .
+#   healthPath: /health
+#   healthText: example-web
+#   build:
+#     - tool: npm
+#       arguments: [ci]
+#     - tool: npm
+#       arguments: [run, build]
+#     - tool: cargo
+#       arguments: [build, --release, --locked]
+#   start: {runtime: binary, entrypoint: server, arguments: []}
+#   artifacts:
+#     - {source: target/release/server, destination: server, kind: file, executable: true}
+#     - {source: dist, destination: public, kind: directory}
+#   writableDirectories: [data]
+# services: []
+# databases: []
+# environment:
+#   - {key: VITE_API_ORIGIN, build: true, description: Public API origin bundled into browser assets}
+# END VALIDATED EXAMPLE
+
+# COMPLETE GENERIC MULTI-SERVICE EXAMPLE (requires installed vite-static/rust-web)
+# Separate API means an actual second web service; the host assigns each port.
+# Configure its public address using domains.service: api only when required.
+# BEGIN VALIDATED EXAMPLE multi-service
+# # Generic separate frontend/API; each preset must be installed by the operator.
+# schemaVersion: 1
+# kind: operations-project
+# primary:
+#   profile: vite-static
+#   rootDirectory: frontend
+#   healthPath: /
+#   healthText: Example frontend
+# services:
+#   - id: api
+#     name: Example API
+#     profile: rust-web
+#     rootDirectory: backend
+#     binaryName: server
+#     healthPath: /health
+#     healthText: example-api
+#     listenVariable: LISTEN_ADDR
+#     dataDirectory: data
+#     runtimeDirectories: []
+# databases: []
+# environment: []
+# END VALIDATED EXAMPLE

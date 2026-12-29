@@ -1,0 +1,5 @@
+The Hollow Crown VII • A Lament in Six
+
+Orchestral samples from VSCO 2 CE (CC0) and Sonatina Symphonic Orchestra by Mattias Westlund and contributors (arranged and edited notes, https://github.com/peastman/sso CC Sampling Plus 1.0 https://creativecommons.org/licenses/sampling+/1.0/). Trimmed, filtered and resampled OpenAIR responses used for convolution (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/). Usina del Arte Symphony Hall, www.untref.edu.ar, Leandro Rodiño, Alejandro Bidondo, Nahuel Cacavelos https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/ . Lady Chapel, St Albans Cathedral, www.openairlib.net, Audiolab, University of York, Marcin Gorzel, Gavin Kearney, Aglaia Foteinou, Sorrel Hoare and Simon Shelley https://webfiles.york.ac.uk/OPENAIR/IRs/lady-chapel-st-albans-cathedral/ .
+
+Interactive instruments are credited in tones/credits.txt.

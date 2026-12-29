@@ -1,0 +1,10 @@
+Composer · browser instruments
+
+The cello, viola section, violin section and harp come from Versilian
+Studios Chamber Orchestra, Community Edition (VSCO 2 CE).
+Recorded by Sam Gossner and Simon Dalzell. Sample cutting by Elan Hickler.
+https://github.com/sgossner/VSCO-2-CE
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+
+Composer trims, equalizes, levels and compresses the individual recordings.
+The player tunes and crossfades sustained notes and adds a short room response.

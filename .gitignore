@@ -19,3 +19,6 @@ abbey/
 vault/
 decoder/
 separator/
+pit/
+web/node_modules/
+*.key

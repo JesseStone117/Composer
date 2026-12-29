@@ -371,6 +371,432 @@
     "Sonatina Symphonic Orchestra/Samples/Chorus/chorus-male-g3.wav",
     "629c38bd33ca805a7cec49fa046430629808c5f203ce45be9bd09648ea23a7be"
   ],
+  "pit/DCClar_susLong_A#2_v1_rr1_sum.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_A#2_v1_rr1_sum.wav",
+    "f4e51e4addda4e87e84b0a57b1de21cb447adff0a2c1aa5c71b5d3ef5618a93e"
+  ],
+  "pit/DCClar_susLong_D3_v1_rr1_sum.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_D3_v1_rr1_sum.wav",
+    "74ba0ec6cb0698f314b07cee2f63cd309d5fd30db262d10d1f69e6aec9cd5896"
+  ],
+  "pit/DCClar_susLong_F2_v1_rr1_sum.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_F2_v1_rr1_sum.wav",
+    "008d2f0894c90e912f8315639ff8ed2687454195be14054e5fadee8e0db3b559"
+  ],
+  "pit/DCClar_susLong_F3_v1_rr1_sum.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v1_rr1_sum.wav",
+    "0677787afa8d1fdc99e267a1518a49dacf3f1899dc27239c1fbe93568fda2222"
+  ],
+  "pit/KSHarp_A2_mf.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Harp/KSHarp_A2_mf.wav",
+    "1df9f4d138ca3931fcb458bcdf01304cadf2e5f4eef67bbc17b0e42c0e60fce6"
+  ],
+  "pit/KSHarp_B3_mf.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Harp/KSHarp_B3_mf.wav",
+    "f6f71be8c640822ef48a448b245585659acdfcc7ed5774e10f37be2fc02fcab4"
+  ],
+  "pit/KSHarp_C5_mf.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Harp/KSHarp_C5_mf.wav",
+    "7c8b862f6fd3f1442ed87537af976d84bda8c05a5b4900e8907d570b5202a517"
+  ],
+  "pit/KSHarp_E3_mf.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Harp/KSHarp_E3_mf.wav",
+    "aafa9d41ec0f77da8f2891055af8b3f9557e0ba1f1df93d53ae6e1fda07afae5"
+  ],
+  "pit/KSHarp_E5_mf.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Harp/KSHarp_E5_mf.wav",
+    "95dd9ddb0bd15bee7687906e00f25aafcaa43020cc9501f0e8b6cabf0e9a53ec"
+  ],
+  "pit/LLVln_ArcoVib_A4_p.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_p.wav",
+    "0d05607b46b78690893006d5aa7923ac304c7fb497df1e96536dc88ac5ac487f"
+  ],
+  "pit/LLVln_ArcoVib_C4_p.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_p.wav",
+    "592ebf4404ccafc7164c13cc543911ba9a2fe5f5e70dbb200807e2ae37b25035"
+  ],
+  "pit/LLVln_ArcoVib_C5_p.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav",
+    "77a2133b5f97e1ec0edb759c0c552fc3efa7caf4ce1e0a4aa22625cf4c9da130"
+  ],
+  "pit/LLVln_ArcoVib_E4_p.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_p.wav",
+    "57c5aec0678a5d582d87ab33cd2f8954fea26ffd04c932eb6753d6a78e08736b"
+  ],
+  "pit/LLVln_ArcoVib_E5_p.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_p.wav",
+    "c60c3bcfc64ea00ebf8d97b16f2876c892393839a017a945c5e557359b6369a4"
+  ],
+  "pit/LLVln_ArcoVib_G3_p.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_p.wav",
+    "c52d8ef3e2882984c09da1b7c7ef40b82e997bc78cfdd380fe167bbcb94b03de"
+  ],
+  "pit/LLVln_ArcoVib_G4_p.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_p.wav",
+    "ad1ba8442a6b40919093c9c831a8171c7030f7e651fbe075ab87764665deef88"
+  ],
+  "pit/LLVln_ArcoVib_G5_p.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_p.wav",
+    "537df6072b0922a0231a6b3fad117e84bcaaa3e60ca68c665776a83c9bd9062d"
+  ],
+  "pit/Oboe_Vib_A#3_v1_Main.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Oboe/Vib/Oboe_Vib_A#3_v1_Main.wav",
+    "22d57ff6221651755e9f4d46852194d5c7df2ed5b7819b47f36aa3c5e0d4c920"
+  ],
+  "pit/Oboe_Vib_D3_v1_Main.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Oboe/Vib/Oboe_Vib_D3_v1_Main.wav",
+    "c978e5704610c41eb2be7ecb6eaa095b8b95b60764e288f090a3196a3e55d301"
+  ],
+  "pit/Oboe_Vib_D4_v1_Main.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Oboe/Vib/Oboe_Vib_D4_v1_Main.wav",
+    "ef5a68a19f01eeda15bf6f7d239473b59cc6a5f63576f5487d8e454ccada0bf4"
+  ],
+  "pit/Oboe_Vib_F3_v1_Main.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Oboe/Vib/Oboe_Vib_F3_v1_Main.wav",
+    "8daec6f8cb527d791e8edca753a09d46ba4e93fd7de7be5c4766e984f03506fc"
+  ],
+  "pit/Sum_SHTrumpet_sus_A#3_v3_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A#3_v3_rr1.wav",
+    "c931621fae92e22cc73ee43924c0d30ee629764bb37c30cc427b59411198461d"
+  ],
+  "pit/Sum_SHTrumpet_sus_A2_v3_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A2_v3_rr1.wav",
+    "6c331fb59ab6668e4f77ce59c19445fc52d1082f376df853c9282ed518205a5f"
+  ],
+  "pit/Sum_SHTrumpet_sus_C3_v3_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_C3_v3_rr1.wav",
+    "4a55ab4d867cfa3499fbcf1c5d8d530f757621a9979aee5b46d3fd69a2931c99"
+  ],
+  "pit/Sum_SHTrumpet_sus_D#3_v3_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D#3_v3_rr1.wav",
+    "8cf8ffb7948c8d787fa9dd2469ff7fc60ad26f079721ed038c9d6a9d6b402318"
+  ],
+  "pit/Sum_SHTrumpet_sus_D4_v3_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v3_rr1.wav",
+    "71d77fc5c3c43b9453f17293c6039bf8554dec6581ca15c14c45893f8bc57566"
+  ],
+  "pit/Sum_SHTrumpet_sus_G3_v3_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v3_rr1.wav",
+    "e916631d4ef5c7d2afa356b76cb0d3a18ba2702d1229535edf4fb6d73c2e521c"
+  ],
+  "pit/Timpani2_Hit_v4_rr1_Sum.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Percussion/Timpani/Timpani2_Hit_v4_rr1_Sum.wav",
+    "b737b4bde0c2f54f57866ea7cdce79bc2e67162e37906a6820614fbc57324940"
+  ],
+  "pit/Timpani3_Hit_v4_rr1_Sum.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Percussion/Timpani/Timpani3_Hit_v4_rr1_Sum.wav",
+    "59a58eb828dc109e3cc7b7744a0f84e47182cadf2cf548a0c0b94ae5581cdc60"
+  ],
+  "pit/Timpani4_Hit_v4_rr1_Sum.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Percussion/Timpani/Timpani4_Hit_v4_rr1_Sum.wav",
+    "71161169062458913095b6d87d0eacb1bc344622e28832fef9458c7f142c8860"
+  ],
+  "pit/Timpani5_Hit_v4_rr1_Sum.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Percussion/Timpani/Timpani5_Hit_v4_rr1_Sum.wav",
+    "520bcf3b2f5d974076d0eb0eb3ba5201de0be5098860e9d752c6deaa295ae3ba"
+  ],
+  "pit/ViolaEns_susvib_A3_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_A3_v2_1.wav",
+    "35984c7bfffe781d8e33bee045f66427a827794ff5c53c3d3bb82baeee3272dd"
+  ],
+  "pit/ViolaEns_susvib_B2_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_B2_v2_1.wav",
+    "edc77038a83f47cf49296c0009fdac23cb5ade3133a2beabd0d2d1f591ccf3cb"
+  ],
+  "pit/ViolaEns_susvib_D3_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_D3_v2_1.wav",
+    "f941028c5d5e854b4391669056f0f639799f80ac7c8da3939c7788b1a394d16c"
+  ],
+  "pit/ViolaEns_susvib_E2_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_E2_v2_1.wav",
+    "bb31bed6936b5c855fceb94d829e2d3a0492f9af4ad7a2cee57e783719710ceb"
+  ],
+  "pit/ViolaEns_susvib_F3_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_F3_v2_1.wav",
+    "d281171e60b852451deecce57a6f5e9b623eea9632916336324c52c4ada6c750"
+  ],
+  "pit/ViolaEns_susvib_G2_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Viola Section/susvib/ViolaEns_susvib_G2_v2_1.wav",
+    "e3552ebd2d1ac5d089cd2424d31ea88be8d887643311cb23abf5b416838ce2ba"
+  ],
+  "pit/VlnEns_susVib_B4_v2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/susVib/VlnEns_susVib_B4_v2.wav",
+    "bdb85532f47e4ebd681f9617a415116e7e5aeb786dce2eeab5ab9b93c1b31644"
+  ],
+  "pit/VlnEns_susVib_D5_v2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/susVib/VlnEns_susVib_D5_v2.wav",
+    "0c2ca9de723bed0a0968e32126b934f778cd678b367a29e7fde91004daf84daf"
+  ],
+  "pit/VlnEns_susVib_E4_v2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/susVib/VlnEns_susVib_E4_v2.wav",
+    "030c09a631ebbc7304fc0b47bb5c346cd646e7451d9fdc531870f2534c60d9e9"
+  ],
+  "pit/VlnEns_susVib_G4_v2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/susVib/VlnEns_susVib_G4_v2.wav",
+    "a1d6d5a0397541692e2f88a0cd9820eabe90407784ee631aa3bfa74772637a65"
+  ],
+  "pit/pizzT_A2_v2_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/pizzT/pizzT_A2_v2_RR1.wav",
+    "187df4d1d5621877d32cbfb3d174dcacb85aa59caf3359d9ce398bec4f7ccf56"
+  ],
+  "pit/pizzT_B1_v2_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/pizzT/pizzT_B1_v2_RR1.wav",
+    "d5898f41739b4929530aa7d4a3f1660ee2bb6096b375c1f034eb6d26cbb10623"
+  ],
+  "pit/pizzT_C3_v2_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/pizzT/pizzT_C3_v2_RR1.wav",
+    "fbc86686ef092e92e473dce4d1ff5f1e351dcc76ed2d94b0d336c1346f314e59"
+  ],
+  "pit/pizzT_D2_v2_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/pizzT/pizzT_D2_v2_RR1.wav",
+    "5f80f5fd2f8f3f2cc33b8e7cdba1c5984b5a8158d6d34cd03fe48ae46b335461"
+  ],
+  "pit/pizzT_E1_v2_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/pizzT/pizzT_E1_v2_RR1.wav",
+    "e5dc2a92063c0d2262336239a227e686c4977b6f8aaf65a2dda13c71ffe982df"
+  ],
+  "pit/pizzT_F2_v2_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/pizzT/pizzT_F2_v2_RR1.wav",
+    "eb5b95b1f7b22370ad00713db544f2eb3cae6b70a29fcaf673c54d485e73c8a3"
+  ],
+  "pit/pizzT_G1_v2_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/pizzT/pizzT_G1_v2_RR1.wav",
+    "a12366cff3dd68c4a1622bd504161caa9ed18d23f9d03ed413936a0829188cf1"
+  ],
+  "pit/snare3_f_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/drums/snare/drum3_marching/snare3_f_1.wav",
+    "d27fb463d827937e93e029d9a131a6695259790b3c883d01e5fdba6da5d52b75"
+  ],
+  "pit/snare3_f_2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/drums/snare/drum3_marching/snare3_f_2.wav",
+    "d9b27cd69f58561c7aadcb832c6d8884b7c27712ec4378997351a69757eaa6dc"
+  ],
+  "pit/snare3_p_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/drums/snare/drum3_marching/snare3_p_1.wav",
+    "08da24e7a731961b1fa81e619405c7de29e5a371242d4e6a609afb8cbad4bfe3"
+  ],
+  "pit/snare3_p_2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/drums/snare/drum3_marching/snare3_p_2.wav",
+    "569e9441bf4bcefa3f87e57aa954662ef03d06bf6de9056f548bc741709d420f"
+  ],
+  "pit/spic_C1_v2_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_C1_v2_RR1.wav",
+    "92de035cdbfab6e41f94115b2c23716a9e93554a4c23c1cc4b946f7492d9c927"
+  ],
+  "pit/spic_C1_v2_RR2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_C1_v2_RR2.wav",
+    "3ddc16dc8f2a95c80388e20ebaa2e5a418bc66255927dd8b2b92cc0e4976f045"
+  ],
+  "pit/spic_E1_v2_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_E1_v2_RR1.wav",
+    "c7fec3551d21e326c2478ce9073cf8239485de835042c01e34c85fd692bf1ff4"
+  ],
+  "pit/spic_E1_v2_RR2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_E1_v2_RR2.wav",
+    "3ef89c9e64a719046cc77dd06af6cda941d0dace8556e24d6bf3ae12fc00a735"
+  ],
+  "pit/spic_G1_v2_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_G1_v2_RR1.wav",
+    "7f536c013e9e24c0cde3577416bf27111b741fd331a0d041ff75e53eaa6102fa"
+  ],
+  "pit/spic_G1_v2_RR2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_G1_v2_RR2.wav",
+    "cfdd4fae88dd559359ef65836663cf8d324f2f1f4bd81e2bc6f4e751251244c5"
+  ],
+  "pit/susvib_A2_v3_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_A2_v3_1.wav",
+    "b7f226f19b9616abe5fa4a27ef50116667e19eb0127f30eacfa6d1a83e9149f0"
+  ],
+  "pit/susvib_B1_v3_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_B1_v3_1.wav",
+    "8331a0e13f41243efab111f9b5e9185524c27ee48631269acecafc954ab7eaa8"
+  ],
+  "pit/susvib_C3_v3_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_C3_v3_1.wav",
+    "51e884d54eea3bf4ba7ee35289a09f15ddb6a52cd849248d01bf18477ccbd07b"
+  ],
+  "pit/susvib_D2_v3_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_D2_v3_1.wav",
+    "fc946615cd6550570c8f05d61c0d59b9079bf9daba8bf25be7943487fea5a7ae"
+  ],
+  "pit/susvib_E3_v3_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_E3_v3_1.wav",
+    "24a7ffdc23087026c4ef2d421441253c71490df9cf0757e93ffb14b4e61481ef"
+  ],
+  "pit/susvib_F2_v3_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_F2_v3_1.wav",
+    "d965197faf2e6ab8675f1d65505e5ba934a5ab769412d314bad94133e18f24d0"
+  ],
+  "pit/susvib_G1_v3_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_G1_v3_1.wav",
+    "e4c61d4ab855ec20ddb69ff608a1c066ff8a779ddd08d1dfe1d534d3a4563ad0"
+  ],
+  "pit/susvib_G3_v3_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_G3_v3_1.wav",
+    "17df597c259a849870aa25e9fbfa6093371851f83ba7b9deb9cb9e1ec11463a7"
+  ],
+  "pit/trem_A2_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/trem/trem_A2_v1_1.wav",
+    "30824d7a9448a5ec21e261e5ba051190bf68fa295d9e4b0c6ee2550496a6af3d"
+  ],
+  "pit/trem_B1_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/trem/trem_B1_v1_1.wav",
+    "1265edc8da69832f63a2bc3953488a48d4812478084e4d0b0c6c5fa45a3d6304"
+  ],
+  "pit/trem_D2_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/trem/trem_D2_v1_1.wav",
+    "eedd9f86e01a16828982ebb543eb3e0321f48b02f7ab987909dbd8ea81c6ac4f"
+  ],
+  "pit/trem_E1_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/trem/trem_E1_v1_1.wav",
+    "7c02541eb00c008c155fc9dc69fe22bc463c5557a03f1a7ce606fe84385ba48d"
+  ],
+  "pit/trem_F2_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/trem/trem_F2_v1_1.wav",
+    "4dc64fd269ed7e86c5db56e99b5e6291c15e8d3b39876d064eee07e5be08cad2"
+  ],
   "takes/BKCtbss_SusNV_E0_v1_rr1.wav": [
     "sgossner/VSCO-2-CE",
     "52ceb8232052f43e60090dbdccc6eff7d0252ac2",

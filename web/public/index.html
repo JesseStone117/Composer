@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141518">
+<link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css">
+<title>Composer · Melody editor</title>
+</head><body>
+<header><div class="wrap top">
+  <div class="brand"><img alt="" src="./logo.svg" width="31" height="31">Composer</div>
+  <span class="divider"></span><span class="subtitle">Melody editor</span>
+  <div class="spring"></div><span id="saved" role="status">Loading score…</span>
+  <button id="open" class="outline" data-icon="folder" aria-haspopup="dialog">Open</button>
+  <div class="menuAnchor"><button id="export" class="filled" data-icon="download" aria-expanded="false">Export <i data-icon="down"></i></button>
+    <div id="formats" class="menu" hidden>
+      <button id="json" data-icon="file">Composer score <small>.json</small></button>
+      <button id="midi" data-icon="keys">MIDI file <small>.mid</small></button>
+      <button id="copy" data-icon="copy">Copy notes</button>
+    </div>
+  </div>
+  <button class="icon" id="help" data-icon="help" title="How to use Composer" aria-label="How to use Composer"></button>
+</div></header>
+<main class="wrap" aria-busy="true">
+  <div class="piece">
+    <button id="switch" aria-label="Choose score" title="Choose score" aria-haspopup="dialog">
+      <span id="cover"></span>
+      <span class="pieceText"><span class="heading"><h1 id="title">Loading score…</h1><i data-icon="down"></i></span>
+      <span class="meta" id="meta"></span></span>
+    </button>
+    <div class="mode">
+      <div id="modes" class="seg" role="group" aria-label="What to play">
+        <button id="recording" data-icon="wave" aria-pressed="true">Recording</button>
+        <button id="melody" data-icon="music" aria-pressed="false">My melody</button>
+      </div>
+      <label class="drop" title="Voice for My melody"><i data-icon="strings"></i><select aria-label="Instrument" id="tone"><option value="strings">Strings</option><option value="harp">Harp</option></select><i data-icon="down"></i></label>
+    </div>
+  </div>
+  <section class="editor" aria-label="Melody workstation">
+    <div class="transport">
+      <div class="steer">
+        <button class="icon" id="back" title="Return to start (Home)" aria-label="Return to start" data-icon="back"></button>
+        <button class="icon" id="play" title="Play (Space)" aria-label="Play" data-icon="play" disabled></button>
+        <button class="icon" aria-label="Loop" aria-pressed="false" title="Loop playback (L)" id="loop" data-icon="loop"></button>
+      </div>
+      <div class="clock"><span id="time">0:00.0</span><span class="slash">/</span><span id="duration"></span></div>
+      <div class="wavebox" title="Click to seek or drag over the waveform to loop a passage"><canvas id="wave"></canvas><div id="view"></div><div id="range"></div><div id="head"></div></div>
+      <label class="drop" id="tempo" title="Playback speed"><select id="speed" aria-label="Playback speed">
+        <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+      </select><i data-icon="down"></i></label>
+      <div class="volume"><button class="icon" id="mute" data-icon="volume" aria-label="Mute"></button><input type="range" id="volume" min="0" max="1" value=".8" step=".01" aria-label="Volume"></div>
+    </div>
+    <div class="tools">
+      <div class="history">
+        <button class="icon" id="undo" title="Undo (Ctrl Z)" aria-label="Undo" data-icon="undo" disabled></button>
+        <button class="icon" id="redo" title="Redo (Ctrl Shift Z)" aria-label="Redo" data-icon="redo" disabled></button>
+      </div><span class="divider"></span>
+      <button class="icon" id="split" title="Split selected note (S)" aria-label="Split selected note" data-icon="cut" disabled></button>
+      <button class="icon" id="del" title="Remove selected note (Delete)" aria-label="Delete note" data-icon="trash" disabled></button>
+      <button id="reset" title="Restore the initial melody (can be undone)" aria-label="Reset melody" data-icon="reset">Reset</button>
+      <span class="spring"></span>
+      <button id="clearRange" title="Clear the loop range" hidden>Clear loop <i data-icon="x"></i></button>
+      <label class="drop" id="gridSelect" title="Snap timing to grid"><i data-icon="magnet"></i><select aria-label="Snap timing" id="snap"><option value="0">Free</option><option value=".05">0.05s</option><option value=".1">0.1s</option><option value=".25">0.25s</option><option value=".5">0.5s</option></select><i data-icon="down"></i></label>
+      <span class="divider"></span>
+      <button class="icon" id="out" title="Zoom out" aria-label="Zoom out" data-icon="minus"></button>
+      <button id="fit" title="Show the entire melody" data-icon="fit">Fit</button>
+      <button class="icon" id="in" title="Zoom in" aria-label="Zoom in" data-icon="plus"></button>
+    </div>
+    <div class="roll">
+      <div class="corner"><i data-icon="keys"></i></div>
+      <div id="ruler" title="Click to seek. Drag to select a loop."></div>
+      <div id="keys" aria-label="Pitch preview"></div>
+      <div id="grid" tabindex="0" aria-label="Piano roll. Select a note, then use arrow keys to change it.">
+        <div id="lanes"></div><div id="ticks"></div><div id="loopShade"></div><div id="notes"></div>
+        <div id="needle"></div>
+      </div>
+    </div>
+    <div class="strip">
+      <span id="now" aria-live="off"></span>
+      <div id="selection" hidden><button data-icon="minus" class="icon" id="down" aria-label="Lower note"></button><span id="selPitch"></span><button data-icon="plus" class="icon" id="up" aria-label="Raise note"></button>
+        <span class="divider"></span><button class="icon" data-icon="minus" id="shorten" aria-label="Shorten note"></button><span id="selLen"></span><button data-icon="plus" class="icon" id="lengthen" aria-label="Lengthen note"></button>
+      </div>
+      <span class="spring"></span>
+      <span class="scrollPitch">
+      <button class="icon" id="higher" title="Show higher pitches" aria-label="Show higher pitches" data-icon="up"></button>
+      <button class="icon" id="lower" title="Show lower pitches" aria-label="Show lower pitches" data-icon="down"></button></span>
+      <div id="nav">
+        <button class="icon" id="prev" title="Previous window" aria-label="Previous window" data-icon="left"></button>
+        <label class="drop" id="chapters"><select aria-label="Jump to section" id="parts"></select><i data-icon="down"></i></label>
+        <button class="icon" id="next" title="Next window" aria-label="Next window" data-icon="right"></button>
+      </div>
+    </div>
+  </section>
+  <div class="hints"><div id="tip"><i data-icon="pointer"></i><span>Drag notes to move or swap · Pull the right edge to resize · Double-click to add</span></div>
+  <button id="other" class="quiet"></button></div>
+</main>
+<dialog id="library"><div class="dialogtitle"><h2>Open a melody</h2><button class="icon close" aria-label="Close" data-icon="x"></button></div>
+  <div id="catalog"></div>
+  <div class="dialogbuttons"><button class="outline" id="import" data-icon="folder">Import score</button><button class="outline" id="duplicate" data-icon="copy">Make a copy</button><button class="filled" id="blank" data-icon="plus">New melody</button></div>
+  <p>Open a Composer JSON file or start with a blank phrase. Changes stay in this browser. Export to keep a file.</p>
+  <input type="file" id="file" hidden accept=".json,application/json">
+</dialog>
+<dialog id="manual"><div class="dialogtitle"><h2>Melody editor</h2><button class="icon close" aria-label="Close" data-icon="x"></button></div>
+<p id="sourceNote"></p>
+<p><strong>Recording</strong> follows the original take. <strong>My melody</strong> plays just your notes on sampled strings or harp. Editing switches to My melody. Switch back anytime to compare.</p>
+<p>Drag vertically to change pitch. Drag onto another note to swap pitches, or into a gap to move. Pull the right edge to adjust length. Double-click or double-tap empty space to add a note. Select a note to split or delete it.</p>
+<p>Drag across the waveform or time ruler to loop a passage. Click to seek. The arrows under the roll move the view. Fit shows the whole piece. Playback speed changes recording pitch as well as speed. Edited notes keep their pitch.</p>
+<p><kbd>Space</kbd> Play or pause &nbsp; <kbd>L</kbd> Loop &nbsp; <kbd>Home</kbd> Restart<br><kbd>↑ ↓</kbd> Pitch &nbsp; <kbd>← →</kbd> Select &nbsp; <kbd>S</kbd> Split &nbsp; <kbd>Del</kbd> Remove<br><kbd>Ctrl Z</kbd> Undo &nbsp; <kbd>Ctrl Shift Z</kbd> Redo</p>
+<p>Export a Composer score to open it again here or use it in the orchestral engine. MIDI carries notes and timing. Both use the written speed.</p>
+<p><a href="./credits.txt" target="_blank">Recording credits</a> · <a href="./tones/credits.txt" target="_blank">Instrument credits</a></p>
+</dialog>
+<dialog id="newScore">
+  <form id="draft"><div class="dialogtitle"><h2 id="draftTitle">New melody</h2><button class="icon close" type="button" aria-label="Close" data-icon="x"></button></div>
+  <label>Name<input id="draftName" required maxlength="72"></label>
+  <label>Duration in seconds<input type="number" id="length" min="1" max="3600" step="any" value="10" required></label>
+  <button class="filled" type="submit">Create</button></form>
+</dialog>
+<div role="status" id="toast" hidden></div>
+<script type="module" src="./app.js"></script>
+</body></html>

@@ -1,0 +1,12 @@
+{
+  "name": "composer-melody-editor",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "start": "node server.js",
+    "test": "node --test test.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

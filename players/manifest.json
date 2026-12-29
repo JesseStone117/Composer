@@ -1,0 +1,800 @@
+{
+  "players/usina_main_s1_p2.wav": [
+    "OpenAIR",
+    "stereo",
+    "https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/stereo/usina_main_s1_p2.wav",
+    "49ff42f06c5a4071cc7ec5d2fd8652df8f28898324691c3652c6235c1b2aef3c"
+  ],
+  "players/usina_main_s2_p3.wav": [
+    "OpenAIR",
+    "stereo",
+    "https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/stereo/usina_main_s2_p3.wav",
+    "8a74a7a9c860b4bac49e59098e4f64744ac8a3aa8e37f9922a734edb6013e41c"
+  ],
+  "players/stalbans_a_ortf.wav": [
+    "OpenAIR",
+    "stereo",
+    "https://webfiles.york.ac.uk/OPENAIR/IRs/lady-chapel-st-albans-cathedral/stereo/stalbans_a_ortf.wav",
+    "be670d833feaf274e601ad026b4f32f126c71fa8eb9b386e855ed9f0035410aa"
+  ],
+  "players/MOHorn_sus_A2_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/sus/MOHorn_sus_A2_v2_1.wav",
+    "8fab29daee8570e8a272b373e7ad906bbe6b4845c1994897e45112e71233c708"
+  ],
+  "players/MOHorn_sus_C3_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/sus/MOHorn_sus_C3_v2_1.wav",
+    "c0c0b157dcde094c4417b7c165d645897cde9ea6d74247bbab0c0e75355e78c3"
+  ],
+  "players/MOHorn_sus_D2_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/sus/MOHorn_sus_D2_v2_1.wav",
+    "9155ef0c33c06ebe55daeaaaca7dec4090578af6cf3d6a028fbfa7b7f2ec876e"
+  ],
+  "players/MOHorn_sus_A#1_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/sus/MOHorn_sus_A#1_v2_1.wav",
+    "1a65415731a0be8a1a51ce31f7989180fde674173821acceaceef0f3511d5f35"
+  ],
+  "players/tenortbn_sus_D#1_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/sus/tenortbn_sus_D#1_v2_1.wav",
+    "eecd696f213cda2f402ca84eb1af244d29c6006fd3f4bb7853854ab892eaeaa7"
+  ],
+  "players/tenortbn_sus_A#1_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/sus/tenortbn_sus_A#1_v2_1.wav",
+    "09d6fff28ec8d8a3ac83505c61cf4e2e95fce5b232f3ae4f7adfefddb7af56e1"
+  ],
+  "players/tenortbn_sus_D2_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/sus/tenortbn_sus_D2_v2_1.wav",
+    "f71a6d3914ac0daa656553cbd2b50af560897fd31920fb578ac85313d2787b36"
+  ],
+  "players/tenortbn_sus_F2_v2_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/sus/tenortbn_sus_F2_v2_1.wav",
+    "9d4d0eeef23a823416724e150deebb141f85d5ff1a90226e947bc4ba13c00597"
+  ],
+  "players/Sum_SHTrumpet_sus_A2_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A2_v1_rr1.wav",
+    "151613515233cb0ac29daba9c9c0db443e2e19465285d50967c66824b5ccdba9"
+  ],
+  "players/Sum_SHTrumpet_sus_C3_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_C3_v1_rr1.wav",
+    "fc49adedf0922c42583145eedd7ba4707cf97a92fb446b73bf160003190efebe"
+  ],
+  "players/Sum_SHTrumpet_sus_D#3_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D#3_v1_rr1.wav",
+    "360a5b80fcb79e0ebe95b993eaaf031a47c1a5fbf9a235eb2c359ceb9796765d"
+  ],
+  "players/Sum_SHTrumpet_sus_G3_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v1_rr1.wav",
+    "949446498df4e1402f00023c91bd45c3b9a793ce8076a871b800e76ce144d4fa"
+  ],
+  "players/Sum_SHTrumpet_sus_A#3_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A#3_v1_rr1.wav",
+    "0a432ceeddcecea962e2e0ebb5c3e80be3d3f251d38c5d4ddc0df4089e97351b"
+  ],
+  "players/LDFlute_expvib_A3_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Flute/expvib/LDFlute_expvib_A3_v1_1.wav",
+    "6f7566797c5ac37172189ab375d28f0068232b74f5611e16da217055d3da6420"
+  ],
+  "players/LDFlute_expvib_C4_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Flute/expvib/LDFlute_expvib_C4_v1_1.wav",
+    "af29be391cd3de946c8ff263a05f349a3c85e7298deed183339004a2ab1cad26"
+  ],
+  "players/LDFlute_expvib_E3_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Flute/expvib/LDFlute_expvib_E3_v1_1.wav",
+    "ceea6c5a734afa7764172191c34369f8266036acf58410cba066ae73554b7b3c"
+  ],
+  "players/Oboe_Sus_A#3_v1_Main.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Oboe/Sus/Oboe_Sus_A#3_v1_Main.wav",
+    "07a36bd18290315aee1a98221c4d40935f1d926c85ba6f29017e59f7b450444a"
+  ],
+  "players/Oboe_Sus_F3_v1_Main.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Oboe/Sus/Oboe_Sus_F3_v1_Main.wav",
+    "cae24d6d4c5733067dca85203c2cec5c2eaabfcb210e3a71d9e88b5810fef9f0"
+  ],
+  "players/Oboe_Sus_D3_v1_Main.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Woodwinds/Oboe/Sus/Oboe_Sus_D3_v1_Main.wav",
+    "a9ebaf19502bde43fe8409debddf8d326c0843980598f978e521ce3526750350"
+  ],
+  "players/susvib_A2_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_A2_v1_1.wav",
+    "c97a003184fdcb153d6b6c0bae8d82a90592a1b04b06bd7caaeda8b9776d5284"
+  ],
+  "players/susvib_C3_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_C3_v1_1.wav",
+    "a614ee7ca821b44660236e47b89620cf914ec6ad27a99bc0d9764f47dbe512e1"
+  ],
+  "players/susvib_E3_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_E3_v1_1.wav",
+    "d2f961e30bf64021cf4acbd88e0e7a1fd1840943ae78c62a711bcce3d109216e"
+  ],
+  "players/susvib_G3_v1_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/susvib/susvib_G3_v1_1.wav",
+    "8d658346b8d2054fd534b3222b5d7a23196d22a83a68c3a04ffb76b21853a3db"
+  ],
+  "players/VlnEns_susVib_B4_v1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/susVib/VlnEns_susVib_B4_v1.wav",
+    "ec4cea41ac77f251bf5f4158fe9cbeeae13755e3785106e505808de18fdddc0d"
+  ],
+  "players/VlnEns_susVib_D5_v1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/susVib/VlnEns_susVib_D5_v1.wav",
+    "f8d870457826c94270b9c3ead8e8ec02cb7e6c4a3481cded055641b7fab7df62"
+  ],
+  "players/snare1_mp_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/drums/snare/drum1/snare1_mp_1.wav",
+    "a8342d77693782430feb2ec0b88c02015bae4724202f39858ef4375368bfeff4"
+  ],
+  "players/snare1_f_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/drums/snare/drum1/snare1_f_1.wav",
+    "a2b30cc19bd5688ee6d11629b53d24192c5dcc2033f41332cea9a789bc87b744"
+  ],
+  "players/snare1_nosnare_mf_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/drums/snare/drum1/snare1_nosnare_mf_1.wav",
+    "03694791cf179b9d38f59e26f99338f4c5d59d3228457c090d2a3899676deaee"
+  ],
+  "players/crash_hit_pp_loose.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/varMetal/Cymbals/clash/crash_hit_pp_loose.wav",
+    "749b5d98c877377c5ee3a6d8d9c723d94c8f559ea7c7fc85379dd6a33c308185"
+  ],
+  "players/susp_hit_softmall_p.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/varMetal/Cymbals/susp/susp_hit_softmall_p.wav",
+    "52c773fb5fcff708f2bafddd9c3ca578a3fc78c0d5db6687d6bfdc585a483e66"
+  ],
+  "players/bdrum_mp_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/drums/bass/bdrum_mp_1.wav",
+    "68d537aba29277925f028eab9d3494a9316b48c2ddf3031f3af5460c150a1cb0"
+  ],
+  "players/bdrum_mp_2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/drums/bass/bdrum_mp_2.wav",
+    "d30e69f157524135e06a080ec3f24c473751e54c08b4a3b3413e2e37e5a5a4ec"
+  ],
+  "players/bdrum_pp_1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "VSCO 1 Percussion/drums/bass/bdrum_pp_1.wav",
+    "7fbe00bd2608536d3a297d11277f5ac3e26b1c2faf27e00c3ff1f1bf536d1a34"
+  ],
+  "players/spic_C1_v1_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_C1_v1_RR1.wav",
+    "3c583eb33a74d04a51a12a933bc9c6b8cf5af0d828f14d374791d8a5c98a06d5"
+  ],
+  "players/spic_E1_v1_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_E1_v1_RR1.wav",
+    "c826628be6c5270374fd6ccda92dcc3c1da98aaadcde324839d5e83ba16483b0"
+  ],
+  "players/spic_G1_v1_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_G1_v1_RR1.wav",
+    "62ad206529cfa2ea5630042f2d23f6442afd1f008435a2c5e79f1b8bc924d3ec"
+  ],
+  "players/spic_B1_v1_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_B1_v1_RR1.wav",
+    "f0c46e179f8b76c07097ff6ae1fe7582b05865cdbb6ff3bba9bec51c68fcb99f"
+  ],
+  "players/spic_D2_v1_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_D2_v1_RR1.wav",
+    "6fe41bb3cf9212480ce2e856b5da3971267f75d64b629e90224cc9c6deeb1cb2"
+  ],
+  "players/spic_F2_v1_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_F2_v1_RR1.wav",
+    "3ca1e1707f47e375f525f2862deba0fef9bd75e95299d029612560a9382a8aee"
+  ],
+  "players/spic_A2_v1_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_A2_v1_RR1.wav",
+    "9d7cde1e9785f468091783946954c390556b72f1e80098f69b0cab38fd64ed08"
+  ],
+  "players/spic_C3_v1_RR1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_C3_v1_RR1.wav",
+    "c8975c2759af1875a70cd645b3d455ff32b12683af3d6c4827439afb62960936"
+  ],
+  "players/VlnEns_Spic_B2_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_B2_v1_rr1.wav",
+    "1fce12df9044e8d1d297d1da19f4e51c46bdbdf980523063bb338cd06b6ecc1f"
+  ],
+  "players/VlnEns_Spic_D3_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_D3_v1_rr1.wav",
+    "d94e088560784d6ecd6a927e8101d7e460e6d79168ab9eb52842c58891fae8da"
+  ],
+  "players/VlnEns_Spic_F#3_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_F#3_v1_rr1.wav",
+    "ea4dca06c96de2c0f5fd88c4dcd75ecc505898b648b2847810bf1a0817333de8"
+  ],
+  "players/VlnEns_Spic_A3_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_A3_v1_rr1.wav",
+    "63ac2de6113b1f12822ea84a30a49c4a326e89027139b8a5e0369542ce6f74ad"
+  ],
+  "players/VlnEns_Spic_C4_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_C4_v1_rr1.wav",
+    "b734950875dff1dd7cda7c4721901516560b99f5655c3ffd40b6dc43c16e9c2f"
+  ],
+  "players/VlnEns_Spic_E4_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_E4_v1_rr1.wav",
+    "67314bb58fcf351654874664f253257c66d5d4e0ef5a3f36d7249c472faf85d3"
+  ],
+  "players/VlnEns_Spic_G4_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_G4_v1_rr1.wav",
+    "ae748a8421f32e0e490fbf298b6bc32ec5534c2210ba2d6d9f65fd77726e1107"
+  ],
+  "players/VlnEns_Spic_B4_v1_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_B4_v1_rr1.wav",
+    "353576c3522c85181ecb77fb116580553f4b49c0851afc6bb4ae1eb655b743a4"
+  ],
+  "players/MOHorn_stac_D2_v2_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/stac/MOHorn_stac_D2_v2_rr1.wav",
+    "aa488c9a79b1ddca82d82e216b912be61a33c649a1d58841882556883d1b0654"
+  ],
+  "players/MOHorn_stac_F2_v2_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/stac/MOHorn_stac_F2_v2_rr1.wav",
+    "13e10aa9d65c9dfac0926db82b87b83eae460c8806b8c909f537f684db05c0af"
+  ],
+  "players/MOHorn_stac_A2_v2_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/stac/MOHorn_stac_A2_v2_rr1.wav",
+    "1f7159887489a01fe61a53c47ed09c3f460d59e25f391a1bd851e725c039228c"
+  ],
+  "players/MOHorn_stac_C3_v2_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/stac/MOHorn_stac_C3_v2_rr1.wav",
+    "fdaf3d5ad1e732a6e8e466ee232b101fe83b4cc79e79941315fba3037666eedf"
+  ],
+  "players/tenortbn_stac_F1_v2_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_F1_v2_rr1.wav",
+    "d8ed193a6acb37b13b3374c2a35d46ef9d8beb230970ab3985ed9bc15ae0cb9b"
+  ],
+  "players/tenortbn_stac_A#1_v2_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_A#1_v2_rr1.wav",
+    "27aa2fea71633a85858a48e87133bc941518c50301427f2807e54c50cc30a3a0"
+  ],
+  "players/tenortbn_stac_F2_v2_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_F2_v2_rr1.wav",
+    "5113431498bacccaa3cbca023628dfb421ea526b77a578f19a02fc4c36026d13"
+  ],
+  "players/tenortbn_stac_A#2_v2_rr1.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_A#2_v2_rr1.wav",
+    "9ebd53b7a360fec26068e06fdefb569b8b9168da52bd073a106dee348237edc6"
+  ],
+  "players/spic_C1_v1_RR2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_C1_v1_RR2.wav",
+    "61d4f046df040b0ed911b170e5709e5c098483434012996805f4e36928150678"
+  ],
+  "players/spic_E1_v1_RR2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_E1_v1_RR2.wav",
+    "526af2294def3dcaf27ca20156579074995f65fca22604a48bf08efe3aead497"
+  ],
+  "players/spic_G1_v1_RR2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_G1_v1_RR2.wav",
+    "455fac92edf6c972c06b9c4e2c99987274bc3c2ccf4b1ea937ab914dea45e891"
+  ],
+  "players/spic_B1_v1_RR2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_B1_v1_RR2.wav",
+    "43e7f6f85ca9786063853f2d285918937e446cc076be032db1fbbf4434ff24e2"
+  ],
+  "players/spic_D2_v1_RR2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_D2_v1_RR2.wav",
+    "2bbe3fe396003bb294b9051d2d5f206d850bca129a748e9328b16dc893d7bdc3"
+  ],
+  "players/spic_F2_v1_RR2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_F2_v1_RR2.wav",
+    "5dec541489fa59fe92e3ed2eecf0a001a123f9303e835cb137e2025f84cfaabc"
+  ],
+  "players/spic_A2_v1_RR2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_A2_v1_RR2.wav",
+    "d465597ad9b4ca4ae97b7a510e21fed0376de99654708251c065eea8e1a27fd6"
+  ],
+  "players/spic_C3_v1_RR2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Cello Section/spic/spic_C3_v1_RR2.wav",
+    "6ff73a0d8c6c3435b7aca8fd9216a38c2a0a9c9ac59ba5e85821e39bab8cd48b"
+  ],
+  "players/VlnEns_Spic_B2_v1_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_B2_v1_rr2.wav",
+    "1afaa65435782188b63357bfa355cc79a93d63f7255da427523ac4562d71ed1d"
+  ],
+  "players/VlnEns_Spic_D3_v1_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_D3_v1_rr2.wav",
+    "bb8a8c6661e060c3fddf5d66880c6789c16139747caaa121133f2a03a27fe605"
+  ],
+  "players/VlnEns_Spic_F#3_v1_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_F#3_v1_rr2.wav",
+    "ce6cb6f8fe7be4d70e602e38f5cf3dd85390ef7d0e9522d76ed5c62ae5176c31"
+  ],
+  "players/VlnEns_Spic_A3_v1_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_A3_v1_rr2.wav",
+    "bbbd7d67ea45c17958828efe4c3a5059d85e67be80bbdb637031bcce01bc412c"
+  ],
+  "players/VlnEns_Spic_C4_v1_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_C4_v1_rr2.wav",
+    "ba73270a400a25b78ff59b5ad15cd9ba1dc2b010f32ef8913a223518bc327cc0"
+  ],
+  "players/VlnEns_Spic_E4_v1_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_E4_v1_rr2.wav",
+    "28ddf685682bda79004708c2edf7d60df4a9830b2962e2356b6f6e2efec53b38"
+  ],
+  "players/VlnEns_Spic_G4_v1_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_G4_v1_rr2.wav",
+    "17fed4ff1985b556e9153fe0b00c6e8650b84f7249ff720d58dc1aa770212dde"
+  ],
+  "players/VlnEns_Spic_B4_v1_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Strings/Violin Section/Spic/VlnEns_Spic_B4_v1_rr2.wav",
+    "18321d0b6be58012b9b3fc50f3a334d37deeb67ad33c853ea58c3567ccf6444d"
+  ],
+  "players/MOHorn_stac_D2_v2_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/stac/MOHorn_stac_D2_v2_rr2.wav",
+    "5bcc9100969986ec20b7252096c2ee5d8769cb8dc86ac8e236d3fe997e1adc1c"
+  ],
+  "players/MOHorn_stac_F2_v2_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/stac/MOHorn_stac_F2_v2_rr2.wav",
+    "a8d056d5e0333417b97e89814c899b02e2d1b83abaa0358c6d616fc872251941"
+  ],
+  "players/MOHorn_stac_A2_v2_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/stac/MOHorn_stac_A2_v2_rr2.wav",
+    "bdfcde94e020d394761d7055eb7dc6f03683184d0ec8750cfa0b24a28b07b04b"
+  ],
+  "players/MOHorn_stac_C3_v2_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/F Horn/stac/MOHorn_stac_C3_v2_rr2.wav",
+    "5c030d793aea9e7f07c31b8ed6f9b65ad183bfca87f424bf8c1545843aa734b1"
+  ],
+  "players/tenortbn_stac_F1_v2_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_F1_v2_rr2.wav",
+    "db6d777a499c24f39ca3e7774460c5b855ab1ea5b047e84cb2bf790f5ce449e2"
+  ],
+  "players/tenortbn_stac_A#1_v2_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_A#1_v2_rr2.wav",
+    "adfa3dc25b6c6cae3f6a4ae1f0413188588fab83767f7002079a9baffd9b004f"
+  ],
+  "players/tenortbn_stac_F2_v2_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_F2_v2_rr2.wav",
+    "f0e65d7143f8e0c771d9dcbdea8d94ce2b07cfc250b55761f3296392360ad91a"
+  ],
+  "players/tenortbn_stac_A#2_v2_rr2.wav": [
+    "sgossner/VSCO-2-CE",
+    "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+    "Brass/Tenor Trombone/stac/tenortbn_stac_A#2_v2_rr2.wav",
+    "4cf54ec007e7cb4fabbeaa66aa06c552e8e25fb07d863ab10c5b3a19d724ab36"
+  ],
+  "players/1st-violins-sus-g3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/1st Violins/1st-violins-sus-g3.wav",
+    "bcce0b209e87329a78de99a5a8323fd2fc27576998b782ea0fe8636841e0999e"
+  ],
+  "players/1st-violins-sus-a#3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/1st Violins/1st-violins-sus-a#3.wav",
+    "bc68a8d2ba64af785dd9944c3b223aa5f0aa318e6440bbb2012caedb9ebb7c6d"
+  ],
+  "players/1st-violins-sus-c#4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/1st Violins/1st-violins-sus-c#4.wav",
+    "fca136b09a57d2cb7c3cff8a28caff6a95ab11bd62d3ee8378b8f2129b131c34"
+  ],
+  "players/1st-violins-sus-e4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/1st Violins/1st-violins-sus-e4.wav",
+    "909abe862cef7d7b9b76b703af55cf205434e472a63c2a587a3dacd86c0682ac"
+  ],
+  "players/1st-violins-sus-g4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/1st Violins/1st-violins-sus-g4.wav",
+    "da8bf816ec6485ccaff806f4959638c0b8da62a113873d96d0d5c27a049b9e28"
+  ],
+  "players/1st-violins-sus-a#4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/1st Violins/1st-violins-sus-a#4.wav",
+    "2af4fd18bf15a751c3a87ae1dae5e1b33cf85b77be6e36e11ef38e5076a36d24"
+  ],
+  "players/1st-violins-sus-c#5.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/1st Violins/1st-violins-sus-c#5.wav",
+    "f91baf04ec8b8dc26cf16c6ae7fbf119ec00fc84149273c67db0de8571596747"
+  ],
+  "players/1st-violins-sus-e5.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/1st Violins/1st-violins-sus-e5.wav",
+    "63fc8b9a0589352b9d87e8bc64cae73f1bdacfb2beab3eef47a216658089aed5"
+  ],
+  "players/1st-violins-sus-g5.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/1st Violins/1st-violins-sus-g5.wav",
+    "280533f53d898a9d630b7cf869bffc989a86375146cf56c48494b09e323d0449"
+  ],
+  "players/1st-violins-sus-a#5.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/1st Violins/1st-violins-sus-a#5.wav",
+    "717b5486c2fd3974d8199e5a474541e943f476c41979a7876b1d195f6b2282c2"
+  ],
+  "players/celli-sus-d#2.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Celli/celli-sus-d#2.wav",
+    "11d29e8d097233a1291ce6372f6ddce02cbaf752c5736e244c8e91944656eba5"
+  ],
+  "players/celli-sus-f#2.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Celli/celli-sus-f#2.wav",
+    "7c12f076a0b782c25f51d776bba817d788ca0c3e98b489f35dc7b54868f20670"
+  ],
+  "players/celli-sus-a2.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Celli/celli-sus-a2.wav",
+    "5cba6dc5c0a8576cd2248073ae74a2d3f5fce1e3368113c70565e5f520a33bf4"
+  ],
+  "players/celli-sus-c3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Celli/celli-sus-c3.wav",
+    "90b60ab1a00148033e7d8f7b714d062412a170f3afc9c7d12853fffaf28accaa"
+  ],
+  "players/celli-sus-d#3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Celli/celli-sus-d#3.wav",
+    "9b0286e82bd0eb0697ca05d417551d96a3e653f7fd3e332ddc2e05df1324bcaa"
+  ],
+  "players/celli-sus-f#3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Celli/celli-sus-f#3.wav",
+    "9b2e1382036f9e9525008b53d524c86d92fdc743e83c9da28762bc6415233e9d"
+  ],
+  "players/celli-sus-a3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Celli/celli-sus-a3.wav",
+    "2b4de2c7d012b688d8114a52633d75c9aaa3d97453c4e7f7369555eea74ded36"
+  ],
+  "players/celli-sus-c4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Celli/celli-sus-c4.wav",
+    "832b7a2cb87966760ff62790b5e408892a251843c54842f7903e8d8778e79e4b"
+  ],
+  "players/cello-a2.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Cello/cello-a2.wav",
+    "af05ab379ac49a89de81c9206fdd2ef04c7ed8b03e0da66294ffd8cd8e2c4b25"
+  ],
+  "players/cello-c3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Cello/cello-c3.wav",
+    "548999be77cccc6ebfcb14b380fc66314b241a9bf556aafc52d82579c56c8aad"
+  ],
+  "players/cello-d#3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Cello/cello-d#3.wav",
+    "c3067926a7d181cd0d0dbbd950d8fa915db14858312178a1bf115f1291b0154b"
+  ],
+  "players/cello-f#3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Cello/cello-f#3.wav",
+    "df6457abf7bf5a6b3c2fc03b0a65dc69f471464aa824bb0c849eed5c4d12821e"
+  ],
+  "players/cello-a3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Cello/cello-a3.wav",
+    "75f5817992ce9deab5217ca902cc70b8cdc6102737985215b6fe13055c1bffa5"
+  ],
+  "players/cello-c4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Cello/cello-c4.wav",
+    "3c8fa46600bdab6a0ee036ef16071cc0da4f45d3ec4c2e287c6de0ffa8b5f6b2"
+  ],
+  "players/violas-sus-a3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Violas/violas-sus-a3.wav",
+    "d42c2d1261acc6e41519aaa9cf13e8083828cfe9eb801f2b248b7d2dc99d7487"
+  ],
+  "players/violas-sus-c4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Violas/violas-sus-c4.wav",
+    "70b14324158e977c52d6468a307d65ca8bed859a1124dff0f0d1428a602fd6fe"
+  ],
+  "players/violas-sus-d#4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Violas/violas-sus-d#4.wav",
+    "b6679c6e434715774f39e34ed621e5e84d872bf798cc1df155df21cbabff52ff"
+  ],
+  "players/violas-sus-f#4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Violas/violas-sus-f#4.wav",
+    "ad98ad8457cef27c82ea61a10ddb10816b1588ec6cc07960f5a26a8d28b30d6f"
+  ],
+  "players/violas-sus-a4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Violas/violas-sus-a4.wav",
+    "5c4035dafc92f282c7d8449622ad0e7c5b2976ee7c9113fce1a3dfe1187f1d8b"
+  ],
+  "players/basses-sus-d#1.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Basses/basses-sus-d#1.wav",
+    "af2a2f184d656a7cc0c20b9b0592a6159cab6ffd98cd2af82f952750087d688d"
+  ],
+  "players/basses-sus-f#1.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Basses/basses-sus-f#1.wav",
+    "69f49d7be66e124a1609b3dad6af1298bdb1cb8adefdba334c937fedd092230a"
+  ],
+  "players/basses-sus-a1.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Basses/basses-sus-a1.wav",
+    "b68eb25eeef3bfa9fe361ed254b943349a06445948e8542722a30a45a23c4685"
+  ],
+  "players/basses-sus-c2.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Basses/basses-sus-c2.wav",
+    "a589a1aa940eacbceaab6b2bd2defa95d179ca715bcd3fece9c92bb9bf78de10"
+  ],
+  "players/basses-sus-d#2.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Basses/basses-sus-d#2.wav",
+    "fffa14ad19d42f6a3b3798027eecd0f6e9a3c70c532760e4753c96b8b58e2d46"
+  ],
+  "players/cor_anglais-f3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Cor Anglais/cor_anglais-f3.wav",
+    "bff7903a14eabfd373dd174568801deffcdc1ba5d4807f77da4ab3f7e84362e9"
+  ],
+  "players/cor_anglais-g#3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Cor Anglais/cor_anglais-g#3.wav",
+    "dab5d05d814a6019f94ab85152cc63cabc0bbef1eb05366ca2703a89c400e099"
+  ],
+  "players/cor_anglais-b3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Cor Anglais/cor_anglais-b3.wav",
+    "a8eed657f0d6bcc7b070d7ebaf4cdfe82716b4f1c1fcbd0cb635839f9771b46d"
+  ],
+  "players/cor_anglais-d4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Cor Anglais/cor_anglais-d4.wav",
+    "ab2c36f2c9ae1e0a6b53b5e547963e72fa6f854d9dd5d2bece1d2fee636b6445"
+  ],
+  "players/cor_anglais-f4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Cor Anglais/cor_anglais-f4.wav",
+    "089ccb4c98cdfa397366aa6eb852aa01665428ab5c1e074e19fe144b18710c13"
+  ],
+  "players/chorus-male-f#3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Chorus/chorus-male-f#3.wav",
+    "eca8c5f995b98b1fb5ffc48c80190a8ad304301b000d0ce7fd7a423b5bac83e3"
+  ],
+  "players/chorus-male-d#3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Chorus/chorus-male-d#3.wav",
+    "5807eb1158e66c1a1b4cbf5c9f01247980238d268be2e1c6bfc077390d5289b6"
+  ],
+  "players/chorus-male-c#3.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Chorus/chorus-male-c#3.wav",
+    "4a6f7822634d4dbb5f7def1773b050df4d0d59f4b94702cb23f0b8b936399c71"
+  ],
+  "players/chorus-male-g#2.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Chorus/chorus-male-g#2.wav",
+    "610ff008591232599c56a4cb437a90eab24389c63e5e939e39ca5486de4b6fb6"
+  ],
+  "players/chorus-male-a#2.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Chorus/chorus-male-a#2.wav",
+    "af2eb5c5bc2a06cfb999bdf759677c78f25b1b80a4e806ce6d242eadc464b25d"
+  ],
+  "players/chorus-female-f#5.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Chorus/chorus-female-f#5.wav",
+    "15fa3f67fea1b683db0ecb9309b8c23326c0b9d0ea5d91dbc087df1c21de5ea7"
+  ],
+  "players/chorus-female-d#5.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Chorus/chorus-female-d#5.wav",
+    "9fb6b4fcb224ef4db01a1059791e96c91c8680234232007dd59df7ccea718c9a"
+  ],
+  "players/chorus-female-g#4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Chorus/chorus-female-g#4.wav",
+    "1e1a6a4852147b67bb8b17c7deded1776a6ed5249019c662f9a30887abcb8cb9"
+  ],
+  "players/chorus-female-a#4.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Chorus/chorus-female-a#4.wav",
+    "bba6cfa512a8697091506a6f2656e9427095e3ec5b50ba2cf62baf94f2369224"
+  ],
+  "players/chorus-female-c#5.wav": [
+    "peastman/sso",
+    "825e240ee518103e11903c49f42983914ed713cc",
+    "Sonatina Symphonic Orchestra/Samples/Chorus/chorus-female-c#5.wav",
+    "4be575b92054ebb15c4c2139d8762c6d50fd41ad4ac4c3d4a1e4c20c35d8373a"
+  ]
+}

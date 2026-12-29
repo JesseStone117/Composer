@@ -19,7 +19,12 @@ def verify(item):
     else:
         if "--offline" in sys.argv:
             raise FileNotFoundError(relative)
-        url = f"https://raw.githubusercontent.com/{repo}/{revision}/{quote(path)}"
+        if repo == 'OpenAIR':
+            if not path.startswith('https://webfiles.york.ac.uk/OPENAIR/IRs/'):
+                raise ValueError(path)
+            url = path
+        else:
+            url = f"https://raw.githubusercontent.com/{repo}/{revision}/{quote(path)}"
         with urlopen(url, timeout=90) as response:
             data = response.read()
     if sha256(data).hexdigest() != expected:
@@ -30,6 +35,8 @@ def verify(item):
 
 if __name__ == "__main__":
     samples = json.loads((ROOT / "samples.json").read_text())
+    if '--hall' in sys.argv:
+        samples.update(json.loads((ROOT / 'players' / 'manifest.json').read_text()))
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(verify, samples.items()))
     print(f"Verified {len(samples)} samples.")
