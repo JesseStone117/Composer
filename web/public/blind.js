@@ -11,11 +11,27 @@ const fmt=t=>{
   const n=Math.round(t*10)
   return Math.floor(n/600)+':'+(n%600/10).toFixed(1).padStart(4,'0')
 }
-const passages=[
+const minute=[
   ['Full minute',0,60],['The opening',0,7.45],['The choir',7.45,20.46],
   ['Rising tension',20.46,26.45],['The inner voices',26.45,37.96],
   ['The high strings',37.96,46.11],['The final push',46.11,60]
 ]
+// Choose one shared timeline before shuffling, so switching takes never
+// changes a loop boundary or hints at which performance is playing.
+function timeline([{duration,sections},other]){
+  if(duration!==other.duration)throw Error('Unequal durations')
+  if(!sections.length)sections=other.sections
+  if(!sections.length&&duration===60)return minute
+  const loops=[]
+  for(const {name,t} of sections){
+    if(duration-t<.05||t-(loops.at(-1)?.[1]??-1)<.05)continue
+    if(loops.length)loops.at(-1)[2]=t
+    else if(t>=.05)loops.push(['Opening',0,t])
+    loops.push([name,t,duration])
+  }
+  return [['Full performance',0,duration],...loops]
+}
+let passages,round
 const params=new URLSearchParams(location.search)
 const pair=['a','b'].map(name=>params.get(name))
 const validPair=pair.every(id=>/^[a-f0-9]{32}$/.test(id))&&pair[0]!==pair[1]&&
@@ -24,19 +40,25 @@ const key='composer.blind.'+pair.join('.')
 const letters='AB'
 function fresh(){
   const first=crypto.getRandomValues(new Uint8Array(1))[0]&1
-  return {order:[first,1-first],votes:passages.map(()=>''),notes:passages.map(()=>''),revealed:false}
+  return {order:[first,1-first],votes:passages.map(()=>''),notes:passages.map(()=>''),revealed:false,layout:JSON.stringify(passages)}
 }
 function read(){
   try{
     const data=JSON.parse(localStorage.getItem(key))
-    if(['[0,1]','[1,0]'].includes(JSON.stringify(data.order))&&
-       typeof data.revealed==='boolean'&&data.votes.length===passages.length&&
+    // Earlier minute rounds used six fixed excerpts. Keep their exact vote
+    // boundaries until the listener starts a new round.
+    const legacy=data.layout===undefined&&takes[0].duration===60
+    const layout=legacy?minute:passages
+    if((legacy||data.layout===JSON.stringify(layout))&&['[0,1]','[1,0]'].includes(JSON.stringify(data.order))&&
+       typeof data.revealed==='boolean'&&data.votes.length===layout.length&&
        data.votes.every(v=>['','A','B','tie'].includes(v))&&
-       data.notes.length===passages.length&&data.notes.every(v=>typeof v==='string'))return data
+       data.notes.length===layout.length&&data.notes.every(v=>typeof v==='string')){
+      passages=layout
+      return data
+    }
   }catch{}
   return fresh()
 }
-let round=read()
 function save(){
   try{localStorage.setItem(key,JSON.stringify(round))}
   catch{$('privacy').textContent='A and B stay fixed for this round. Keep this tab open to retain your answers.'}
@@ -53,18 +75,17 @@ async function prepare(){
   // Keep each title with its audio regardless of fetch order or the A/B shuffle.
   return Promise.all(pair.map(async id=>{
     const {score,bytes}=await loadPiece(id)
-    if(score.duration!==60)throw Error('Invalid duration')
     const buffer=await ctx.decodeAudioData(bytes())
-    if(!Number.isFinite(buffer.duration)||Math.abs(buffer.duration-60)>.08)
+    if(!Number.isFinite(buffer.duration)||Math.abs(buffer.duration-score.duration)>.08)
       throw Error('Invalid recording length')
-    return {title:score.title,buffer}
+    return {title:score.title,duration:score.duration,sections:score.sections,buffer}
   }))
 }
 function position(){
   if(!run)return pos
   const elapsed=Math.max(0,ctx.currentTime-run.start)
   const absolute=run.offset+elapsed
-  return index?run.from+(absolute-run.from)%(run.end-run.from):Math.min(60,absolute)
+  return index?run.from+(absolute-run.from)%(run.end-run.from):Math.min(run.end,absolute)
 }
 function time(at){
   pos=at
@@ -77,7 +98,7 @@ function time(at){
 function tick(){
   if(!run)return
   const t=position()
-  if(!index&&t>=60){pause();time(60);return}
+  if(!index&&t>=run.end){pause();return}
   time(t)
   frame=requestAnimationFrame(tick)
 }
@@ -224,6 +245,12 @@ function choose(i){
   list.forEach((el,n)=>el.setAttribute('aria-current',n===i))
   const container=$('passages')
   if(container.scrollWidth>container.clientWidth)container.scrollLeft=list[i].offsetLeft-list[0].offsetLeft-5
+  if(container.scrollHeight>container.clientHeight){
+    const top=list[i].offsetTop-list[0].offsetTop
+    const bottom=top+list[i].offsetHeight
+    if(top<container.scrollTop)container.scrollTop=top
+    else if(bottom>container.scrollTop+container.clientHeight)container.scrollTop=bottom-container.clientHeight
+  }
   status()
   time(lo)
   controls()
@@ -245,7 +272,7 @@ function results(){
     add(card,'b',n+(n===1?' passage':' passages'))
   })
   const ties=excerpts.filter(v=>v==='tie').length
-  $('overview').textContent='Full minute · '+displayVote(round.votes[0])+'      ·      '+ties+(ties===1?' tie':' ties')+
+  $('overview').textContent=passages[0][0]+' · '+displayVote(round.votes[0])+'      ·      '+ties+(ties===1?' tie':' ties')+
     ' and '+excerpts.filter(v=>!v).length+' unanswered among the passages.'
   passages.forEach(([label],i)=>{
     const row=add($('breakdown'),'div','','result')
@@ -254,20 +281,25 @@ function results(){
     add(line,'b',displayVote(round.votes[i]))
     if(round.notes[i].trim())add(row,'p',round.notes[i])
   })
-  $('method').textContent='The full minute counts separately. Both takes share one volume control and play at their published levels.'
+  $('method').textContent='The full performance counts separately. Both takes share one volume control and play at their published levels.'
   $('results').showModal()
 }
-passages.forEach(([label,start],i)=>{
-  const button=add($('passages'),'button','','track')
-  add(button,'span',i?String(i).padStart(2,'0'):'','num')
-  if(!i)button.firstChild.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-14v18m5-13v8m4-6v4"/></svg>'
-  add(button,'span',label)
-  add(button,'small',i?fmt(start):'1:00')
-  add(button,'span','','mark')
-  button.onclick=()=>choose(i)
-  list.push(button)
-  steps.push(add($('steps'),'i',''))
-})
+function buildMenu(){
+  list.length=steps.length=0
+  $('passages').replaceChildren()
+  $('steps').replaceChildren()
+  passages.forEach(([label,start,end],i)=>{
+    const button=add($('passages'),'button','','track')
+    add(button,'span',i?String(i).padStart(2,'0'):'','num')
+    if(!i)button.firstChild.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-14v18m5-13v8m4-6v4"/></svg>'
+    add(button,'span',label)
+    add(button,'small',fmt(i?start:end))
+    add(button,'span','','mark')
+    button.onclick=()=>choose(i)
+    list.push(button)
+    steps.push(add($('steps'),'i',''))
+  })
+}
 decks.forEach((b,i)=>{b.disabled=true;b.onclick=()=>listen(i)})
 $('play').onclick=()=>run||pending?pause():play()
 $('home').onclick=()=>jump(passages[index][1])
@@ -289,7 +321,9 @@ $('close').onclick=()=>$('results').close()
 $('reset').onclick=()=>{pause();$('confirm').showModal()}
 $('cancel').onclick=()=>$('confirm').close()
 $('clear').onclick=()=>{
+  passages=timeline(takes)
   round=fresh()
+  buildMenu()
   selected=0
   for(const id of ['totals','overview','breakdown','method'])$(id).replaceChildren()
   save()
@@ -305,11 +339,14 @@ document.addEventListener('keydown',e=>{
 })
 function unavailable(){
   $('openingTitle').textContent='This comparison is unavailable'
-  $('openingText').textContent='Open a complete comparison link with two different one-minute performances, or choose a piece in the library.'
+  $('openingText').textContent='Open a comparison link with two different performances of the same length, or choose a piece in the library.'
 }
 if(!validPair)unavailable()
 else prepare().then(data=>{
+  passages=timeline(data)
   takes=data
+  round=read()
+  buildMenu()
   save()
   choose(0)
   volume()

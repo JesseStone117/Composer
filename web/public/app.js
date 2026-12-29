@@ -73,9 +73,9 @@ function sourceHelp(){
   return 'This draft plays a single editable lead line. Blank scores and imported notes use the sampled instruments.'
 }
 function updateShortcut(){
-  if(pieceOpen()&&score.duration===60&&score.title.includes(' · ')){
+  if(pieceOpen()&&Number.isFinite(score.duration)&&score.title.includes(' · ')){
     const family=score.title.split(' · ')[0]+' · '
-    const takes=[...catalog.values()].filter(t=>isPieceId(t.id)&&t.duration===60&&t.title.startsWith(family))
+    const takes=[...catalog.values()].filter(t=>isPieceId(t.id)&&t.duration===score.duration&&t.title.startsWith(family))
     const i=takes.findIndex(t=>t.id===score.id)
     if(i>=0&&takes.length>=2){
       const older=takes[i+1]||takes[i], newer=takes[i+1]?takes[i]:takes[i-1]

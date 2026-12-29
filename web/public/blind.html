@@ -40,7 +40,12 @@ header{border-bottom:1px solid #ffffff18}
 .desk{display:grid;grid-template-columns:31% minmax(0,1fr);gap:18px}
 .menu{display:flex;flex-direction:column;padding:18px 12px 12px}
 .menu .row{padding:2px 10px 15px}
-#passages{display:flex;flex-direction:column;gap:4px;flex:1}
+#passages{display:flex;flex-direction:column;gap:4px;flex:1;scrollbar-width:thin;scrollbar-color:#50585f transparent}
+@media(min-width:721px){
+ .menu{min-height:0}
+ #passages{contain:size;min-height:0;overflow-y:auto}
+ #passages .track{flex-basis:auto;flex-shrink:0;overflow-wrap:anywhere}
+}
 .track{padding:11px 10px;flex:1;justify-content:flex-start;font-size:14px;min-height:49px;text-align:left}
 .track .num{font-size:12px;color:var(--muted);font-weight:500;min-width:19px;text-align:center}
 .track small{margin-left:auto;font-size:12px;white-space:nowrap}
@@ -56,7 +61,7 @@ header{border-bottom:1px solid #ffffff18}
 .mode svg{height:16px;width:16px}
 .switch{gap:13px;margin:17px 0}
 .deck{flex:1;min-width:0;min-height:99px;border:1px solid #42494f;position:relative;display:flex;flex-direction:column;gap:4px;background:#13171a;font-size:12px;color:var(--muted)}
-.deck span,#message,#results{overflow-wrap:anywhere}
+.deck span,#message,#results,#title{overflow-wrap:anywhere}
 .deck strong{font:normal 40px/1 Georgia,serif;color:var(--ink)}
 .deck[aria-pressed=true]{border-color:var(--gold);background:linear-gradient(125deg,#3a3128,#2d2925);color:var(--gold)}
 .deck[aria-pressed=true] strong{color:var(--gold)}
@@ -92,9 +97,9 @@ button.icon{padding:0;width:33px;height:36px;color:#c3c8cc}
 textarea{display:block;resize:vertical;min-height:66px;padding:10px 12px;width:100%;border:1px solid #393e43;border-radius:8px;background:#111518;font-size:14px}
 textarea::placeholder{color:#868d94}
 .actions{padding:17px 0;flex-wrap:wrap}
-.progress{justify-content:flex-start;gap:12px;flex:1}
+.progress{justify-content:flex-start;gap:12px;flex:1;min-width:0}
 .count{font-size:13px;white-space:nowrap}
-.steps{display:flex;gap:4px}
+.steps{display:flex;gap:2px;min-width:0}
 .steps i{width:14px;height:5px;background:#373e42;border-radius:4px}
 .steps .done{background:var(--green)}
 .subtle{color:#bbbfc5}
@@ -127,7 +132,8 @@ dialog h2{font-size:27px}
  .intro{padding:19px 0 16px}.intro p{font-size:13px;margin-top:7px}h1{font-size:33px;letter-spacing:-.8px}
  .desk{display:flex;flex-direction:column;gap:12px}.menu{padding:0;background:none;border:none;box-shadow:none;border-radius:0}
  .menu .row{display:none}#passages{overflow-x:auto;flex-direction:row;scrollbar-width:thin;scrollbar-color:#42474d transparent;padding-bottom:5px;gap:7px}
- .track{flex:none;min-height:40px;background:#1a1e21;border:1px solid #353b40;font-size:13px;padding:7px 10px}
+ .track{flex:none;min-height:40px;background:#1a1e21;border:1px solid #353b40;font-size:13px;padding:7px 10px;white-space:nowrap}
+ .workspace>.row:first-child{flex-wrap:wrap;gap:5px}
  .track:first-child{margin:0}.track .num{min-width:auto}.track .mark{margin-left:3px}
  .workspace{padding:16px}h2{font-size:24px}.switch{gap:9px;margin:14px 0 12px}.deck{min-height:82px}
  .deck strong{font-size:32px}.controls{padding:10px 0 12px}.volume{gap:0}#gain{width:71px}
@@ -150,7 +156,7 @@ dialog h2{font-size:27px}
   <p><a href="./" style="color:var(--gold)">Open the Composer library</a></p>
 </section>
 <main class="wrap" hidden>
-  <div class="intro row"><div><h1>Which take moves you?</h1><p>Hear the full minute or loop a passage. Switch between A and B without losing your place.</p></div>
+  <div class="intro row"><div><h1>Which take moves you?</h1><p>Hear the full performance or loop a passage. Switch between A and B without losing your place.</p></div>
   <div class="tip"><svg viewBox="0 0 24 24"><path d="M3 16v-5a9 9 0 0 1 18 0v5M3 14h4v7H5a2 2 0 0 1-2-2zM21 14h-4v7h2a2 2 0 0 0 2-2z"/></svg>Headphones recommended</div></div>
   <div class="desk">
     <nav class="menu panel" aria-label="Listening passages">
@@ -158,12 +164,12 @@ dialog h2{font-size:27px}
       <div id="passages"></div>
     </nav>
     <section class="workspace panel">
-      <div class="row"><h2 id="title">Full minute</h2><div class="mode" id="mode"></div></div>
+      <div class="row"><h2 id="title">Full performance</h2><div class="mode" id="mode"></div></div>
       <div class="switch" role="group" aria-label="Choose a take">
         <button id="a" class="deck" aria-pressed="true"><strong>A</strong><span>Play A</span><div class="light"><i></i><i></i><i></i><i></i></div></button>
         <button id="b" class="deck" aria-pressed="false"><strong>B</strong><span>Play B</span><div class="light"><i></i><i></i><i></i><i></i></div></button>
       </div>
-      <div class="bar"><span id="clock">0:00.0</span><input id="seek" type="range" min="0" max="60" step=".01" value="0" aria-label="Playback position"><span id="end">1:00.0</span></div>
+      <div class="bar"><span id="clock">0:00.0</span><input id="seek" type="range" min="0" step=".01" value="0" aria-label="Playback position"><span id="end"></span></div>
       <div class="controls">
         <div class="row">
           <button class="icon" id="home" aria-label="Restart passage" title="Restart passage (Home)"><svg viewBox="0 0 24 24"><path d="M5 5v14m14-14L9 12l10 7z"/></svg></button>

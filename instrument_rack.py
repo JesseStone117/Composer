@@ -40,6 +40,11 @@ class InstrumentRack:
                 if names==['*'] or k in names for _,path in items):
             raise ValueError(f'Unknown take {source!r}')
         dsp=dict(settings)
+        if 'harmonics_db' in dsp:
+            gains=dsp.pop('harmonics_db')
+            if not isinstance(gains,(list,tuple)) or len(gains)>8:
+                raise ValueError('Use up to eight harmonic gains starting at the fundamental')
+            for g in gains:bounded('harmonic gain',g,-12,12)
         for name,lo,hi in [('db',-90,18),('cents',-1200,1200),('delay_ms',-250,250),
                            ('balance',-1,1),('room',0,3),('attack_s',0,30),('release_s',0,30)]:
             if name in dsp: bounded(name,dsp.pop(name),lo,hi)
@@ -95,6 +100,14 @@ class InstrumentRack:
             if span is not None and not span[0]<=at<span[1]:continue
             fields.update(rule)
         for name in ('players','during','source','pitches'): fields.pop(name,None)
+        # Resolve after all matching rules so a later fine-tuning change moves
+        # the entire filter bank. Unpitched sample indices have no note centre.
+        gains=fields.pop('harmonics_db',())
+        if gains and k not in {'d','drums','!','x','metal','edge','sn','snares','@','%','g','&','i','u'} and 1<=pitch<=127:
+            hz=440*2**((pitch-69+fields.get('cents',0)/100)/12)
+            bands=[(hz*i,g,min(8.,4.5+i*.8)) for i,g in enumerate(gains,1)
+                   if g and 10<=hz*i<self.rate/2]
+            if bands:fields['_partials']=bands
         return fields
 
     def sample(self,k,path,base,settings):
@@ -127,6 +140,11 @@ class InstrumentRack:
         curve=dsp.pop('curve',None)
         rise=round(dsp.pop('attack_s',0)*self.rate)
         fall=round(dsp.pop('release_s',0)*self.rate)
+        partials=dsp.pop('_partials',())
+        if partials:
+            eq=list(dsp.get('eq',()))
+            if len(eq)+len(partials)<=8:dsp['eq']=eq+partials
+            else:y=colour(y,self.rate,eq=partials)
         # Shape before balance so reducing stereo width does not undo placement.
         y=colour(y,self.rate,**dsp) if dsp else y.copy()
         y*=10**(db/20)*np.sqrt([1-balance,1+balance])

@@ -8,7 +8,7 @@ The homepage lists public recordings newest first, followed by the short study, 
 
 **My melody** auditions the editable lead through sampled strings or harp. Changes here leave the original performance intact. The eight-second study has a fixed **Transcription** and an editable lead, both played by Composer.
 
-One-minute takes with the same title before the middle dot offer a **Blind comparison** link below the timeline. Switch during playback to compare the same instant. Reveal the results to see the titles.
+Takes with the same duration and the same title before the middle dot offer a **Blind comparison** link below the timeline. Listen to the whole performance or loop a section. The two takes share one set of section boundaries. Switch during playback to compare the same instant. Both play at their published levels. Reveal the results to see the titles. Saved one-minute rounds keep their original loops until you reset them.
 
 Use **Library** to switch scores. **Copy link** shares the public library or the current original score. The link omits edits and local drafts. Direct links end in `#library`, `#piece=<id>`, `#study` or `#crown`. Older links open the same public view and obsolete credentials are removed from the address bar and browser storage.
 

@@ -46,6 +46,37 @@ def response(stem,delay,bottom,top,level):
     spec/=np.maximum(1,abs(spec)/(level*2.65))
     return spec
 
+def low_reflections(audio,amount=.3,*,low=48,high=190):
+    """Return a stereo mix with a measured low-register room return.
+
+    Use the recorded difference between the two ears to add lateral energy.
+    The centre signal is unchanged. The band limits are in Hz. The amount
+    controls the return gain, not the direct level or the sub-bass level.
+    """
+    if (audio.ndim!=2 or audio.shape[1]!=2 or audio.dtype.kind!='f' or
+        not np.isfinite(audio).all() or not 0<=amount<=1 or not 25<=low<high<=500):
+        raise ValueError('Expected finite stereo audio, gain 0–1 and a band within 25–500 Hz')
+    result=audio.copy()
+    if not len(audio) or amount==0:return result
+    ir=response('usina_main_s1_p2',.026,28,620,1.)
+    side=(ir[:,0]-ir[:,1])*.5
+    # Reduce the influence of strong room modes. Preserve relative timing
+    # and avoid large boosts at the nulls of the stereo response.
+    slope=1/np.sqrt((1+(low/(F+.01))**10)*(1+(F/high)**10))
+    transfer=side/np.sqrt(.14**2+abs(side)**2)*slope
+    # Keep convolution causal and shorter than the overlap-add padding.
+    taps=np.fft.irfft(transfer,SIZE)[:HOP]
+    taps[:512]*=ease(np.linspace(0,1,512))
+    taps[-2048:]*=ease(np.linspace(1,0,2048))
+    transfer=np.fft.rfft(taps,SIZE)*amount
+    for i in range(0,len(audio),HOP):
+        mid=audio[i:i+HOP].mean(axis=1)
+        wet=np.fft.irfft(np.fft.rfft(mid,SIZE)*transfer,SIZE)
+        n=min(SIZE,len(audio)-i)
+        result[i:i+n,0]+=wet[:n]
+        result[i:i+n,1]-=wet[:n]
+    return result
+
 def mix(dry,orchestra,voices):
     left=response('usina_main_s1_p2',.012,154,10400,1.03)
     right=response('usina_main_s2_p3',.016,154,10400,1.03)

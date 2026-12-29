@@ -58,10 +58,30 @@ Use `rack.load("warm.json")` to replace this session's settings, or `rack.clear(
 | Performance | `curve` takes 2–128 evenly spaced gain multipliers from 0 to 4 across the rendered note. `attack_s` and `release_s` apply extra fades. |
 | Section placement | `db` −90 to +18, `balance` −1 left to +1 right, `width` 0 mono to 2 wide, `room` 0–3 times the existing hall send. |
 | Color | `highpass` and `lowpass` in Hz. Up to eight `eq` bells as (Hz, dB, Q). Try a small cut before boosting. |
+| Harmonics | `harmonics_db=[2, -1, 0, -2]` gives the fundamental a 2 dB boost and trims the second and fourth harmonics. Supply up to eight values from −12 to +12 dB. An empty list clears an earlier rule. |
 | Attacks and body | `transient` −1 to 1. `warmth` and `compression` 0–1. Preserve the leading bow or consonant when possible. |
 | Vibrato | `vibrato_cents` 0–40, `vibrato_hz` 2–10 and `vibrato_delay` in seconds. The recordings already contain natural pitch movement. |
 | Sample preparation | `prepare=dict(start=.05, stop=2.1, reverse=False, stretch=1.08, fade_out=.1)`. Trims in seconds, optional reversal, pitch-preserving duration multiplier, sustain extension and edge fades are applied in that order. |
 
 For a note longer than a take, identify a steady part after the attack, then use `prepare=dict(sustain=(.8, 1.7, 2.4, .15))`. This inserts 2.4 seconds from a stable 0.8–1.7 second window with 150 ms crossfades before the original release. Times refer to the trimmed and stretched sample. Choose a window within the actual take. Crossfades and EQ boosts can raise peaks. The preview makes repeated vibrato or audible seams easier to catch.
 
-Check with `python -m unittest test_rack test_colour test_takesmith test_audition`. For the web workflow see [publishing](Publishing.md).
+## Balance the low register
+
+When a note sounds an octave too high, listen to another take first. A stronger fundamental in the recording often solves the problem. To adjust the remaining imbalance across several notes, use a pitch-dependent patch.
+
+```python
+rack.set("c", pitches=[48, 50, 55], harmonics_db=[2.5, -1.5, -.5])
+```
+
+The filters follow each written pitch and its final rack tuning in cents. They work alongside ordinary EQ, skip unpitched percussion and drop frequencies outside the usable range. They can only shape the energy in the recording. Listen for changes in neighboring overtones, especially at the top of the series.
+
+If the direct bass is clear in mono but very narrow in stereo, try a small return from the measured Usina hall. Apply this once to the floating-point stereo mix at 44.1 kHz before setting the final peak level.
+
+```python
+from rooms import low_reflections
+wide = low_reflections(mix, amount=.25, low=48, high=190)
+```
+
+The low and high limits are in Hz. The return adds opposite signals to the two channels, so the mono sum stays the same. Start with a low amount and check speakers and headphones. A strong return can pull the bass to one side or make it diffuse. The original mix stays unchanged.
+
+Check with `python -m unittest test_balance test_rack test_colour test_takesmith test_audition`. For the web workflow see [publishing](Publishing.md).
