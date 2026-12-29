@@ -13,6 +13,35 @@ def bounded(name,x,lo,hi):
         raise ValueError(f'{name} must be between {lo} and {hi}')
     return x
 
+def _check_path(name,points,rate):
+    if not isinstance(points,(tuple,list)) or not 2<=len(points)<=16:
+        raise ValueError(f'{name} needs 2–16 timed points')
+    previous=-1
+    for item in points:
+        if not isinstance(item,(tuple,list)) or len(item)!=2:
+            raise ValueError(f'Each {name} point needs a position and value')
+        at,value=item
+        bounded('position',at,0,1)
+        if at<=previous:raise ValueError('Points must be strictly increasing')
+        previous=at
+        if name=='pitch_path':bounded('pitch offset in cents',value,-100,100)
+        else:validate(rate,eq=value)
+
+def _moving_eq(audio,rate,points):
+    # Crossfade zero-phase responses, keeping the original stereo phase.
+    # Empty bands mean dry. Never run one keyframe through the previous one.
+    t=np.linspace(0.,1.,len(audio))
+    result=np.zeros_like(audio)
+    positions=[at for at,bands in points]
+    for i,(at,bands) in enumerate(points):
+        knots=positions[max(i-1,0):i+2]
+        weights=np.interp(t,knots,[float(k==at) for k in knots],
+                          left=float(i==0),right=float(i==len(points)-1))
+        weights*=weights*(3.-2.*weights)
+        sample=colour(audio,rate,eq=bands) if bands else audio
+        result+=sample*weights[:,None]
+    return result
+
 class InstrumentRack:
     """Rules in score order. Later values override only controls they specify."""
     def __init__(self,engine,rate):
@@ -40,6 +69,14 @@ class InstrumentRack:
                 if names==['*'] or k in names for _,path in items):
             raise ValueError(f'Unknown take {source!r}')
         dsp=dict(settings)
+        if 'take_from' in dsp:
+            root=dsp.pop('take_from')
+            bounded('recorded pitch',root,0,127)
+            if source is not None or '*' in names or any(
+                    not any(n==root for n,_ in self.engine.library[k]) for k in names):
+                raise ValueError('Choose an available recorded pitch for each named player without a source filter')
+        for name in ('pitch_path','tone_path'):
+            if name in dsp:_check_path(name,dsp.pop(name),self.rate)
         if 'harmonics_db' in dsp:
             gains=dsp.pop('harmonics_db')
             if not isinstance(gains,(list,tuple)) or len(gains)>8:
@@ -90,16 +127,37 @@ class InstrumentRack:
         self.rules.extend(other.rules)
         return self
 
-    def resolve(self,k,pitch,at,path):
-        fields={}
+    def _matching(self,k,pitch,at):
         for rule in self.rules:
             if rule['players']!='*' and k not in rule['players'].split():continue
-            if rule['source'] and path.name!=rule['source']:continue
             if rule['pitches'] is not None and pitch not in rule['pitches']:continue
             span=rule['during']
             if span is not None and not span[0]<=at<span[1]:continue
+            yield rule
+
+    def select(self,k,pitch,at,default):
+        """Choose a recorded pitch without changing the score or shared library."""
+        for rule in self._matching(k,pitch,at):
+            if 'take_from' in rule:
+                default=next(item for item in self.engine.library[k] if item[0]==rule['take_from'])
+        return default
+
+    @staticmethod
+    def positions(settings,count,rate,offset,frames):
+        """Sample positions for a pitched reading. Keep the envelope on the score clock."""
+        times,values=zip(*settings['pitch_path'])
+        cents=np.interp(np.linspace(0.,1.,count),times,values)
+        pos=np.empty(count)
+        pos[0]=offset
+        pos[1:]=offset+np.cumsum(rate*np.exp2(cents[:-1]/1200.))
+        return pos[:np.searchsorted(pos,frames-1)]
+
+    def resolve(self,k,pitch,at,path):
+        fields={}
+        for rule in self._matching(k,pitch,at):
+            if rule['source'] and path.name!=rule['source']:continue
             fields.update(rule)
-        for name in ('players','during','source','pitches'): fields.pop(name,None)
+        for name in ('players','during','source','pitches','take_from'): fields.pop(name,None)
         # Resolve after all matching rules so a later fine-tuning change moves
         # the entire filter bank. Unpitched sample indices have no note centre.
         gains=fields.pop('harmonics_db',())
@@ -133,6 +191,8 @@ class InstrumentRack:
         dsp=settings.copy()
         dsp.pop('prepare',None)
         dsp.pop('cents',None)
+        dsp.pop('pitch_path',None)
+        motion=dsp.pop('tone_path',None)
         i+=round(dsp.pop('delay_ms',0)*self.rate/1000)
         depth*=dsp.pop('room',1.)
         db=dsp.pop('db',0)
@@ -147,6 +207,7 @@ class InstrumentRack:
             else:y=colour(y,self.rate,eq=partials)
         # Shape before balance so reducing stereo width does not undo placement.
         y=colour(y,self.rate,**dsp) if dsp else y.copy()
+        if motion:y=_moving_eq(y,self.rate,motion)
         y*=10**(db/20)*np.sqrt([1-balance,1+balance])
         if curve is not None:
             y*=np.interp(np.linspace(0.,1.,len(y)),np.linspace(0.,1.,len(curve)),curve)[:,None]

@@ -181,7 +181,7 @@ class Performance:
         choices=self.library[k]
         if k=='ti' and n<44:
             choices=[choices[len(self.log)%2]]
-        root,path=min(choices,key=lambda p:abs(p[0]-n))
+        root,path=self.instruments.select(k,n,start,min(choices,key=lambda p:abs(p[0]-n)))
         patch=self.instruments.resolve(k,n,start,path)
         source,level,onset=self.instruments.sample(k,path,take(k,path),patch)
         if reverse:
@@ -220,8 +220,14 @@ class Performance:
         if count<2: raise ValueError('Take or event is too short')
         if not explicit:
             offset=min(offset,max(0,(len(source)-count*rate-4)/R))
-        time=np.arange(count)/R
-        phase=offset*R + time*rate*R
+        if 'pitch_path' in patch:
+            phase=self.instruments.positions(patch,count,rate,offset*R,len(source))
+            count=len(phase)
+            if count<2:raise ValueError('Pitch path exceeds the take')
+            time=np.arange(count)/R
+        else:
+            time=np.arange(count)/R
+            phase=offset*R + time*rate*R
         idx=phase.astype(int)
         y=source[idx]+(source[idx+1]-source[idx])*(phase-idx).astype('f')[:,None]
         # Partial gain compensation only. Retain the changing pressure within a take.

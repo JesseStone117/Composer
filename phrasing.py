@@ -99,7 +99,7 @@ class Musicians(Ensemble):
         return beat+ends[-1]
 
     def _sustain(self,k,n,t0,t1,level,before,after,attack,release,pan,send,shape,curve,pressure=None):
-        root,path=self.choose(k,n)
+        root,path=self.instruments.select(k,n,t0,self.choose(k,n))
         patch=self.instruments.resolve(k,n,t0,path)
         x,normal,onset=self.instruments.sample(k,path,take(k,path),patch)
         tuning=TUNE.get((k,root),0)
@@ -114,8 +114,14 @@ class Musicians(Ensemble):
         count=min(round(span*R),int((len(x)-4)/rate))
         if count<882:raise ValueError('A connected bow needs at least 20 ms of audio')
         skip=min(skip,max(0,(len(x)-count*rate-4)/R))
-        t=np.arange(count)/R
-        pos=skip*R+t*R*rate
+        if 'pitch_path' in patch:
+            pos=self.instruments.positions(patch,count,rate,skip*R,len(x))
+            count=len(pos)
+            if count<882:raise ValueError('Pitch path leaves less than 20 ms of audio')
+            t=np.arange(count)/R
+        else:
+            t=np.arange(count)/R
+            pos=skip*R+t*R*rate
         ix=pos.astype('i')
         y=x[ix]+(x[ix+1]-x[ix])*(pos-ix).astype('f')[:,None]
         amp,seat,_,depth,*_=CHAIRS[k]

@@ -55,6 +55,9 @@ Use `rack.load("warm.json")` to replace this session's settings, or `rack.clear(
 | What to adjust | Settings |
 | --- | --- |
 | Pitch and time | `cents` shifts pitch by up to one octave either way. `delay_ms` offsets a note up to 250 ms early or late. Pitch shifts change available take length. |
+| Alternate takes | `take_from=67` picks the recording at MIDI pitch 67 and transposes it to the written note. Use a named player. |
+| Pitch inside a note | `pitch_path=[(0, -9), (.14, 1), (1, -3)]` approaches the pitch from below and settles a little flat. Each point is a fraction of the played sound and a pitch offset in cents, from −100 to 100. |
+| Changing tone | `tone_path=[(0, []), (.3, [(1450, 2, 1.6)]), (1, [])]` opens the sound and darkens it again. Each point is a fraction of the played sound and a list of EQ bands. |
 | Performance | `curve` takes 2–128 evenly spaced gain multipliers from 0 to 4 across the rendered note. `attack_s` and `release_s` apply extra fades. |
 | Section placement | `db` −90 to +18, `balance` −1 left to +1 right, `width` 0 mono to 2 wide, `room` 0–3 times the existing hall send. |
 | Color | `highpass` and `lowpass` in Hz. Up to eight `eq` bells as (Hz, dB, Q). Try a small cut before boosting. |
@@ -64,6 +67,24 @@ Use `rack.load("warm.json")` to replace this session's settings, or `rack.clear(
 | Sample preparation | `prepare=dict(start=.05, stop=2.1, reverse=False, stretch=1.08, fade_out=.1)`. Trims in seconds, optional reversal, pitch-preserving duration multiplier, sustain extension and edge fades are applied in that order. |
 
 For a note longer than a take, identify a steady part after the attack, then use `prepare=dict(sustain=(.8, 1.7, 2.4, .15))`. This inserts 2.4 seconds from a stable 0.8–1.7 second window with 150 ms crossfades before the original release. Times refer to the trimmed and stretched sample. Choose a window within the actual take. Crossfades and EQ boosts can raise peaks. The preview makes repeated vibrato or audible seams easier to catch.
+
+## Give repeated notes different attacks
+
+For a short choral call, first try `offset=0` in `play`. This keeps the recorded onset and lets the player schedule the pickup before the written beat. A cut deep into the held vowel may be useful when connecting two sounds. Repeating that cut for every syllable hides the differences between entrances.
+
+```python
+with rack.use("w", take_from=67,
+              pitch_path=[(0, -11), (.18, 2), (.69, 0), (1, -4)],
+              tone_path=[(.12, [(1410, 2, 1.7)]), (.5, []),
+                         (1, [(1870, -2, 1.25)])]):
+    players.play("w", 69, 8.5, .55, .33, offset=0, attack=.04, release=.14)
+```
+
+Use `audition.py --list w` to check available roots. A neighboring recording may itself be a transposed copy. Listen to both. Every selected player must have the requested root. The first matching recording wins within that root. A separate `source` rule can target the chosen recording. A single rule cannot both choose and filter the source.
+
+Both paths work in `play` and `phrase`, with 2–16 strictly increasing positions between 0 and 1 per path. Positions include the pickup and release. The first and last settings extend to the edges of the note. The pitch curve changes the speed of reading the take continuously, so fast bends may use up a short take. The tone curve blends independent EQ settings on the same recording, after its static EQ. Empty bands restore the underlying color. Each change leaves the score pitch intact.
+
+For strings, use `pressure` to shape loudness on the written beat and a small `tone_path` to let bow brightness peak slightly later. Try the phrase with and without each adjustment. Sustained sampled sections usually have their own pitch movement already.
 
 ## Balance the low register
 
@@ -84,4 +105,4 @@ wide = low_reflections(mix, amount=.25, low=48, high=190)
 
 The low and high limits are in Hz. The return adds opposite signals to the two channels, so the mono sum stays the same. Start with a low amount and check speakers and headphones. A strong return can pull the bass to one side or make it diffuse. The original mix stays unchanged.
 
-Check with `python -m unittest test_balance test_rack test_colour test_takesmith test_audition`. For the web workflow see [publishing](Publishing.md).
+Check with `python -m unittest test_expression test_balance test_rack test_colour test_takesmith test_audition`. For the web workflow see [publishing](Publishing.md).
