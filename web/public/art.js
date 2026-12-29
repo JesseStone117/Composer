@@ -1,5 +1,8 @@
 import {isPieceId} from './model.js'
 const paths={
+ link:'M10 13a5 5 0 0 0 7 .1l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-3 3a5 5 0 0 0 7 7l2-2',
+ search:'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0m-2 6 6 6',
+ sort:'M4 6h16M4 12h11M4 18h6',
  folder:'M3 19h17a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H11L9 4H4a2 2 0 0 0-2 2v12a1 1 0 0 0 1 1Z M2 10h19',
  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
  down:'m6 9 6 6 6-6',up:'m6 15 6-6 6 6',left:'m15 6-6 6 6 6',right:'m9 6 6 6-6 6',
@@ -33,13 +36,17 @@ export function icon(id){
 let sequence=0
 export function cover(id){
  const n='cover'+sequence++
- const [sky,fog,rock]=isPieceId(id)?['#1b1831','#ed9668','#4a2943']:
+ const seed=isPieceId(id)?parseInt(id.slice(0,6),16):0
+ const skies=[['#1b1831','#ed9668','#4a2943'],['#152239','#81bdce','#294663'],
+  ['#37263c','#e5b58c','#6b4260'],['#182b37','#95c8af','#254955'],
+  ['#291e32','#e18285','#592c49'],['#221d43','#b3a1e6','#40356c']]
+ const [sky,fog,rock]=isPieceId(id)?skies[seed%skies.length]:
   id==='study'?['#5f2b28','#ffc27e','#462631']:id==='crown'?['#213045','#bcd5d4','#233345']:['#483056','#e1bad4','#382343']
- const line=(y,amount,seed)=>Array.from({length:161},(_,i)=>{
-   const h=Math.sin(i*.09+seed)+.67*Math.cos(i*.246+seed)+.27*Math.cos(i*.65+seed)+.17*Math.sin(i*2.72)
-   return i+' '+(y+h*amount+Math.sin(i*.038+seed)*14).toFixed(1)
+ const line=(y,amount,phase)=>Array.from({length:161},(_,i)=>{
+   const h=Math.sin(i*.09+phase+seed)+.67*Math.cos(i*.246+seed)+.27*Math.cos(i*.65+seed)+.17*Math.sin(i*2.72)
+   return i+' '+(y+h*amount+Math.sin(i*.038+phase+seed)*14).toFixed(1)
  }).join(' ')
- return '<svg viewBox="0 0 160 160" aria-hidden="true"><linearGradient id="'+n+'" x2="0" y2="1"><stop stop-color="'+sky+'"/><stop offset=".59" stop-color="'+fog+'"/><stop offset="1" stop-color="'+rock+'"/></linearGradient>'+
+ return '<svg viewBox="0 0 160 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><linearGradient id="'+n+'" x2="0" y2="1"><stop stop-color="'+sky+'"/><stop offset=".59" stop-color="'+fog+'"/><stop offset="1" stop-color="'+rock+'"/></linearGradient>'+
  '<rect width="160" height="160" fill="url(#'+n+')"/><circle cx="92" cy="69" r="45" stroke="#ffeecc" opacity=".4" fill="none"/><circle cx="92" cy="69" r="32" fill="'+(id==='study'?'#ffdf9c':'#ffebc6')+'"/>'+
  [0,1,2,3,4].map(i=>'<polygon points="0 160 '+line(78+i*11,5+i*.8,i+1)+' 160 160" fill="'+(i===4?'#10121c':rock)+'" opacity="'+(.26+i*.16)+'"/>').join('')+
  '<path fill="#17151d" d="M32 120v-29l3-8 1 5 3-23 2 19 3 4 2-3 2-25 2 22 5 11v12l16 17z"/>'+

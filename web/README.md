@@ -1,18 +1,24 @@
 # Composer melody editor
 
-The editor opens the 3:36.6 recording of *The Hollow Crown VII* and a single lead line taken from its performance log. Press **Fit** for the whole contour or choose a section below the roll. Click to seek or drag over the waveform to set a loop. **My melody** plays the editable notes through recorded strings or harp. **Recording** always returns to the unmodified mix.
+The homepage lists public recordings newest first, followed by the short study, the full 3:36.6 recording of *The Hollow Crown VII* and drafts saved in this browser. Search for a title or description. Choose **Open score** on the featured recording or select any other card. No account or key is required. Refresh to see new uploads.
 
-Drag vertically to repitch. Drop on a different note to exchange pitches without changing the rhythm. Pull the right edge to resize. Double-click an empty lane to insert. Use **Open → Make a copy** to branch a draft, then **Export → Composer score** for an editable file. Edits stay in browser storage on the current device. Export before clearing browser data. The optional private study needs its original link on a new device. Anyone with that link can open it. Keep the fragment out of Git, screenshots and logs.
+## Listen and share
 
-The eight-second private study contains only an encrypted note list. It uses the same sampled players for **Transcription** and **My melody**. The former always plays the marked pitches, timings and optional dynamic curves. The latter auditions edits.
+**Orchestra** plays the original mix and **My melody** auditions the editable lead through sampled strings or harp. The built-in Crown VII calls the original mix **Recording**. The eight-second study has a fixed **Transcription** and an editable lead, both played by Composer.
 
-**Open** also lists private pieces, newest first, when you have the library key. Refresh the page to see new uploads. The browser fetches the encrypted catalog once per page load and downloads a piece only when you open it. **Orchestra** plays the fixed mix. **My melody** auditions edits to the lead. **Export → Orchestra mix** downloads the MP3. JSON and MIDI export the editable lead.
+Use **Library** to switch scores. **Copy link** shares the public library or the current original score. The link omits edits and local drafts. Direct links end in `#library`, `#piece=<id>`, `#study` or `#crown`. Older links open the same public view and obsolete credentials are removed from the address bar and browser storage.
 
-The study and all private pieces share a key. Anyone with a complete private link can open the entire library. Use `#study` or `#piece=<id>` on a browser with the saved key. On a new browser, use a private link ending in `#study=<key>` or `#piece=<id>&key=<key>`. The key stays in the browser. It decrypts the index and each selected package locally. The editor stores the key, preferences and edited notes in browser storage. The audio stays in memory until you close or reload the page.
+The browser reads the public catalog, short note-only study and built-in score from JSON. It downloads the full mix only for a selected recording. **Export → Orchestra mix** saves the selected package’s original MP3. JSON and MIDI export the editable lead.
+
+## Edit a melody
+
+Press **Fit** for the whole contour or choose a section below the roll. Click to seek or drag over the waveform to set a loop. Drag vertically to repitch. Drop on a different note to exchange pitches without changing the rhythm. Pull the right edge to resize. Double-click an empty lane to insert.
+
+Use **Library → Make a copy** to branch a draft. Edits stay on this device. Use **Export → Composer score** and **Import score** to move a draft to another browser. Export before clearing browser data.
 
 ## Local playback
 
-For a new piece, use [the library uploader](../Publishing.md). Composer reads the private library on demand. Only changes to the app require a web release.
+For a new piece, use [the library uploader](../Publishing.md). Composer reads the public library on demand. Only changes to the app require a web release.
 
 Use Node 18 or newer in this folder. Run `npm ci`, `npm test`, `npm run build`, then `npm start`. Open http://127.0.0.1:4173 locally. The server uses the assigned PORT and serves only public assets. It has no upload API, database or account requirement. The host manifest is [server-site.yaml](../server-site.yaml).
 
@@ -21,7 +27,7 @@ Use Node 18 or newer in this folder. Run `npm ci`, `npm test`, `npm run build`, 
 From the repository root, install the Python requirements and run `python fetch_samples.py --hall`. The shipped web assets already work without installing any sample libraries.
 
 - `python crown_vii.py` renders the full score and event log. Run `python roll_score.py` to refresh the lead under `web/public/crown.json`. Review the instrument choices in `CROWN_HANDOFFS` after a rewrite. Re-encode the matching WAV with FFmpeg as a 160 kbps stereo MP3 in `web/public/crown.mix`, preserving credits. The extension keeps this distributable mix separate from local working audio.
-- For another composition, run `python roll_score.py Piece-notes.tsv --part flute --duration 38 -o piece.json` with the actual duration and part. Choose **Open → Import score**. For a melody that changes players, pass the handoffs to `reduce_lead` as in `crown()`.
+- For another composition, run `python roll_score.py Piece-notes.tsv --part flute --duration 38 -o piece.json` with the actual duration and part. Choose **Library → Import score**. For a melody that changes players, pass the handoffs to `reduce_lead` as in `crown()`.
 - `python roll_tones.py` rebuilds the sampled instrument bank. It checks 26 CC0 source recordings against the local manifest.
 - `python -m unittest -v test_roll_score` checks the export and import timing.
 

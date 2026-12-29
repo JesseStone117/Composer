@@ -7,19 +7,23 @@ import {parseArgs} from 'node:util'
 import {parse} from './web/public/model.js'
 
 const {values:v,positionals:[notes,mp3,...extra]}=parseArgs({
-  options:Object.fromEntries(['key','local','ssh','description'].map(k=>[k,{type:'string'}])),
+  options:{...Object.fromEntries(['key','local','ssh','description','id'].map(k=>[k,{type:'string'}])),
+    public:{type:'boolean'},study:{type:'boolean'}},
   allowPositionals:true})
 function requireThat(condition,message){if(!condition)throw Error(message)}
-requireThat(v.key && (v.local||v.ssh) && !(v.local&&v.ssh) && notes && mp3 && !extra.length,
- 'Use node publish.mjs score.json mix.mp3 --key library.key (--ssh user@host | --local directory) [--description text]')
-const key=Buffer.from(read(v.key,'utf8').trim(),'base64url')
-requireThat(key.length===32,'Provide your private Composer key file.')
+requireThat(Boolean(v.key)!==Boolean(v.public) && (v.local||v.ssh) && !(v.local&&v.ssh) &&
+ notes && (v.study ? v.public&&!mp3&&!v.id : mp3) && !extra.length,
+ 'Use node publish.mjs score.json mix.mp3 --public (--ssh user@host | --local directory) [--description text]')
+const key=v.key?Buffer.from(read(v.key,'utf8').trim(),'base64url'):null
+if(key)requireThat(key.length===32,'Provide your private Composer key file.')
 const sha=b=>createHash('sha256').update(b).digest('hex')
 function encode(data){
+  if(v.public)return Buffer.from(JSON.stringify(data))
   const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv)
   return Buffer.concat([iv,cipher.update(JSON.stringify(data),'utf8'),cipher.final(),cipher.getAuthTag()])
 }
 function decode(b) {
+  if(v.public)return JSON.parse(b.toString('utf8'))
   const c=createDecipheriv('aes-256-gcm',key,b.subarray(0,12))
   c.setAuthTag(b.subarray(-16))
   return JSON.parse(Buffer.concat([c.update(b.subarray(12,-16)),c.final()]).toString('utf8'))
@@ -35,34 +39,50 @@ function ssh(args,input) {
   return result.stdout
 }
 const score=parse(JSON.parse(read(notes,'utf8')))
+if(v.study){
+  const bytes=encode({format:'composer-notes-2',...score})
+  requireThat(bytes.length<=4096,'Study must fit in 4 KiB')
+  if(v.ssh){
+    const result=ssh(['study',sha(bytes)],bytes)
+    requireThat(result.toString().trim()==='Stored study '+sha(bytes),'Unexpected study response')
+  } else {
+    mkdirSync(v.local,{recursive:true})
+    write(join(v.local,'study.json'),bytes,{mode:0o600})
+  }
+  console.log('Published study',score.notes.length,'notes')
+  process.exit(0)
+}
 const mix=read(mp3)
 requireThat(mix.length>256 && (mix.toString('ascii',0,3)==='ID3' ||
   (mix[0]===255 && (mix[1]&224)===224)),'Supply the rendered MP3.')
 const description=v.description||''
 requireThat(description.length<=1024,'Description too long.')
 const data=encode({...score,description,format:'composer-piece-1',mix:mix.toString('base64')})
-requireThat(data.length<=100*1024**2,'Encode a smaller MP3. The encrypted package must fit within 100 MiB.')
-// All current personal scores use the same key. Catch a wrong key even on first publish.
-const study=decode(read(new URL('./web/public/study.bin',import.meta.url)))
-requireThat(study.format==='composer-notes-2','Incorrect library key.')
-const dest=v.local&&join(v.local,'index.bin')
-const previous=()=>v.ssh?ssh(['read']):existsSync(dest)?read(dest):Buffer.alloc(0)
+requireThat(data.length<=100*1024**2,'Encode a smaller MP3. The package must fit within 100 MiB.')
+if(key){
+  const study=decode(read(new URL('./web/public/study.bin',import.meta.url)))
+  requireThat(study.format==='composer-notes-2','Incorrect library key.')
+}
+const dest=v.local&&join(v.local,v.public?'public.json':'index.bin')
+const previous=()=>v.ssh?ssh([v.public?'public-read':'read']):existsSync(dest)?read(dest):Buffer.alloc(0)
 const old=previous()
 const catalog=old.length?decode(old):{format:'composer-library-1',pieces:[]}
 requireThat(catalog.format==='composer-library-1' && Array.isArray(catalog.pieces),'Invalid catalog')
-const id=randomBytes(16).toString('hex')
+const id=v.id??randomBytes(16).toString('hex')
+requireThat(/^[a-f0-9]{32}$/.test(id),'Invalid piece ID')
+requireThat(!catalog.pieces.some(entry=>entry.id===id),'A piece already has this ID')
 catalog.pieces.unshift({id,title:score.title,duration:score.duration,description})
 const index=encode(catalog)
 requireThat(index.length<=2*1024**2,'Catalog exceeds 2 MiB')
 if(v.ssh){
-  const response=ssh(['put',id,sha(old),String(data.length),sha(data),sha(index)],Buffer.concat([data,index]))
+  const response=ssh([v.public?'public-put':'put',id,sha(old),String(data.length),sha(data),sha(index)],Buffer.concat([data,index]))
   requireThat(response.toString().trim()==='Stored '+id+' '+sha(data),'Unexpected upload response.')
 } else {
   mkdirSync(v.local,{recursive:true})
-  write(join(v.local,id+'.bin'),data,{flag:'wx',mode:0o600})
+  write(join(v.local,id+(v.public?'.json':'.bin')),data,{flag:'wx',mode:0o600})
   write(dest+'.'+id,index,{flag:'wx',mode:0o600})
   requireThat(sha(previous())===sha(old),'Local catalog changed. Retry.')
   renameSync(dest+'.'+id,dest)
 }
 console.log('Published',score.title,score.duration+'s',score.notes.length+' lead notes,',catalog.pieces.length+' pieces')
-console.log('Open with a saved library key: #piece='+id)
+console.log('Open #piece='+id)

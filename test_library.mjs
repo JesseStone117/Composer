@@ -71,13 +71,28 @@ test('a running Composer sees encrypted files published and replaced locally', {
       const {status, headers, body} = await read(port, '/library/' + name, method)
       assert.equal(status, 200)
       assert.match(headers['cache-control'], /\bno-store\b/)
-      assert.equal(headers['content-type'], 'application/octet-stream')
+      assert.equal(headers['content-type'], name.endsWith('.json')?'application/json; charset=utf-8':'application/octet-stream')
       assert.equal(Number(headers['content-length']), bytes.length)
       assert.deepEqual(body, method === 'GET' ? bytes : Buffer.alloc(0))
     }
   }
   const id = '0123456789abcdef'.repeat(2)
   const track = id + '.bin'
+  for (const [name,content] of [
+    ['public.json',{format:'composer-library-1',pieces:[]}],
+    ['study.json',{format:'composer-notes-2',notes:[]}],
+    [id+'.json',{format:'composer-piece-1',title:'Public test'}]
+  ]) {
+    const bytes=Buffer.from(JSON.stringify(content))
+    await replace(name,bytes)
+    await check(name,bytes)
+  }
+  for(const name of ['hidden.json',id+'.json.tmp','study.json.tmp',id.slice(1)+'.json']){
+    await replace(name, Buffer.alloc(128))
+    assert.equal((await read(port, '/library/'+name)).status,404)
+  }
+  await replace('study.json', Buffer.alloc(4097))
+  assert.equal((await read(port,'/library/study.json')).status,404)
   for (const name of ['index.bin', track]) {
     const missing = await read(port, '/library/' + name)
     assert.equal(missing.status, 404)

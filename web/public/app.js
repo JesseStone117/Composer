@@ -1,4 +1,4 @@
-import {Engine,fetchBytes,unlock,unlockLibrary,unlockPiece,peaks} from './sound.js'
+import {Engine,fetchBytes,loadLibrary,loadStudy,loadPiece,peaks} from './sound.js'
 import {parse,pitch,round,clamp,MIN,copy,end,insert,resize,move,midi,isPieceId} from './model.js'
 import {icon,cover} from './art.js'
 
@@ -26,6 +26,7 @@ function read(k,fallback=null){
 }
 const audio=new Engine()
 const catalog=new Map()
+const browsing=()=>document.body.classList.contains('browsing')
 const grid=$('grid')
 let score,source,notes=[],duration=0,mode='reference',position=0,playing=false,seq=0
 let left=0,span=8,top=87,rows=15,sel=-1,region=null,loop=false
@@ -63,42 +64,66 @@ function register(id,raw,bytes){
 }
 function sourceHelp(){
   if(pieceOpen())return score.description
-  if(studyOpen())return 'Transcription plays the estimated high string line from 2:24 to 2:32 of your upload. Composer performs each note with its own instruments. Both versions follow the same bowing and dynamics until you edit the notes.'
+  if(studyOpen())return 'Transcription plays the estimated high string line from 2:24 to 2:32 of the source recording. Composer performs each note with its own instruments. Both versions follow the same bowing and dynamics until you edit the notes.'
   if(score.id==='crown')return 'This is a single lead line marked from the full Composer performance. It follows the foreground as the players change. Accompaniment stays in the recording.'
   return 'This draft plays a single editable lead line. Blank scores and imported notes use the sampled instruments.'
 }
+function updateShortcut(){
+  const other=score.id==='crown'&&catalog.has('study')?'study':'crown'
+  $('other').hidden=score.id===other
+  text('other','Open '+catalog.get(other).title+' ')
+  $('other').insertAdjacentHTML('beforeend',icon('arrow'))
+  $('other').onclick=()=>openScore(other)
+}
+let opening=null
+function loading(entry){
+  opening=entry
+  const busy=!!entry
+  $('catalog').inert=busy
+  document.querySelector('.libraryHead').inert=busy
+  document.querySelector('main').inert=busy
+  document.querySelector('main').setAttribute('aria-busy',busy)
+  document.querySelector('header').inert=busy
+  for(const card of $('catalog').children){
+    if(card.dataset.id===entry?.id)card.setAttribute('aria-busy','true')
+    else card.removeAttribute('aria-busy')
+  }
+}
+function cancelOpening(){
+  if(!opening)return
+  recordingId++
+  loading(null)
+}
 async function openScore(id){
+  cancelOpening()
   const entry=catalog.get(id)
-  if(!entry)return
+  if(!entry)return showCatalog()
+  if(score===entry){
+    showEditor(id)
+    render()
+    return
+  }
   stop()
   const rid=++recordingId
-  $('library').close()
   if(entry.load){
-    // Keep the previous score intact until the private package authenticates.
-    const previous=$('saved').innerHTML
-    const main=document.querySelector('main')
-    main.setAttribute('aria-busy','true')
-    main.inert=true
-    document.querySelector('header').inert=true
-    text('saved','Loading orchestra…')
+    text('libraryStatus',entry.title?'Opening '+entry.title+'…':'Opening recording…')
+    loading(entry)
     try{
       const loaded=await entry.load()
       if(rid!==recordingId)return
       register(id,loaded.score,loaded.bytes)
     }catch{
       if(rid!==recordingId)return
-      $('saved').innerHTML=previous
       if(!entry.title)catalog.delete(id)
-      toast('Could not open this piece. Check the private link or try again later.')
-      if(!score)return openScore(catalog.has('study')?'study':'crown')
+      showCatalog()
+      text('libraryStatus','Recording unavailable. Choose another score or refresh to try again.')
       return
     }finally{
-      main.inert=false
-      main.setAttribute('aria-busy','false')
-      document.querySelector('header').inert=false
+      if(rid===recordingId)loading(null)
     }
   }
   score=catalog.get(id)
+  showEditor(id)
   $('tone').value=read('tone.'+id,score.instrument)==='harp'?'harp':'strings'
   notes=score.draft
   stacks=[score.undo,score.redo]
@@ -115,7 +140,6 @@ async function openScore(id){
   source=null
   $('cover').innerHTML=cover(id)
   text('title',score.title)
-  document.title=score.title+' · Composer'
   text('duration',fmt(duration))
   text('sourceNote',sourceHelp())
   $('sourceNote').hidden=!$('sourceNote').textContent
@@ -130,13 +154,9 @@ async function openScore(id){
   $('parts').replaceChildren(...score.sections.map(s=>new Option(s.name,String(s.t))))
   $('chapters').hidden=score.sections.length<2
   lastSection=-1
-  const other=id==='crown'&&catalog.has('study')?'study':'crown'
-  $('other').hidden=id===other
-  text('other','Open '+catalog.get(other).title+' ')
-  $('other').insertAdjacentHTML('beforeend',icon('arrow'))
-  $('other').onclick=()=>openScore(other)
+  updateShortcut()
   $('tip').lastElementChild.textContent=innerWidth<=620?'Drag a note to move or swap. Double-tap to add. Drag the waveform to loop.':'Drag notes to move or swap · Pull the right edge to resize · Double-click to add'
-  $('saved').innerHTML=write('last',id)?icon('check')+'Saved locally':'Export to save'
+  $('saved').innerHTML=icon('check')+'Saved locally'
   document.querySelector('main').setAttribute('aria-busy','false')
   $('play').disabled=mode==='reference'&&!referenceReady()
   $('recording').disabled=!referenceReady()
@@ -646,7 +666,7 @@ grid.addEventListener('click',e=>{
   }
 })
 window.addEventListener('keydown',e=>{
-  if(e.target.closest('dialog,input,select')||!score||gesture||document.querySelector('main').inert)return
+  if(browsing()||e.target.closest('dialog,input,select')||!score||gesture||document.querySelector('main').inert)return
   const k=e.key.toLowerCase()
   if(e.ctrlKey||e.metaKey){
     if(k==='z'||k==='y'){e.preventDefault();historyChange(k==='y'||e.shiftKey?1:0)}
@@ -662,36 +682,87 @@ window.addEventListener('keydown',e=>{
   if(keys[k]){e.preventDefault();if(!e.repeat||k!==' ')keys[k]()}
 })
 
+function publicHash(id){
+  return isPieceId(id)?'#piece='+id:id==='study'||id==='crown'?'#'+id:'#library'
+}
+function showEditor(id){
+  document.body.classList.remove('browsing')
+  document.title=score.title+' · Composer'
+  $('share').hidden=id.startsWith('draft-')
+  $('share').title='Copy a public link to the original score'
+  const hash=id.startsWith('draft-')?'':publicHash(id)
+  if(location.hash!==hash)history.pushState(null,'',location.pathname+hash)
+  window.scrollTo(0,0)
+}
 function showCatalog(){
+  cancelOpening()
   stop()
+  document.body.classList.add('browsing')
+  document.title='Music library · Composer'
+  $('share').hidden=false
+  $('share').title='Copy a link to the public library'
+  $('duplicate').hidden=!score
+  if(location.hash&&location.hash!=='#library')history.pushState(null,'','#library')
+  $('filterLibrary').value=''
+  text('libraryStatus','')
   renderCatalog()
-  $('library').showModal()
+  window.scrollTo(0,0)
+}
+function filterCatalog(){
+  const search=$('filterLibrary').value.trim().toLowerCase()
+  let count=0
+  for(const el of $('catalog').children){
+    el.hidden=!el.textContent.toLowerCase().includes(search)
+    if(!el.hidden)count++
+  }
+  text('matchCount',search?count+' of '+$('catalog').childElementCount:'')
+  $('noMatches').hidden=count!==0
 }
 function renderCatalog(){
   const choices=[]
-  // Keep built-in entries first and drafts after the newest-first library.
-  const items=[...catalog.values()].sort((a,b)=>Number(a.id.startsWith('draft-'))-Number(b.id.startsWith('draft-')))
+  // Keep the published order for recordings, then show the study and local drafts.
+  const rank=id=>isPieceId(id)?0:id==='study'?1:id==='crown'?2:3
+  const items=[...catalog.values()].sort((a,b)=>rank(a.id)-rank(b.id))
+  const drafts=items.filter(item=>item.id.startsWith('draft-')).length
+  const summary=[(items.length-drafts)+(items.length-drafts===1?' score':' scores')]
+  if(drafts)summary.push(drafts+(drafts===1?' local draft':' local drafts'))
+  text('librarySummary',summary.join(' · '))
   for(const item of items){
     const button=document.createElement('button')
     button.dataset.id=item.id
-    const same=score.id===item.id
+    const same=score?.id===item.id
     button.setAttribute('aria-current',same)
-    button.innerHTML='<span class="cover">'+cover(item.id)+'</span><span class="label"><strong></strong><small></small></span>'+icon(same?'check':'right')
+    const type=isPieceId(item.id)?'Orchestra':item.id==='study'?'Reference study':item.id==='crown'?'Full score':'Local draft'
+    const featured=!choices.length
+    button.innerHTML='<span class="cover">'+cover(item.id)+'</span><span class="label"><small></small><strong></strong><span class="caption"></span></span>'+
+      '<span class="openTrack">'+(featured?'Open score':'')+icon(same?'check':'arrow')+'</span>'
     button.querySelector('strong').textContent=item.title
-    const type=isPieceId(item.id)?'Orchestra':item.id==='study'?'Reference study':item.id==='crown'?'Full score':'Draft'
-    button.querySelector('small').textContent=type+' · '+fmt(item.duration)+(item.draft?' · '+item.draft.length+' notes':'')+
-      (item.description?' · '+item.description:'')
-    button.onclick=()=>same?$('library').close():openScore(item.id)
+    button.querySelector('small').textContent=(featured&&isPieceId(item.id)?'Latest · ':'')+type+' · '+fmt(item.duration)+
+      (item.draft?' · '+item.draft.length+(item.draft.length===1?' note':' notes'):'')
+    button.querySelector('.caption').textContent=item.description||''
+    button.onclick=()=>openScore(item.id)
     choices.push(button)
   }
   $('catalog').replaceChildren(...choices)
+  $('filterBar').hidden=items.length<2
+  filterCatalog()
 }
+$('filterLibrary').oninput=filterCatalog
+click('share',async()=>{
+  const home=browsing()
+  if(!home&&(!score||score.id.startsWith('draft-')))return
+  const link=new URL(location.pathname,location.origin)
+  link.hash=publicHash(home?'library':score.id)
+  try{
+    await navigator.clipboard.writeText(link.href)
+    toast(home?'Library link copied.':'Link to the original score copied. Your edits stay here.')
+  }catch{toast('Copy the public link from your address bar.')}
+})
 click('open',showCatalog)
 click('switch',showCatalog)
 click('help',()=>{stop();$('manual').showModal()})
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close())
 function draftForm(dupe){
-  $('library').close()
   duplicate=dupe
   text('draftTitle',dupe?'Make a copy':'New melody')
   $('draftName').value=dupe?score.title+' variation':'New melody'
@@ -726,7 +797,7 @@ $('file').onchange=async()=>{
   try{
     if(f.size>2_000_000)throw Error('Choose a Composer JSON file smaller than 2 MB.')
     newTrack(JSON.parse(await f.text()))
-  }catch(e){$('library').close();toast(e instanceof SyntaxError?'Choose a valid JSON score.':e.message)}
+  }catch(e){toast(e instanceof SyntaxError?'Choose a valid JSON score.':e.message)}
 }
 function closeFormats(){$('formats').hidden=true;$('export').setAttribute('aria-expanded',false)}
 click('export',()=>{
@@ -756,45 +827,39 @@ click('copy',async()=>{
     toast('Copied pitch, start and duration in seconds.')
   }catch{toast('Clipboard unavailable. Use Export to save your notes.')}
 })
-window.addEventListener('resize',()=>{if(score)render()})
-window.addEventListener('hashchange',()=>location.reload())
-async function loadCatalog(token,requested){
-  // A missing index must never block a built-in score or a direct private link.
-  const pieces=await unlockLibrary(token).catch(()=>[])
-  if(requested&&!pieces.some(item=>item.id===requested))pieces.push({id:requested})
-  for(const item of pieces){
-    catalog.set(item.id,{...item,load:async()=>{
-      const result=await unlockPiece(token,item.id)
-      write('study',token)
-      return result
-    }})
+window.addEventListener('resize',()=>{if(score&&!browsing())render()})
+function route(){
+  // Older links can carry extra fragment fields. Keep only the public view.
+  const params=new URLSearchParams(location.hash.slice(1))
+  const id=isPieceId(params.get('piece'))?params.get('piece'):params.has('study')?'study':params.has('crown')?'crown':'library'
+  const hash=publicHash(id)
+  if(location.hash&&location.hash!==hash)history.replaceState(null,'',location.pathname+hash)
+  return id
+}
+async function navigate(id){
+  if(isPieceId(id)&&!catalog.has(id)){
+    // A published link can still work when the catalog is unavailable.
+    catalog.set(id,{id,load:()=>loadPiece(id)})
   }
-  if($('library').open)renderCatalog()
+  if(id==='library'||!catalog.has(id))return showCatalog()
+  await openScore(id)
 }
 async function init(){
-  const params=new URLSearchParams(location.hash.slice(1))
-  const token=params.get('key')||params.get('study')||read('study')
-  const requested=isPieceId(params.get('piece'))?params.get('piece'):null
-  if(token){
-    try{
-      const privateData=await unlock(token)
-      write('study',token)
-      register('study',privateData.study)
-    }catch{if(!requested)toast('This study link could not be opened. The full score is available.')}
-  }
-  const crown=await (await fetch('./crown.json')).json()
+  const id=route()
+  try{localStorage.removeItem('cm1.study')}catch{}
+  const [crown,study,items]=await Promise.all([
+    fetch('./crown.json').then(r=>r.json()),
+    loadStudy().catch(()=>null),
+    loadLibrary().catch(()=>null)
+  ])
   register('crown',crown,()=>fetchBytes('./crown.mix'))
-  if(token&&(catalog.has('study')||requested)){
-    const loading=loadCatalog(token,requested)
-    if(requested)await loading
-  }
+  if(study)register('study',study)
+  for(const item of items||[])catalog.set(item.id,{...item,load:()=>loadPiece(item.id)})
   for(const [id,draft] of Object.entries(read('drafts',{}))){
     try{if(id.startsWith('draft-'))register(id,draft)}catch{}
   }
-  const last=read('last')
-  const fallback=catalog.has('study')?'study':'crown'
-  if(params.has('piece')&&(!requested||!token))toast('Open this piece with its complete private link.')
-  const where=params.has('piece')?requested||fallback:params.has('study')?'study':params.has('crown')?'crown':isPieceId(last)?fallback:last
-  await openScore(catalog.has(where)?where:'crown')
+  window.addEventListener('hashchange',()=>navigate(route()))
+  await navigate(id)
+  if(!items&&browsing())text('libraryStatus','Some recordings are unavailable. Refresh to try again.')
 }
-init().catch(e=>{text('title','Unable to load the score');text('meta','Refresh to retry.');text('saved','Offline');toast(e.message);console.error(e)})
+init().catch(()=>text('librarySummary','Unable to load scores. Refresh to retry.'))

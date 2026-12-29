@@ -7,18 +7,19 @@ import { extname, join } from 'node:path'
 const root = new URL('./public/', import.meta.url)
 const library=process.env.COMPOSER_LIBRARY || fileURLToPath(new URL('./library/',import.meta.url))
 
-// The SSH publisher atomically swaps the encrypted index. Read each request
+// The SSH publisher atomically swaps the catalog. Read each request
 // from one open descriptor so simultaneous uploads cannot change its size.
 async function piece(name,req,res){
   let handle
   try {
     handle=await open(join(library,name),constants.O_RDONLY | (constants.O_NOFOLLOW||0) | constants.O_NONBLOCK)
     const st=await handle.stat()
-    if(!st.isFile() || st.size<29 || st.size>(name==='index.bin'?2:100)*1024*1024) {
+    const max=name==='study.json'?4096:(['public.json','index.bin'].includes(name)?2:100)*1024*1024
+    if(!st.isFile() || st.size<29 || st.size>max) {
       res.writeHead(404).end()
       return
     }
-    res.setHeader('Content-Type','application/octet-stream')
+    res.setHeader('Content-Type',name.endsWith('.json')?'application/json; charset=utf-8':'application/octet-stream')
     res.setHeader('Content-Length',st.size)
     if(req.method==='HEAD'||res.destroyed)return res.end()
     const stream=handle.createReadStream()
@@ -54,8 +55,8 @@ const server = createServer((req,res)=>{
   if (!['GET','HEAD'].includes(req.method)) return res.writeHead(405,{Allow:'GET, HEAD'}).end()
   if (path === '/health') return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({service:'composer-melody-editor',ok:true}))
   if(path.startsWith('/library/')){
-    res.setHeader('Cache-Control','private,no-store')
-    if(!/^\/library\/(index|[a-f0-9]{32})\.bin$/.test(path))return res.writeHead(404).end()
+    res.setHeader('Cache-Control',path.endsWith('.json')?'no-store':'private,no-store')
+    if(!/^\/library\/(?:(?:public|study|[a-f0-9]{32})\.json|(?:index|[a-f0-9]{32})\.bin)$/.test(path))return res.writeHead(404).end()
     return void piece(path.slice(9),req,res).catch(()=>res.destroy())
   }
   const file = files.get(path)

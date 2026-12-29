@@ -12,27 +12,23 @@ function decode64(value){
   for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i)
   return bytes
 }
-async function decrypt(token,path,limit,error,optional=false){
-  const raw=decode64(token.replaceAll('-','+').replaceAll('_','/'))
-  if(raw.length!==32)throw Error('Invalid link.')
-  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+async function readPackage(path,limit,error,optional=false){
   const response=await fetch(path,{cache:'no-store'})
   if(optional&&response.status===404)return null
-  if(!response.ok)throw Error('The private file is unavailable.')
+  if(!response.ok)throw Error('Recording unavailable.')
   if(Number(response.headers.get('Content-Length'))>limit)throw Error(error)
   const bytes=await response.arrayBuffer()
   if(bytes.byteLength>limit)throw Error(error)
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(bytes,0,12)},key,new Uint8Array(bytes,12))
-  return JSON.parse(new TextDecoder().decode(data))
+  return JSON.parse(new TextDecoder().decode(bytes))
 }
-export async function unlock(token){
-  // The earlier package included a clip. Always request the score-only version.
-  const payload=await decrypt(token,'./study.bin?v=notes2',4096,'The study must contain only a short score.')
+export async function loadStudy(){
+  const payload=await readPackage('./library/study.json',4096,'The study must contain only a short score.',true)
+  if(payload===null)return null
   if(payload.format!=='composer-notes-2'||'mix' in payload)throw Error('Unsupported study format.')
-  return {study:parse(payload)}
+  return parse(payload)
 }
-export async function unlockLibrary(token){
-  const data=await decrypt(token,'./library/index.bin',2*1024*1024,'The catalog is too large.',true)
+export async function loadLibrary(){
+  const data=await readPackage('./library/public.json',2*1024*1024,'The catalog is too large.',true)
   if(data===null)return []
   if(data.format!=='composer-library-1'||!Array.isArray(data.pieces))throw Error('Unsupported library format.')
   const pieces=[]
@@ -44,9 +40,9 @@ export async function unlockLibrary(token){
   }
   return pieces
 }
-export async function unlockPiece(token,id){
+export async function loadPiece(id){
   if(!isPieceId(id))throw Error('Invalid piece ID.')
-  const payload=await decrypt(token,'./library/'+id+'.bin',100*1024*1024,'The orchestra file is too large.')
+  const payload=await readPackage('./library/'+id+'.json',100*1024*1024,'The orchestra file is too large.')
   if(payload.format!=='composer-piece-1'||typeof payload.mix!=='string'||!payload.mix)
     throw Error('Unsupported orchestra format.')
   const score=parse(payload)

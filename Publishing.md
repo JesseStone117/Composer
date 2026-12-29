@@ -1,30 +1,30 @@
 # Publishing performances
 
-For a piece of music, upload the mix and editable lead. The app stays running. Use the managed release controller only to change the app. A source commit by itself does not add a piece to the catalog.
+Every performance in the public library is available to anyone who visits the site. A music upload takes effect on refresh. Only a change to the app needs a managed release.
 
 ## Add a performance
 
-From the repository root, point the uploader at a finished MP3, the matching single-line Composer JSON score and your existing library key file. Use the SSH target for the managed Composer service. Keep the key file outside the repository.
+From the repository root, provide the finished MP3 and its matching Composer JSON. Use the authorized SSH target for the Composer service. Leave draft material and source recordings outside the upload.
 
 ```powershell
-node publish.mjs private/score.json private/mix.mp3 --key $keyFile --ssh $composerHost --description "An orchestral study in three movements"
+node publish.mjs private/score.json private/mix.mp3 --public --ssh $composerHost --description "An orchestral study in three movements"
 ```
 
-The key file contains just the base64url value from your original private study link. The SSH account must be authorized to use Composer's managed storage. The uploader checks the host, service, active runtime identity and mounted volume. It switches to the service account before storing files. Neither a browser login nor a public write endpoint is needed.
+Each upload has its own ID. The command prints a fragment that you can append to the site URL, for example `#piece=<id>`. Refresh the homepage for the new catalog. A listener's edits stay in their browser. The browser has no write access to the library.
 
-Each upload adds a new performance with a fresh ID. The existing pieces and any local browser edits to them stay intact. The tool prints a fragment containing the piece ID. Append it to the site URL to open the score in an unlocked browser. **Keep full links private.** A new device needs the fragment `#piece=<id>&key=<library-key>`. Anyone with that key can open the entire library.
+The publisher checks the host and service, drops privileges to the service account, and writes to its verified persistent mount. It validates the score, checks the transferred bytes and stores the combined package before updating the catalog. If another upload changed the index during transfer, it stops. Refresh before repeating an interrupted transfer. A failure can leave an unlisted package, while the previous catalog remains usable.
 
-The uploader validates the notes, encrypts the MP3 and the lead together, and updates the encrypted index last. If another upload changed the index, the publisher stops before installing either file. Check **Open** after refreshing if the connection drops. A failed transfer can leave an unlisted package, but the previous index stays usable. The package limit is 100 MiB including base64 encoding. The index limit is 2 MiB. Match the audio duration to the score before publishing.
+Match the duration in the JSON to the MP3 before uploading. Each piece can be up to 100 MiB with base64 encoding. The catalog can be up to 2 MiB. To update the one built-in note-only study, use `node publish.mjs private/study.json --public --study --ssh $composerHost`. This replaces its existing note data and has a limit of 4 KiB.
 
 ## Local rehearsal
 
 ```powershell
-node publish.mjs private/score.json private/mix.mp3 --key $keyFile --local web/library
+node publish.mjs private/score.json private/mix.mp3 --public --local web/library
 node web/server.js
 ```
 
-Open the local app with the private link. After another upload, refresh and choose **Open**. The running server reads only the encrypted index and ID-named packages in the library directory. The directory is ignored by Git. Use a single writer for local uploads.
+Open the local app at http://127.0.0.1:4173. Use one writer for local uploads. The directory is ignored by Git. Run `node --test test_library.mjs web/test.mjs` to test dynamic content and the editor.
 
 ## Operations
 
-The host manifest declares `library` as a persistent runtime directory. Do not put scores, audio, keys or upload directories under `web/public`. Keep a backup of the original scores, mixes and library key outside the release tree. The server only needs the encrypted files. Run `node --test test_library.mjs web/test.mjs` to check the read-only endpoint and score editor without connecting to a host.
+The host manifest declares `library` as a persistent runtime directory. Keep mixes, scores, credentials and working files outside the web package. Keep a backup of the original mixes and scores. Public packages are plain JSON. The earlier encrypted archive uses separate filenames and is absent from the public catalog. The server never needs an archive key or listener credentials.

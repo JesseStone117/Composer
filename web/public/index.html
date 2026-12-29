@@ -3,13 +3,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#141518">
 <link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css">
-<title>Composer · Melody editor</title>
-</head><body>
+<title>Music library · Composer</title>
+</head><body class="browsing">
 <header><div class="wrap top">
-  <div class="brand"><img alt="" src="./logo.svg" width="31" height="31">Composer</div>
+  <a class="brand" href="#library"><img alt="" src="./logo.svg" width="31" height="31">Composer</a>
   <span class="divider"></span><span class="subtitle">Melody editor</span>
   <div class="spring"></div><span id="saved" role="status">Loading score…</span>
-  <button id="open" class="outline" data-icon="folder" aria-haspopup="dialog">Open</button>
+  <button id="open" class="outline" data-icon="folder">Library</button>
+  <button id="share" class="outline" data-icon="link" title="Copy a public link to this recording" aria-label="Copy link"><span>Copy link</span></button>
   <div class="menuAnchor"><button id="export" class="filled" data-icon="download" aria-expanded="false">Export <i data-icon="down"></i></button>
     <div id="formats" class="menu" hidden>
       <button id="mp3" data-icon="wave" hidden>Orchestra mix <small>.mp3</small></button>
@@ -22,7 +23,7 @@
 </div></header>
 <main class="wrap" aria-busy="true">
   <div class="piece">
-    <button id="switch" aria-label="Choose score" title="Choose score" aria-haspopup="dialog">
+    <button id="switch" aria-label="Choose score" title="Choose score">
       <span id="cover"></span>
       <span class="pieceText"><span class="heading"><h1 id="title">Loading score…</h1><i data-icon="down"></i></span>
       <span class="meta" id="meta"></span></span>
@@ -93,12 +94,26 @@
   <div class="hints"><div id="tip"><i data-icon="pointer"></i><span>Drag notes to move or swap · Pull the right edge to resize · Double-click to add</span></div>
   <button id="other" class="quiet"></button></div>
 </main>
-<dialog id="library"><div class="dialogtitle"><h2>Open a melody</h2><button class="icon close" aria-label="Close" data-icon="x"></button></div>
+<section class="wrap" id="library" aria-labelledby="libraryTitle">
+  <div class="libraryHead">
+    <div><h2 id="libraryTitle">Music library</h2><p id="librarySummary" role="status">Loading scores…</p></div>
+    <div class="dialogbuttons">
+      <button class="outline" id="import" data-icon="folder">Import score</button>
+      <button class="outline" id="duplicate" data-icon="copy" hidden>Make a copy</button>
+      <button class="filled" id="blank" data-icon="plus">New melody</button>
+    </div>
+  </div>
+  <div id="filterBar" hidden>
+    <label class="search"><i data-icon="search"></i><input type="search" id="filterLibrary" aria-label="Search scores and drafts" placeholder="Search scores and drafts" autocomplete="off"></label>
+    <span id="matchCount" role="status"></span>
+    <span class="sortLabel" data-icon="sort">Newest first</span>
+  </div>
+  <div id="libraryStatus" role="status"></div>
   <div id="catalog"></div>
-  <div class="dialogbuttons"><button class="outline" id="import" data-icon="folder">Import score</button><button class="outline" id="duplicate" data-icon="copy">Make a copy</button><button class="filled" id="blank" data-icon="plus">New melody</button></div>
-  <p>Open a Composer JSON file or start with a blank phrase. Changes stay in this browser. Export to keep a file.</p>
+  <p id="noMatches" hidden>No matching scores. Try a shorter title.</p>
+  <p class="libraryHint">Recordings are public. Your edits and drafts stay in this browser.</p>
   <input type="file" id="file" hidden accept=".json,application/json">
-</dialog>
+</section>
 <dialog id="manual"><div class="dialogtitle"><h2>Melody editor</h2><button class="icon close" aria-label="Close" data-icon="x"></button></div>
 <p id="sourceNote"></p>
 <p><span id="recordingHelp"><strong id="mixLabel">Recording</strong> follows the full orchestral take. </span><strong>My melody</strong> plays just your notes on sampled strings or harp. Editing switches to My melody. Switch back anytime to compare.</p>

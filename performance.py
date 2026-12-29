@@ -167,6 +167,13 @@ class Performance:
 
     def play(self,k,n,start,dur,gain,attack=.135,release=.22,shape=0,pan=None,
              send=None,offset=None,reverse=False,join=0,leave=0,arc=None):
+        """Play one event. An explicit offset is in seconds of the prepared take.
+
+        Only compensate for pickup audio that remains after the requested cut.
+        If the take runs out, end the note instead of silently backing up the cut.
+        """
+        if offset is not None and (not np.isfinite(offset) or offset<0):
+            raise ValueError('Sample offset must be finite and nonnegative')
         rng=self.rng
         hit=k in short
         volume,pos,_,space,*_=CHAIRS[k]
@@ -184,8 +191,10 @@ class Performance:
         if patch: rate*=2**(patch.get('cents',0)/1200)
         start_time=self.clock(start)+rng.normal(0,.008 if hit else .016)
         length=self.clock(start+dur)-self.clock(start)
+        explicit=offset is not None and not join
+        remaining=max(0.,onset-(offset or 0.))
         if hit:
-            extra=0 if reverse or k in ('@','!','%','&') else min(.13,onset/rate)
+            extra=0 if reverse or k in ('@','!','%','&') else min(.13,remaining/rate)
             attack=attack if reverse else .002
             length+=extra
             start_time-=extra
@@ -198,17 +207,19 @@ class Performance:
                 length+=join
             else:
                 # Preserve the recorded pickup. Quiet ensemble takes can need over a second.
-                pickup=min(onset/rate,.32, .24*dur)
+                pickup=min(remaining/rate,.32, .24*dur)
                 start_time-=pickup
                 length+=pickup
                 offset=max(0,onset-rate*pickup-.035) if offset is None else offset
-                if attack<.28: attack=min(.09,attack)
+                if not explicit and attack<.28: attack=min(.09,attack)
             if leave:
                 length+=leave
                 release=2*leave
-        count=min(round(length*R),int((len(source)-4)/rate))
+        available=len(source)-4-(offset*R if explicit else 0)
+        count=min(round(length*R),int(available/rate))
         if count<2: raise ValueError('Take or event is too short')
-        offset=min(offset,max(0,(len(source)-count*rate-4)/R))
+        if not explicit:
+            offset=min(offset,max(0,(len(source)-count*rate-4)/R))
         time=np.arange(count)/R
         phase=offset*R + time*rate*R
         idx=phase.astype(int)
@@ -218,8 +229,9 @@ class Performance:
             local=y.std()
             level=level*(np.clip(local/level,.46,1.48)**.72)
         u=time/(count/R)
-        a=ease(time/min(attack,.6*length))
-        z=ease((count/R-time)/min(release,.67*length))
+        span=count/R if explicit else length
+        a=ease(time/min(attack,.6*span))
+        z=ease((count/R-time)/min(release,.67*span))
         env=(np.sqrt(a) if join else a)*(np.sqrt(z) if leave else z)
         if arc:
             # The intensity curve is shared by all connected bows in this phrase.
