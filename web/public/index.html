@@ -9,6 +9,7 @@
   <a class="brand" href="#library"><img alt="" src="./logo.svg" width="31" height="31">Composer</a>
   <span class="divider"></span><span class="subtitle">Melody editor</span>
   <div class="spring"></div><span id="saved" role="status">Loading score…</span>
+  <button id="studioDesk" data-icon="sliders" class="outline" title="Open the instrument and mix controls">Studio</button>
   <button id="open" class="outline" data-icon="folder">Library</button>
   <button id="share" class="outline" data-icon="link" title="Copy a public link to this recording" aria-label="Copy link"><span>Copy link</span></button>
   <div class="menuAnchor"><button id="export" class="filled" data-icon="download" aria-expanded="false" aria-controls="formats">Export <i data-icon="down"></i></button>
@@ -16,7 +17,7 @@
       <button id="fullTrack" data-icon="download" aria-describedby="fullHint">Full track <small>.composer</small></button>
       <p id="fullHint" aria-live="polite"></p>
       <button id="studio" data-icon="folder" hidden>Studio archive <small>.zip</small></button>
-      <button id="mp3" data-icon="wave" hidden>Orchestra mix <small>.mp3</small></button>
+      <button id="mp3" data-icon="wave" hidden>Orchestra mix <small id="mixExt">.mp3</small></button>
       <button id="json" data-icon="file">Melody score <small>.json</small></button>
       <button id="midi" data-icon="keys">Melody MIDI <small>.mid</small></button>
       <button id="copy" data-icon="copy">Copy melody notes</button>

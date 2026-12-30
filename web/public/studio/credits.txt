@@ -1,0 +1,15 @@
+Studio instruments
+
+The concert harp, solo violin, flute, oboe, French horn and cello section
+are recordings from Versilian Studios Chamber Orchestra Community Edition.
+Sam Gossner and Simon Dalzell. Sample cutting by Elan Hickler.
+https://github.com/sgossner/VSCO-2-CE
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+
+Measured acoustics
+
+Usina del Arte Symphony Hall, www.untref.edu.ar, Leandro Rodiño,
+Alejandro Bidondo and Nahuel Cacavelos. Two stereo responses from OpenAIR,
+resampled, trimmed and filtered for convolution in Composer.
+https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/

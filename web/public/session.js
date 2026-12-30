@@ -1,12 +1,14 @@
 import {parse,isPieceId} from './model.js'
 import {verifyStudio} from './bundle.js'
+import {validate as production,editHistory} from './studio/score.js'
 
 // A local id is an address in this browser only. Keep the published id in
 // the data, never as an import destination or as a URL to fetch on import.
 export function snapshot(track,view,hasStudio){
   return {
     version:1,origin:track.origin,score:track.original,draft:track.draft,
-    history:[track.undo,track.redo],view,hasMix:!!track.bytes,hasStudio
+    history:[track.undo,track.redo],view,hasMix:!!track.bytes,hasStudio,
+    ...(track.desk?{desk:track.desk}:{})
   }
 }
 
@@ -18,7 +20,7 @@ const whole=(v,lo,hi)=>Number.isInteger(v)&&between(v,lo,hi)
 
 // All restoration paths go through the same checks. Never spread a raw
 // imported object into the runtime score or call a field on an import.
-export function restoreTrack(id,{state,mix,studio,sampler}){
+export function restoreTrack(id,{state,mix,studio,sampler,banks}){
   check(state?.version===1,'Unsupported Composer track version.')
   const {origin,score:raw,draft,view:v,history}=state
   check(typeof origin==='string'&&(origin==='study'||origin==='crown'||isPieceId(origin)||
@@ -31,6 +33,12 @@ export function restoreTrack(id,{state,mix,studio,sampler}){
     (raw.description===undefined||typeof raw.description==='string')&&
     (raw.instrument===undefined||['strings','harp'].includes(raw.instrument)),'Invalid original score.')
   const clean=parse(raw)
+  if(raw.production!==undefined){
+    const p=production(raw.production)
+    check(p.duration===clean.duration&&p.title===clean.title&&banks instanceof Blob&&banks.size>0,
+      'Missing or mismatched Studio instruments or score.')
+  }else check(!banks&&!state.desk)
+  const desk=editHistory(state.desk)
   const {duration}=clean
   check(raw.sections===undefined||Array.isArray(raw.sections)&&raw.sections.length===clean.sections.length&&
     raw.sections.every(s=>typeof s.name==='string'),'Invalid track sections.')
@@ -52,8 +60,8 @@ export function restoreTrack(id,{state,mix,studio,sampler}){
   check(v.inspected===null||Array.isArray(v.inspected)&&v.inspected.length===2&&
     whole(v.inspected[0],0,(clean.orchestra?.length??0)-1)&&
     whole(v.inspected[1],0,clean.orchestra[v.inspected[0]].notes.length-1),'Invalid selected orchestra note.')
-  return {...clean,id,origin,original:raw,description:raw.description||'',instrument:raw.instrument,
-    draft:draftNotes,undo,redo,view:v,local:{mix,studio,sampler},bytes:mix?()=>mix.arrayBuffer():null}
+  return {...clean,id,origin,original:raw,description:raw.description||'',instrument:raw.instrument,desk,
+    draft:draftNotes,undo,redo,view:v,local:{mix,studio,sampler,...(banks?{banks}:{})},bytes:mix?()=>mix.arrayBuffer():null}
 }
 
 // Only a missing descriptor means a legacy recording. Never silently

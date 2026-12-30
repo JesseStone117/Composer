@@ -1,0 +1,30 @@
+{
+  "violin": {
+    "bytes": 16937087,
+    "sha256": "128d66a16de1e7108d8c8c8df74b1664b52e778ea9e5a50735cabe19a73644e9"
+  },
+  "harp": {
+    "bytes": 12702780,
+    "sha256": "ab1eb832d70bc5e76d4eda20ef7eba8374685cb8e6cd5c933bdd1d7d26529882"
+  },
+  "flute": {
+    "bytes": 7409976,
+    "sha256": "cbbb144bbcda0cb6621fc4c5ac114f33ce6101a6ee7670b04c8d31a84ec5e14c"
+  },
+  "cello": {
+    "bytes": 10585670,
+    "sha256": "0bed2c1a77e3e381386afbd56d7d85a806b5c5e1ad963150729d44026da46fc3"
+  },
+  "oboe": {
+    "bytes": 3175727,
+    "sha256": "8cd9d2462b94dbb591d248c12b99800532bed95b2ae61c4338c2a06349c8bf1a"
+  },
+  "horn": {
+    "bytes": 4234290,
+    "sha256": "9da9149ce5f5e25f8dd695a36c74ca6d3ec15cadcfa4c23d785eef14487692f9"
+  },
+  "hall": {
+    "bytes": 705767,
+    "sha256": "33c7e155f5032108f19b02f58db2f46a046ce152efffbfbf1d3f6d85bc89bddd"
+  }
+}

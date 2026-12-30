@@ -1,5 +1,7 @@
 # Mixing and export in Composer
 
+For calibration, phrase controls and a complete mix driven by the score and isolated parts, start with the [Studio workflow](Studio.md). The controls below are also available to Python performances.
+
 Keep a print of the performance before mastering. Compare it at matched loudness with the final mix. An incorrect attack belongs in the score or the player. An imbalance between desks belongs in the faders. Use the stereo controls for a problem that is still audible when the parts are performing the right notes.
 
 ## Preserve the dynamics of a performance

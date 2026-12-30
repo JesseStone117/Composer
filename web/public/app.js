@@ -4,6 +4,8 @@ import {icon,cover} from './art.js'
 import {orchestraView} from './orchestra.js'
 import {loadSampler,samplerBlob} from './sampler.js'
 import {packTrack,unpackTrack} from './bundle.js'
+import {fromLead} from './studio/score.js'
+import {packBanks,readBanks} from './studio/banks.js'
 import {snapshot,restoreTrack,publishedStudio,publishedStudioInfo,localCards,loadLocal,storeImport,storeEdits} from './session.js'
 
 const $=id=>document.getElementById(id)
@@ -215,6 +217,7 @@ async function openScore(id,prepared=null){
   text('sourceNote',sourceHelp())
   $('sourceNote').hidden=!$('sourceNote').textContent
   $('mp3').hidden=!score.bytes
+  text('mixExt',score.local?.mix?.type==='audio/wav'?'.wav':'.mp3')
   $('studio').hidden=!score.local?.studio
   text('fullHint','')
   $('recording').hidden=!studyOpen()&&!score.bytes
@@ -808,6 +811,22 @@ window.addEventListener('keydown',e=>{
 function publicHash(id){
   return isPieceId(id)?'#piece='+id:id==='study'||id==='crown'?'#'+id:'#library'
 }
+click('studioDesk',()=>{
+  try{
+    if(browsing())return location.assign('./studio.html')
+    if(!score)return
+    stop()
+    if(mode==='reference'&&score.original?.production){
+      if(isPieceId(score.id))return location.assign('./studio.html?piece='+score.id)
+      if(score.local)return location.assign('./studio.html?local='+score.id)
+    }
+    const project=mode==='reference'&&score.original?.production||
+      fromLead(score.title,duration,activeNotes(),$('tone').value==='harp'?'harp':'violin')
+    const token=crypto.randomUUID()
+    sessionStorage.setItem('studio.'+token,JSON.stringify(project))
+    location.assign('./studio.html?draft='+token)
+  }catch(e){toast(e.message)}
+})
 function showEditor(id){
   document.body.classList.remove('browsing')
   document.title=score.title+' · Composer'
@@ -944,6 +963,7 @@ async function importTrack(file){
   const bundle=await unpackTrack(file)
   const id='draft-'+crypto.randomUUID()
   const track=restoreTrack(id,bundle)
+  if(bundle.banks)await readBanks(bundle.banks,track.original.production)
   text('transferTitle','Checking recordings…')
   let play,buffer
   try{
@@ -1006,7 +1026,7 @@ function download(content,ext,type){
   const blob=content instanceof Blob?content:new Blob([content],{type})
   a.href=URL.createObjectURL(blob)
   const title=score.title.replace(/[^a-zA-Z0-9 -]+/g,'').trim().replace(/ +/g,' ')||'Composer'
-  const label=ext==='composer'?'':ext==='zip'?' - studio':ext==='mp3'?' - orchestra':' - melody'
+  const label=ext==='composer'?'':ext==='zip'?' - studio':['mp3','wav'].includes(ext)?' - orchestra':' - melody'
   a.download=title+label+'.'+ext
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),60000)
@@ -1027,7 +1047,8 @@ async function exportTrack(attachment=null){
   const sampler=track.local?.sampler??await samplerBlob()
   const state=snapshot(track,view,!!studio)
   text('transferTitle','Packing full track…')
-  const data={state,mix,sampler,studio}
+  const banks=track.local?.banks??(track.original.production?await packBanks(track.original.production):null)
+  const data={state,mix,sampler,studio,banks}
   restoreTrack(track.id,data)
   download(await packTrack(data),'composer')
   return studio?'Full track includes the studio ZIP.':'Full track includes all saved app data. No studio ZIP is attached.'
@@ -1046,7 +1067,8 @@ click('studio',()=>transfer('Checking studio files…',async()=>{
 }))
 click('mp3',async()=>{
   if(!score.bytes)return
-  try{download(await score.bytes(),'mp3','audio/mpeg')}catch{toast('Could not save the orchestra mix.')}
+  const wav=score.local?.mix?.type==='audio/wav'
+  try{download(await score.bytes(),wav?'wav':'mp3',wav?'audio/wav':'audio/mpeg')}catch{toast('Could not save the orchestra mix.')}
 })
 click('json',()=>download(JSON.stringify({
   version:1,title:score.title,duration,notes,sections:score.sections,instrument:$('tone').value

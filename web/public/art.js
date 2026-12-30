@@ -1,5 +1,6 @@
 import {isPieceId} from './model.js'
 const paths={
+ sliders:'M4 5h7m4 0h5M4 12h2m4 0h10M4 19h10m4 0h2M13 3v4M8 10v4m8 3v4',
  link:'M10 13a5 5 0 0 0 7 .1l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-3 3a5 5 0 0 0 7 7l2-2',
  search:'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0m-2 6 6 6',
  sort:'M4 6h16M4 12h11M4 18h6',

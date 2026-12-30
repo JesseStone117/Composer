@@ -104,6 +104,61 @@ def validate_orchestra(lanes,duration):
                   and number(note['g'],0,100),'Invalid orchestra event')
             last=note['t']
 
+def validate_production(score):
+    """Allow only a data-only Studio score, never sample paths or plugin state."""
+    doc=score['production']
+    duration=score['duration']
+    check(isinstance(doc,dict) and set(doc)=={'format','title','duration','sections','parts','master'}
+          and doc['format']=='composer-studio-score-1' and duration<=360
+          and all(doc[k]==score[k] for k in ('title','duration','sections'))
+          and isinstance(doc['parts'],list) and 1<=len(doc['parts'])<=16,'Invalid Studio score')
+    def controls(obj,fields,paths,extras=''):
+        names=set(fields.split())
+        keys=set(paths.split())
+        check(isinstance(obj,dict) and set(obj)<=names|keys|set(extras.split()),'Unexpected Studio field')
+        check(all(number(obj[k],-100,19000) for k in names.intersection(obj)),'Invalid setting')
+        for key in keys.intersection(obj):
+            path=obj[key]
+            check(isinstance(path,list) and 1<=len(path)<=4096,'Invalid curve')
+            last=-1
+            for point in path:
+                check(isinstance(point,list) and len(point)==2 and number(point[0],0,duration)
+                      and point[0]>last and number(point[1],-30,12),'Invalid automation')
+                last=point[0]
+    master=doc['master']
+    controls(master,'space decay preDelay clarity tame compression bassMono width tone ceiling drive target',
+             'ride colour spread move','eq')
+    bands=master.get('eq',[])
+    check(isinstance(bands,list) and len(bands)<=12,'Invalid EQ')
+    for band in bands:
+        controls(band,'hz q','mid side balance')
+    rows=[]
+    count=0
+    seconds=0
+    for i,p in enumerate(doc['parts']):
+        controls(p,'db pan width send focus warmth air pitch calibration levelMatch anchor soften join vibrato rate delay attack release breath',
+                 'ride colour move depth priority','name voice notes mute solo')
+        check(p.get('voice') in ('violin','harp','cello','flute','oboe','horn') and
+              isinstance(p.get('name'),str) and 1<=len(p['name'])<=48 and
+              type(p.get('solo')) is bool and type(p.get('mute')) is bool and
+              isinstance(p.get('notes'),list) and len(p['notes'])<=8000,'Invalid instrument')
+        notes=[]
+        for note in p['notes']:
+            controls(note,'p t d g cents take layer offset accent attack release join vibrato','','bend shape tone slide')
+            check(all(k in note for k in ('p','t','d','g')) and number(note.get('slide',0),-200,200),
+                  'Incomplete note')
+            for key in ('shape','tone','bend'):
+                if key in note:
+                    a=note[key]
+                    check(isinstance(a,list) and 2<=len(a)<=64 and all(number(v,-200,200) for v in a),
+                          'Invalid expression')
+            notes.append({k:note[k] for k in ('p','t','d','g')})
+            count+=1
+            seconds+=note['d']+.25
+        if notes:
+            rows.append(dict(id='part-'+str(i+1),name=p['name'],notes=notes))
+    check(count<=16000 and seconds<=7200 and rows==score.get('orchestra',[]),'Studio and parts disagree')
+
 def validate_score(score, study=False):
     # Accept only the public score schema. In particular a study must never
     # include recorded audio, private link fields or extra data in its notes.
@@ -111,7 +166,7 @@ def validate_score(score, study=False):
     if study:
         check(set(score)<=fields,'Unexpected study fields')
     else:
-        check(set(score)-{'orchestra'}==fields|{'description','mix'},'Unexpected piece fields')
+        check(set(score)-{'orchestra','production'}==fields|{'description','mix'},'Unexpected piece fields')
     duration=score.get('duration')
     notes=score.get('notes')
     sections=score.get('sections',[])
@@ -120,6 +175,8 @@ def validate_score(score, study=False):
           isinstance(sections,list),'Invalid score')
     if 'orchestra' in score:
         validate_orchestra(score['orchestra'],duration)
+    if 'production' in score:
+        validate_production(score)
     last=0
     for note in notes:
         check(isinstance(note,dict) and set(note)<={'p','t','d','part','dynamics'} and

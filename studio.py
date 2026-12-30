@@ -1,0 +1,115 @@
+"""Render a Studio score, or use its mixer on Composer's own isolated players."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import zipfile
+from hashlib import sha256
+
+import imageio_ffmpeg
+import numpy as np
+
+from mastering import measure_file
+from mix_automation import MixCurve
+from parts_midi import export_parts
+
+ROOT = Path(__file__).resolve().parent
+RATE = 44100
+
+
+def _run(score, base, flags):
+    subprocess.run(['node', str(ROOT/'render_studio.mjs'), str(score), str(base), *flags], check=True)
+
+
+def render(score, base, *, compare=False, maps=False, bundle=False, encode=True):
+    """Render the same 24-bit print as the web editor. No second mastering step."""
+    dest = Path(base)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    flags = [key for key, active in [('--compare', compare), ('--maps', maps),
+                                    ('--bundle', bundle)] if active]
+    _run(score, dest, flags)
+    doc = json.loads(Path(str(dest)+'-Score.json').read_bytes())
+    if doc.get('orchestra'):
+        export_parts(doc, dest)
+    wav = Path(str(dest)+'.wav')
+    if encode:
+        mp3 = Path(str(dest)+'.mp3')
+        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', '-y', '-i', str(wav),
+                        '-map', '0:a:0', '-map_metadata', '0', '-metadata', 'title='+doc['title'],
+                        '-b:a', '320k', str(mp3)], check=True)
+        for path in (wav, mp3):
+            print(path.name, measure_file(path))
+    return json.loads(Path(str(dest)+'-Report.json').read_bytes())
+
+
+def linked_maps(report):
+    """Expose the per-player dB moves as ordinary, editable Composer MixCurves."""
+    grid = report['automation']
+    freqs = grid['hz']
+    for item in grid['parts']:
+        g = np.asarray(item['gains'], dtype='f').reshape(-1, len(freqs))
+        t = (np.arange(len(g))*grid['hop']+grid['firstFrame'])/report['rate']
+        yield item['index'], MixCurve.linked(t[t >= 0], freqs, g[t >= 0])
+
+
+def mix_stems(score, stems, *, maps=False):
+    """Mix unmastered Composer parts in score order. Return stereo float32 and diagnostics.
+
+    Here the oscillation, take selection and articulation are already in each
+    performance. Supply the events for harmonic protection and use the nearest
+    instrument family for the high-pass corner. No guide mix is accepted.
+    """
+    import wave
+    n = round(score['duration']*RATE)
+    if len(stems) != len(score['parts']):
+        raise ValueError('Supply one stereo stem per part')
+    with tempfile.TemporaryDirectory() as directory:
+        tmp = Path(directory)
+        path = tmp/'session.json'
+        path.write_text(json.dumps(score, allow_nan=False), encoding='utf-8')
+        for i, x in enumerate(stems):
+            if (not isinstance(x, np.ndarray) or x.shape != (n, 2) or x.dtype.kind != 'f'
+                    or not np.isfinite(x).all()):
+                raise ValueError('Expected aligned 44.1 kHz floating point stereo stems')
+            x.T.astype('<f4').tofile(tmp/f'print-{i}.f32')
+        _run(path, tmp/'print', ['--stems']+(['--maps'] if maps else []))
+        with wave.open(str(tmp/'print.wav')) as w:
+            pcm = np.frombuffer(w.readframes(n), 'u1').reshape(n, 2, 3)
+        integers = pcm.astype(np.int32) @ np.array([1, 256, 65536], np.int32)
+        data = (((integers+8388608) % 16777216)-8388608).astype('f')/8388608.
+        return data, json.loads((tmp/'print-Report.json').read_bytes())
+
+
+def archive(base, piece_id):
+    """Create the data-only companion to a published Studio performance."""
+    import re
+    if not re.fullmatch('[0-9a-f]{32}', piece_id):
+        raise ValueError('Use the published 32-character track ID')
+    file = lambda suffix: Path(str(base)+suffix)
+    manifest = dict(format='composer-studio-1', public=True, id=piece_id,
+                    mixSha256=sha256(file('.mp3').read_bytes()).hexdigest())
+    score = json.loads(file('-Score.json').read_bytes())
+    project = score['production']
+    target = file('-Studio.zip')
+    with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, compresslevel=7) as z:
+        z.writestr('studio.json', json.dumps(manifest))
+        z.writestr('Performance.json', json.dumps(project, ensure_ascii=False, indent=2))
+        for suffix in ['Score.json', 'Report.json', 'Lead.mid', 'Parts.mid']:
+            z.write(file('-'+suffix), suffix)
+        z.write(ROOT/'web/public/studio/banks.json', 'BankChecksums.json')
+        z.write(ROOT/'web/public/studio/credits.txt', 'Credits.txt')
+    return target
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('score', type=Path)
+    parser.add_argument('base', type=Path)
+    for name in ('compare', 'maps', 'bundle'):
+        parser.add_argument('--'+name, action='store_true')
+    parser.add_argument('--archive', metavar='PIECE_ID')
+    args = parser.parse_args()
+    render(args.score, args.base, compare=args.compare, maps=args.maps, bundle=args.bundle)
+    if args.archive:
+        print(archive(args.base, args.archive))

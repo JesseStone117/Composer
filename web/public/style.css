@@ -287,3 +287,13 @@ kbd{padding:1px 4px;background:#34363e;border-radius:4px;color:white;font-size:1
  #inspect .icon{width:24px}
 }
 @media(max-width:370px){#editLead svg{display:none}.fullScore .tools .icon,.fullScore #fit{width:28px}.top .brand{font-size:0;gap:0}.clock .slash,#duration{display:none}}
+#studioDesk{color:var(--accent);border-color:#ffb58050}
+@media(max-width:690px){
+ body:not(.browsing) .top .brand{font-size:0;gap:0}
+ body:not(.browsing) #studioDesk{padding:6px}
+ body:not(.browsing) #studioDesk svg{display:none}
+}
+@media(max-width:400px){
+ body:not(.browsing) #open svg,body:not(.browsing) #export svg{display:none}
+ body:not(.browsing) .top{gap:4px}
+}

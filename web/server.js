@@ -68,7 +68,7 @@ const mime = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/j
   '.svg':'image/svg+xml','.json':'application/json','.mix':'audio/mpeg',
   '.bin':'application/octet-stream','.txt':'text/plain; charset=utf-8'}
 const files = new Map()
-for (const dir of ['', 'tones/']) {
+for (const dir of ['', 'tones/', 'studio/']) {
   for (const entry of readdirSync(new URL(dir,root),{withFileTypes:true})) {
     const path = dir+entry.name
     if (entry.isFile() && mime[extname(path)] && !entry.name.startsWith('.'))

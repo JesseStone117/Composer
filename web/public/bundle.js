@@ -7,9 +7,12 @@ const schema = [
   ['mix',     'mix.mp3',    100 * MiB, 'audio/mpeg'],
   ['sampler', 'sampler.bin', 32 * MiB, 'application/octet-stream'],
   ['studio',  'studio.zip', 750 * MiB, 'application/zip'],
+  ['wave',    'mix.wav',    100 * MiB, 'audio/wav'],
+  ['banks',   'studio.bin',  64 * MiB, 'application/octet-stream'],
 ]
 const MAX_MANIFEST = 16384
-const MAX_TRACK = schema.reduce((n, file) => n + file[2], MAX_MANIFEST + 2048)
+// A WAV replaces the MP3. A well-formed archive never has both.
+const MAX_TRACK = schema.reduce((n,file)=>n+(file[0]==='wave'?0:file[2]),MAX_MANIFEST+2048)
 const VERSION = 'composer-track-1'
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8', {fatal:true})
@@ -199,8 +202,9 @@ function validSize(file, n) {
     file[1]+' must contain data and fit in '+file[2]/MiB+' MiB.')
 }
 
-export async function packTrack({state, mix=null, studio=null, sampler=null}) {
-  const values = {state:new Blob([stateBytes(state)]), mix, sampler, studio}
+export async function packTrack({state, mix=null, studio=null, sampler=null, banks=null}) {
+  const wave=mix?.type==='audio/wav'?mix:null
+  const values = {state:new Blob([stateBytes(state)]), mix:wave?null:mix, sampler, studio, wave, banks}
   const files = [], parts = []
   for (const row of schema) {
     const [key,name] = row
@@ -250,6 +254,7 @@ function validateFiles(manifest, bytes) {
     last=index
   }
   identical(bytes, metadata(entries))
+  ensure(!(entries.some(e=>e.name==='mix.mp3')&&entries.some(e=>e.name==='mix.wav')))
   return entries
 }
 
@@ -284,7 +289,7 @@ export async function unpackTrack(blob) {
       const state = parseJSON(raw)
       identical(raw, stateBytes(state))
       out.state = state
-    } else out[key] = asset
+    } else out[key==='wave'?'mix':key] = asset
     at += entry.size
   }
   return out

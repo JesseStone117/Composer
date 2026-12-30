@@ -53,6 +53,13 @@ if(log){
   source.orchestra=JSON.parse(result.stdout)
 }
 const score=parse(source)
+if(source.production!==undefined){
+  requireThat(!v.study&&!log,'Studio performances carry their own parts.')
+  const {toScore}=await import('./web/public/studio/score.js')
+  const complete=toScore(source.production)
+  requireThat(JSON.stringify(parse(complete))===JSON.stringify(score),'Studio performance and score differ.')
+  score.production=complete.production
+}
 if(v.study){
   const bytes=encode({format:'composer-notes-2',...score})
   requireThat(bytes.length<=4096,'Study must fit in 4 KiB')

@@ -35,8 +35,10 @@ def verify(item):
 
 if __name__ == "__main__":
     samples = json.loads((ROOT / "samples.json").read_text())
-    if '--hall' in sys.argv:
+    if '--hall' in sys.argv or '--studio' in sys.argv:
         samples.update(json.loads((ROOT / 'players' / 'manifest.json').read_text()))
+    if '--studio' in sys.argv:
+        samples.update(json.loads((ROOT / 'players' / 'studio.json').read_text()))
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(verify, samples.items()))
     print(f"Verified {len(samples)} samples.")

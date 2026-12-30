@@ -24,8 +24,12 @@ The archive uses uncompressed entries in this order. Omit absent attachments.
 | `mix.mp3` | 100 MiB | Original mix, when available |
 | `sampler.bin` | 32 MiB | Playback instrument data required by the editor |
 | `studio.zip` | 750 MiB | Optional production archive |
+| `mix.wav` | 100 MiB | Studio's 24-bit master, mutually exclusive with `mix.mp3` |
+| `studio.bin` | 64 MiB | Verified instrument and room banks for a Studio performance |
 
-`public/bundle.js` exports asynchronous `packTrack({state, mix, sampler, studio})`
+Studio performances embed the validated recipe under `score.production`. The optional `desk` field carries Studio's original score and undo and redo stacks. The bank blob concatenates the required banks in sorted key order, with byte counts and SHA-256 values fixed by the installed bank manifest. These entries are optional for legacy tracks.
+
+`public/bundle.js` exports asynchronous `packTrack({state, mix, sampler, studio, banks})`
 and `unpackTrack(blob)`. The state is plain JSON with `score` and `draft`, and
 attachments are Blobs or null. Numbers retain their JavaScript precision.
 `public/session.js` validates the editor state and required attachments.

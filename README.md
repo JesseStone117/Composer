@@ -1,5 +1,7 @@
 # Composer
 
+Open [Composer Studio](https://composer.jessestone.dev/studio.html) to write and mix a performance. The [Studio guide](Studio.md) includes the editable flute and harp duet and instructions for rendering it from the score.
+
 Original orchestral scores in Python. Each part schedules individual recorded notes with its own timing, articulation, dynamics and stereo position. A shared hall response ties the sections together.
 
 ## Render The Hollow Crown

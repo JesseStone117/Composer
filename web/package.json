@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.js",
     "start": "node server.js",
-    "test": "node --test test.mjs bundle.test.mjs session.test.mjs"
+    "test": "node --test test.mjs bundle.test.mjs session.test.mjs studio.test.mjs"
   },
   "engines": { "node": ">=18" }
 }

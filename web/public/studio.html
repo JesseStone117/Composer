@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141518">
+<title>Studio · Composer</title>
+<link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./studio/room.css">
+</head><body>
+<header>
+  <div class="bar frame">
+    <a href="./#library" class="brand" title="Composer library"><img src="./logo.svg" alt="" width="31" height="31">Composer</a>
+    <span class="sub">Studio</span>
+    <div class="spring"></div><span id="saved" class="muted"></span>
+    <button id="new" data-icon="plus">New</button>
+    <button id="open" data-icon="folder">Open</button>
+    <input id="file" type="file" accept=".composer,.json" hidden>
+    <div class="anchor">
+      <button id="export" class="primary" data-icon="download" aria-expanded="false" aria-controls="options">Export</button>
+      <div id="options" class="menu" hidden>
+        <button id="full">Full track <small>.composer</small></button>
+        <button id="print">Master <small>.wav · 24 bit</small></button>
+        <button id="saveScore">Studio score <small>.json</small></button>
+        <button id="saveReport">Mix report <small>.json</small></button>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="frame">
+  <div class="bar mast">
+    <div><button id="title" title="Rename or change duration">Loading…</button>
+    <div id="summary" class="muted"></div></div>
+    <div class="spring"></div>
+    <a id="backLink" class="link" href="./#library">Library</a>
+    <button id="undo" class="square" aria-label="Undo" data-icon="undo" title="Undo · Ctrl Z" disabled></button>
+    <button id="redo" class="square" aria-label="Redo" data-icon="redo" title="Redo · Ctrl Shift Z" disabled></button>
+    <button id="revert" class="outline" data-icon="reset" title="Restore the starting score">Revert</button>
+  </div>
+  <p id="message" role="alert" hidden></p>
+  <section class="surface" aria-label="Performance">
+    <div class="bar transport">
+      <div class="bar keys">
+        <button id="home" class="square" aria-label="Return to start" title="Start · Home" data-icon="back"></button>
+        <button id="play" aria-label="Play" title="Play · Space" data-icon="play" disabled></button>
+        <button id="loop" class="square" aria-label="Loop" title="Loop · L" data-icon="loop" aria-pressed="false"></button>
+      </div>
+      <div class="clock"><time id="time">0:00.0</time><small id="length"></small></div>
+      <div class="wavebox" title="Seek to a time">
+        <canvas id="wave"></canvas><div id="progress"></div>
+        <input type="range" min="0" max="20" step=".01" value="0" id="seek" aria-label="Seek">
+      </div>
+      <div id="compare" class="seg bar" role="group" aria-label="Compare at matched loudness">
+        <button data-take="dry" title="Players before masking control and hall">Players</button>
+        <button data-take="hall" title="Balanced players in the hall, before mastering">Hall</button>
+        <button data-take="master" aria-pressed="true" title="Finished mix">Master</button>
+      </div>
+      <button id="mono" class="outline" aria-pressed="false" title="Listen to the mono sum">Mono</button>
+    </div>
+    <div class="bar toolbar">
+      <button class="add" id="addPart" data-icon="plus">Add part</button>
+      <button id="addNote" data-icon="music" title="Add a note at the playhead">Add note</button>
+      <button id="removeNote" data-icon="trash" class="square" aria-label="Remove note" title="Remove note · Delete"></button>
+      <div class="spring"></div>
+      <span id="status" role="status">Setting up…</span>
+      <button class="square" id="zoomOut" aria-label="Zoom out" data-icon="minus"></button>
+      <button class="fit" id="fit" title="Fit the full score">Fit</button>
+      <button class="square" id="zoomIn" aria-label="Zoom in" data-icon="plus"></button>
+    </div>
+    <div id="arrange">
+      <div class="row timeRow"><div class="trackName" id="players">Parts</div><div id="ruler" aria-label="Timeline"></div></div>
+      <div id="tracks"></div>
+      <div id="playhead"></div>
+    </div>
+    <div class="bar bottom"><span id="selection">Select a note to shape it</span>
+      <span class="spring"></span><span id="hint">Double-click to add · Drag a note to move it</span>
+    </div>
+  </section>
+  <div class="desk">
+    <section class="surface panel">
+      <nav class="bar" id="tabs" aria-label="Studio controls">
+        <button data-tab="Note" aria-pressed="true">Note</button>
+        <button data-tab="Player">Player</button>
+        <button data-tab="Phrases">Phrases</button>
+        <button data-tab="Mix">Mix</button>
+        <button data-tab="Inspect">Inspect</button>
+      </nav>
+      <div id="controls"></div>
+    </section>
+    <aside class="surface">
+      <div class="bar meterHead"><h2>Mix check</h2><span class="spring"></span><small>Master</small></div>
+      <div id="meters"></div>
+      <div id="analysis"></div>
+    </aside>
+  </div>
+  <footer>Composer Studio · 44.1 kHz <span>·</span> <a href="./studio/credits.txt">Instrument &amp; room credits</a>
+    <span class="spring"></span><button id="help">How to use Studio</button>
+  </footer>
+</main>
+<dialog id="projectDialog">
+  <form id="projectForm">
+    <h2 id="projectHeading">Score settings</h2>
+    <label>Title <input id="name" type="text" maxlength="72" required></label>
+    <label>Length in seconds <input id="seconds" min="1" max="360" step=".001" type="number" required></label>
+    <p id="formHint"></p>
+    <div class="bar"><button id="cancel" type="button">Cancel</button><span class="spring"></span>
+      <button id="accept" class="primary">Save</button></div>
+  </form>
+</dialog>
+<dialog id="guide">
+  <h2>In the Studio</h2>
+  <p>Pick a part, then double-click its lane or use <strong>Add note</strong>. Drag a note to move it. Select it to change pitch, timing, pressure and the recorded take. For a connected bow, start the next note where the previous one ends.</p>
+  <p>Shape individual sounds under <strong>Note</strong>. Set tuning, articulation and seating under <strong>Player</strong>. In <strong>Phrases</strong>, place points on a curve to control the part across several notes. <strong>Mix</strong> sets the hall, balance and master.</p>
+  <p>Listen to the players, the hall and the master at matched loudness. <strong>Inspect</strong> explains corrections and reveals the source take. Solo or mute any part. Press Space to play, L to loop or Home to rewind.</p>
+  <p>Your edits stay in this browser. Export <strong>Full track</strong> before switching projects. It includes the score, instrument banks and a 24-bit mix. The smaller Studio score needs the same version of the instruments.</p>
+  <form method="dialog"><button class="primary">Got it</button></form>
+</dialog>
+<script type="module" src="./studio/desk.js"></script>
+</body></html>

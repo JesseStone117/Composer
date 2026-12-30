@@ -1,0 +1,179 @@
+// Portable, data-only performance. All times are seconds, gain is dB unless marked.
+export const RATE=44100
+export const roots={
+  violin:[55,60,64,67,69,72,76,79],harp:[38,41,45,48,52,55,59,62,65,69,72,76],
+  flute:[60,64,69,72,76,81,84],oboe:[62,65,70],cello:[36,40,43,47,50,53,57,60,64,67],horn:[46,50,57,60]
+}
+export const instruments={
+  violin: {label:'Solo violin', lo:55, hi:89, attack:68, release:210, join:80, hp:128},
+  harp:   {label:'Concert harp',lo:32, hi:86, attack:1, release:470, join:0, hp:35},
+  flute:  {label:'Flute',lo:60, hi:85, attack:48, release:160, join:55, hp:148},
+  cello:  {label:'Cello section',lo:35, hi:76, attack:95, release:245, join:95, hp:45},
+  oboe:   {label:'Oboe',lo:58, hi:81, attack:36, release:130, join:47, hp:154},
+  horn:   {label:'French horn',lo:39, hi:71, attack:85, release:230, join:75, hp:58}
+}
+export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
+export const gain=dB=>Math.pow(10,dB/20)
+export const db=x=>20*Math.log10(Math.max(1e-6,x))
+export const fields={
+  // [min, max, default] — these are also the editor's control limits
+  part:{db:[-48,15,0], pan:[-1,1,0], width:[0,2,1], send:[0,1.4,.38], focus:[0,1,.5],
+    warmth:[-8,8,0], air:[-10,8,0], pitch:[-100,100,0], calibration:[0,1,1],
+    levelMatch:[0,1,.86], anchor:[0,1,.81], soften:[0,1,.4], join:[0,240], vibrato:[0,38,0],
+    rate:[2,9,5.4], delay:[0,2,.28], attack:[0,1250], release:[0,2500], breath:[0,350,0]},
+  note:{p:[24,100], t:[0,360], d:[.04,360], g:[0,2,.65], cents:[-100,100,0],
+    take:[0,100,0], layer:[0,1,0], offset:[0,4,0], slide:[-200,200,0], accent:[-9,9,0],
+    attack:[0,1250], release:[0,2500], join:[0,240], vibrato:[0,38]},
+  master:{space:[0,1.6,.78], decay:[.2,1.2,.93], preDelay:[0,135,8],
+    clarity:[0,1,.55], tame:[0,1,.56], compression:[0,1,.2], bassMono:[0,1,.45],
+    width:[0,1.6,1], tone:[-5,5,0], ceiling:[-9,-.5,-1.6], drive:[-18,12,0],
+    target:[-32,-12,-18]}
+}
+export const lanes={
+  part:{ride:[-30,12,0], colour:[-9,9,0], move:[-1,1,0], depth:[0,2,1], priority:[0,1,.5]},
+  master:{ride:[-30,12,0], colour:[-9,9,0], spread:[0,2,1], move:[-1,1,0]}
+}
+export function check(ok,error){if(!ok)throw Error(error)}
+function object(x,keys,where){
+  check(x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).every(k=>keys.includes(k)),
+    'Check the fields in '+where+'.')
+}
+function label(x,n){
+  check(typeof x==='string'&&x.trim()&&x.length<=n,'Choose a name of 1–'+n+' characters.')
+  return x
+}
+function number(v,min,max,what){
+  check(Number.isFinite(v)&&v>=min&&v<=max,what+' must be between '+min+' and '+max+'.')
+  return v
+}
+function settings(kind,x,extras=[],fallback={}){
+  const bounds=fields[kind]
+  object(x,[...Object.keys(bounds),...Object.keys(lanes[kind]||{}),...extras],kind)
+  const result={}
+  for(const [name,[lo,hi,base]] of Object.entries(bounds)){
+    let v=x[name]===undefined?(base??fallback[name]):x[name]
+    if(v!==undefined)result[name]=number(v,lo,hi,name)
+  }
+  return result
+}
+function curve(points,lo,hi,duration,name){
+  check(Array.isArray(points)&&points.length>0&&points.length<=4096,'Invalid '+name+' curve.')
+  let last=-1
+  return points.map(pt=>{
+    check(Array.isArray(pt)&&pt.length===2&&pt[0]>last,'Order the '+name+' points by time.')
+    last=number(pt[0],0,duration,'Time')
+    return [last,number(pt[1],lo,hi,name)]
+  })
+}
+function automation(kind,x,duration){
+  const result={}
+  for(const [key,[lo,hi]] of Object.entries(lanes[kind])){
+    if(x[key]!==undefined)result[key]=curve(x[key],lo,hi,duration,key)
+  }
+  return result
+}
+function note(e,duration){
+  const n=settings('note',e,['shape','bend','tone'])
+  check(Number.isInteger(n.p)&&Number.isInteger(n.take)&&Number.isInteger(n.layer)&&Number.isFinite(n.t+n.d)&&
+    n.t+n.d<=duration+1e-5,'Keep each note inside the piece and use a whole MIDI pitch.')
+  for(const [name,lo,hi] of [['shape',0,3],['bend',-200,200],['tone',-12,12]]){
+    if(e[name]===undefined)continue
+    check(Array.isArray(e[name])&&e[name].length>=2&&e[name].length<=64,'Use 2–64 values for '+name+'.')
+    n[name]=e[name].map(v=>number(v,lo,hi,name))
+  }
+  return n
+}
+export function part(x,duration){
+  check(x&&Object.hasOwn(instruments,x.voice),'Choose an instrument from the Studio bank.')
+  const def=instruments[x.voice]
+  const p=settings('part',x,['name','voice','notes','mute','solo'],def)
+  check(Array.isArray(x.notes)&&x.notes.length<=8000,'Too many notes in one part.')
+  for(const k of ['mute','solo'])check(x[k]===undefined||typeof x[k]==='boolean','Invalid part switch.')
+  if(x.voice!=='violin')check(!x.notes.some(n=>n?.layer),'Only solo violin has a second recorded dynamic.')
+  check(!x.notes.some(n=>n?.take&&!roots[x.voice].includes(n.take)),'Select an available recorded pitch.')
+  return {...p,...automation('part',x,duration),voice:x.voice,name:label(x.name??def.label,48),
+    mute:x.mute??false,solo:x.solo??false,notes:x.notes.map(e=>note(e,duration)).sort((a,b)=>a.t-b.t)}
+}
+export function validate(x){
+  object(x,['format','title','duration','parts','master','sections'],'the performance')
+  check(x.format==='composer-studio-score-1','Choose a Composer Studio score.')
+  const duration=number(x.duration,1,360,'Duration')
+  check(Array.isArray(x.parts)&&x.parts.length>=1&&x.parts.length<=16,'Use 1 to 16 parts.')
+  const parts=x.parts.map(p=>part(p,duration))
+  const seconds=parts.flatMap(p=>p.notes).reduce((a,n)=>a+n.d+.25,0)
+  check(seconds<=7200&&parts.reduce((n,p)=>n+p.notes.length,0)<=16000,'Split this performance into movements.')
+  const m=x.master===undefined?{}:x.master
+  const master={...settings('master',m,['eq']),...automation('master',m,duration)}
+  if(m.eq!==undefined){
+    check(Array.isArray(m.eq)&&m.eq.length<=12,'Use up to twelve EQ bands.')
+    master.eq=m.eq.map(eq=>{
+      object(eq,['hz','q','mid','side','balance'],'the equalizer')
+      const band={hz:number(eq.hz,25,19000,'Frequency'),q:number(eq.q,.25,12,'Bandwidth')}
+      for(const name of ['mid','side','balance']){
+        if(eq[name]!==undefined)band[name]=curve(eq[name],-12,12,duration,name)
+      }
+      return band
+    })
+  }
+  const sections=x.sections===undefined?[]:x.sections
+  check(Array.isArray(sections)&&sections.length<=256,'Too many phrases.')
+  return {format:x.format,title:label(x.title,72),duration,parts,master,
+    sections:sections.map(s=>{
+      object(s,['t','name'],'a phrase')
+      check(s.t<duration,'Place the phrase within the piece.')
+      return {t:number(s.t,0,duration,'Phrase'),name:label(s.name,60)}
+    }).sort((a,b)=>a.t-b.t)}
+}
+
+export function blank(title='Untitled',duration=20){
+  return validate({format:'composer-studio-score-1',title,duration,parts:[{voice:'violin',notes:[]}]})
+}
+export function editHistory(data){
+  if(!data)return null
+  object(data,['original','past','future'],'Studio history')
+  const stack=list=>{
+    check(Array.isArray(list)&&list.length<=50,'Invalid Studio history length.')
+    return list.map(entry=>{
+      object(entry,['json','pi','ni'],'an edit')
+      check(typeof entry.json==='string'&&Number.isInteger(entry.pi)&&Number.isInteger(entry.ni),'Invalid Studio edit.')
+      return {json:JSON.stringify(validate(JSON.parse(entry.json))),pi:entry.pi,ni:entry.ni}
+    })
+  }
+  return {original:validate(data.original),past:stack(data.past),future:stack(data.future)}
+}
+export function fromLead(title,duration,notes,voice='violin'){
+  const p=blank(title,duration)
+  p.parts=[{voice,notes:notes.map(n=>({p:n.p,t:n.t,d:n.d,...(n.dynamics?{shape:n.dynamics}:{})}))}]
+  return validate(p)
+}
+export function toScore(raw){
+  const production=validate(raw)
+  const {title,duration,sections,parts}=production
+  const orchestra=parts.map(({name,notes},i)=>({id:'part-'+(i+1),name,
+    notes:notes.map(({t,d,p,g})=>({t,d,p,g}))})).filter(p=>p.notes.length)
+  const notes=[]
+  for(const {t,d,p} of orchestra[0]?.notes||[]){
+    if(p<36||p>93||d<.08||t<(notes.at(-1)?.t??0)+(notes.at(-1)?.d??0)-.00001)continue
+    notes.push({t,d,p,part:orchestra[0].name.slice(0,40)})
+  }
+  return {title,duration,sections,notes,production,...(orchestra.length?{orchestra}:{})}
+}
+export function at(curve,t,otherwise){
+  if(!curve)return otherwise
+  if(t<=curve[0][0])return curve[0][1]
+  const last=curve.length-1
+  if(t>=curve[last][0])return curve[last][1]
+  let i=0,j=last
+  while(j-i>1){
+    const k=(i+j)>>1
+    if(curve[k][0]<=t)i=k
+    else j=k
+  }
+  const f=(t-curve[i][0])/(curve[j][0]-curve[i][0])
+  return curve[i][1]+f*(curve[j][1]-curve[i][1])
+}
+export function shape(a,t,fallback){
+  if(!a)return fallback
+  const p=clamp(t,0,1)*(a.length-1),i=Math.floor(p)
+  return a[i]+(p-i)*((a[i+1]??a[i])-a[i])
+}

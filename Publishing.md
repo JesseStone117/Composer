@@ -4,6 +4,8 @@ Every performance in the public library is available to anyone who visits the si
 
 ## Add a performance
 
+For [Studio scores](Studio.md), render with `python -B studio.py scores/the-light-you-left-on.json private/Light --maps --bundle`. Use `private/Light-Score.json` and `private/Light.mp3` as the publisher inputs. The publisher verifies the embedded performance against the public parts. To make a public, data-only archive with the returned ID, call `studio.archive('private/Light', piece_id)` in Python and publish `private/Light-Studio.zip` as described below. Keep the full `.composer` file as your own portable copy.
+
 From the repository root, provide the finished MP3 and its matching Composer JSON. Use the authorized SSH target for the Composer service. Leave draft material and source recordings outside the upload.
 
 ```powershell
