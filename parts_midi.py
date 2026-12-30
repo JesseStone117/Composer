@@ -23,12 +23,12 @@ _PROGRAMS = {
 # Map their native instrument instead of guessing from a display name.
 _STUDIO_PROGRAMS = {
     'principal': 40, 'violin': 40, 'violins': 48, 'viola': 41, 'violas': 41,
-    'cello': 42, 'celli': 42, 'bass': 43, 'harp': 46, 'glock': 9, 'choir': 52,
+    'cello': 42, 'celli': 42, 'bass': 43, 'harp': 46, 'glock': 9, 'choir': 52, 'choirshort': 52,
     'flute': 73, 'transverse': 73, 'piccolo': 72, 'clarinet': 71, 'bassoon': 70,
     'oboe': 68, 'oboes': 68, 'horn': 60, 'horns': 60, 'trumpet': 56,
-    'trombone': 57, 'tuba': 58, 'timpani': 47,
+    'trombone': 57, 'tuba': 58, 'timpani': 47, 'harpsichord': 6, 'shortbass': 43,
 }
-_STUDIO_DRUMS = {'bassdrum', 'snare', 'cymbal', 'gong'}
+_STUDIO_DRUMS = {'bassdrum', 'snare', 'cymbal', 'gong', 'toms', 'metals'}
 _DRUMS = ('bass-drum', 'snares', 'timpani-', 'crash', 'suspended', 'cymbal-', 'gong')
 _CHANNELS = tuple(ch for ch in range(16) if ch != 9)
 _TEMPO = (0, 0, b'\xff\x51\x03\x07\xa1\x20')  # 500,000 us per quarter, 500 ticks per quarter

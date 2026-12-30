@@ -6,9 +6,14 @@ Sam Gossner and Simon Dalzell. Sample cutting by Elan Hickler.
 https://github.com/sgossner/VSCO-2-CE
 CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
 
+The English harpsichord uses 14 isolated Zuckermann kit recordings from
+the Versilian Community Sample Library by Versilian Studios LLC.
+https://github.com/sgossner/VCSL
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+
 Singers
 
-Individual sustained vowels from VocalSet by Julia Wilkins, Prem Seetharaman,
+Individual vowel attacks and sustained vowels from VocalSet by Julia Wilkins, Prem Seetharaman,
 Alison Wahl and Bryan Pardo, trimmed, tuned and combined in Composer.
 https://zenodo.org/records/1442513
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/

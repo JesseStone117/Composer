@@ -461,6 +461,141 @@ export const layers={
    ]
   }
  ],
+ "choirshort": [
+  {
+   "name": "Open ah",
+   "roots": [
+    47,
+    48,
+    49,
+    59,
+    60,
+    61,
+    65,
+    72,
+    76,
+    77,
+    78
+   ],
+   "shot": true,
+   "takes": [
+    "m11_long_forte_a_onset_47",
+    "m5_long_forte_a_onset_47",
+    "m1_long_forte_a_onset_48",
+    "m2_long_forte_a_onset_48",
+    "m3_long_forte_a_onset_49",
+    "m2_long_forte_a_onset_59",
+    "f2_long_forte_a_onset_60",
+    "f4_long_forte_a_onset_60",
+    "f5_long_forte_a_onset_60",
+    "f6_long_forte_a_onset_60",
+    "f7_long_forte_a_onset_60",
+    "m9_long_forte_a_onset_60",
+    "f3_long_forte_a_onset_61",
+    "m11_long_forte_a_onset_65",
+    "m2_long_forte_a_onset_65",
+    "f2_long_forte_a_onset_72",
+    "f4_long_forte_a_onset_72",
+    "f5_long_forte_a_onset_72",
+    "f7_long_forte_a_onset_72",
+    "f8_long_forte_a_onset_72",
+    "f7_long_forte_a_onset_76",
+    "f4_long_forte_a_onset_77",
+    "f8_long_forte_a_onset_77",
+    "f1_long_forte_a_onset_78",
+    "f5_long_forte_a_onset_78"
+   ]
+  },
+  {
+   "name": "Oh",
+   "roots": [
+    47,
+    48,
+    60,
+    64,
+    66,
+    72,
+    77
+   ],
+   "shot": true,
+   "takes": [
+    "m11_long_forte_o_onset_47",
+    "m1_long_forte_o_onset_47",
+    "m2_long_forte_o_onset_48",
+    "m5_long_forte_o_onset_48",
+    "f4_long_forte_o_onset_60",
+    "f8_long_forte_o_onset_60",
+    "m11_long_forte_o_onset_60",
+    "m2_long_forte_o_onset_60",
+    "m2_long_forte_o_onset_64",
+    "m11_long_forte_o_onset_66",
+    "f4_long_forte_o_onset_72",
+    "f8_long_forte_o_onset_72",
+    "f1_long_forte_o_onset_77",
+    "f4_long_forte_o_onset_77",
+    "f8_long_forte_o_onset_77"
+   ]
+  },
+  {
+   "name": "Oo",
+   "roots": [
+    47,
+    49,
+    60,
+    65,
+    72,
+    77
+   ],
+   "shot": true,
+   "takes": [
+    "m2_long_straight_u_onset_47",
+    "m5_long_straight_u_onset_49",
+    "f1_long_straight_u_onset_60",
+    "f5_long_straight_u_onset_60",
+    "f8_long_straight_u_onset_60",
+    "m2_long_straight_u_onset_60",
+    "m2_long_straight_u_onset_65",
+    "f1_long_straight_u_onset_72",
+    "f5_long_straight_u_onset_72",
+    "f8_long_straight_u_onset_72",
+    "f1_long_straight_u_onset_77",
+    "f5_long_straight_u_onset_77",
+    "f8_long_straight_u_onset_77"
+   ]
+  },
+  {
+   "name": "Eh",
+   "roots": [
+    48,
+    59,
+    60,
+    65,
+    72,
+    73,
+    77,
+    78
+   ],
+   "shot": true,
+   "takes": [
+    "m2_long_forte_e_onset_48",
+    "m2_long_forte_e_onset_59",
+    "f4_long_forte_e_onset_60",
+    "f5_long_forte_e_onset_60",
+    "f7_long_forte_e_onset_60",
+    "m2_long_forte_e_onset_65",
+    "f1_long_forte_e_onset_72",
+    "f4_long_forte_e_onset_72",
+    "f7_long_forte_e_onset_72",
+    "f8_long_forte_e_onset_72",
+    "f5_long_forte_e_onset_73",
+    "f1_long_forte_e_onset_77",
+    "f4_long_forte_e_onset_77",
+    "f7_long_forte_e_onset_77",
+    "f8_long_forte_e_onset_77",
+    "f5_long_forte_e_onset_78"
+   ]
+  }
+ ],
  "clarinet": [
   {
    "name": "Sustain",
@@ -589,6 +724,44 @@ export const layers={
    ]
   }
  ],
+ "harpsichord": [
+  {
+   "name": "Pluck",
+   "roots": [
+    36,
+    40,
+    44,
+    48,
+    52,
+    56,
+    60,
+    64,
+    68,
+    72,
+    76,
+    80,
+    84,
+    88
+   ],
+   "shot": true,
+   "takes": [
+    "desk-ZuckermannKitHarpsi_Normal_Sus_C1_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_E1_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_G#1_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_C2_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_E2_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_G#2_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_C3_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_E3_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_G#3_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_C4_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_E4_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_G#4_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_C5_rr1",
+    "desk-ZuckermannKitHarpsi_Normal_Sus_E5_rr1"
+   ]
+  }
+ ],
  "horns": [
   {
    "name": "Sustain · soft",
@@ -677,6 +850,41 @@ export const layers={
     "orch-MOHorn_mute_F2_v2_1",
     "orch-MOHorn_mute_C3_v2_1",
     "orch-MOHorn_mute_G#3_v2_1"
+   ]
+  }
+ ],
+ "metals": [
+  {
+   "name": "Tight clash",
+   "roots": [
+    49
+   ],
+   "shot": true,
+   "takes": [
+    "desk-crash_hit_ff_tight",
+    "desk-crash_hit_ff_verytight"
+   ]
+  },
+  {
+   "name": "Hard mallet",
+   "roots": [
+    57
+   ],
+   "shot": true,
+   "takes": [
+    "desk-susp_hit_hardmall_f",
+    "desk-susp_hit_hardmall_fff"
+   ]
+  },
+  {
+   "name": "Tambourine",
+   "roots": [
+    54
+   ],
+   "shot": true,
+   "takes": [
+    "desk-tambourine_down_2",
+    "desk-tambourine_up_7"
    ]
   }
  ],
@@ -802,6 +1010,37 @@ export const layers={
    ]
   }
  ],
+ "shortbass": [
+  {
+   "name": "Spiccato",
+   "roots": [
+    28,
+    30,
+    31,
+    34,
+    36,
+    38,
+    40
+   ],
+   "shot": true,
+   "takes": [
+    "desk-BKCtbss_Spic_E0_v3_rr1",
+    "desk-BKCtbss_Spic_E0_v3_rr2",
+    "desk-BKCtbss_Spic_F#0_v3_rr1",
+    "desk-BKCtbss_Spic_F#0_v3_rr2",
+    "desk-BKCtbss_Spic_G0_v3_rr1",
+    "desk-BKCtbss_Spic_G0_v3_rr2",
+    "desk-BKCtbss_Spic_A#0_v3_rr1",
+    "desk-BKCtbss_Spic_A#0_v3_rr2",
+    "desk-BKCtbss_Spic_C1_v3_rr1",
+    "desk-BKCtbss_Spic_C1_v3_rr2",
+    "desk-BKCtbss_Spic_D1_v3_rr1",
+    "desk-BKCtbss_Spic_D1_v3_rr2",
+    "desk-BKCtbss_Spic_E1_v3_rr1",
+    "desk-BKCtbss_Spic_E1_v3_rr2"
+   ]
+  }
+ ],
  "snare": [
   {
    "name": "Soft",
@@ -872,6 +1111,67 @@ export const layers={
     "Timpani2_Roll_v3_rr1_Sum",
     "orch-Timpani3_Roll_v3_rr1_Sum",
     "orch-Timpani4_Roll_v3_rr1_Sum"
+   ]
+  }
+ ],
+ "toms": [
+  {
+   "name": "Low tenor",
+   "roots": [
+    41
+   ],
+   "shot": true,
+   "takes": [
+    "desk-tenor_f_1",
+    "desk-tenor_f_2",
+    "desk-tenor_fff_1",
+    "desk-tenor_fff_2"
+   ]
+  },
+  {
+   "name": "High tenor",
+   "roots": [
+    48
+   ],
+   "shot": true,
+   "takes": [
+    "desk-tenorH_f_1",
+    "desk-tenorH_f_2",
+    "desk-tenorH_fff_1",
+    "desk-tenorH_fff_2"
+   ]
+  },
+  {
+   "name": "Large drum · mallet",
+   "roots": [
+    43
+   ],
+   "shot": true,
+   "takes": [
+    "desk-EthnicLargeMallet_hit_ff_1",
+    "desk-EthnicLargeMallet_hit_ff_2"
+   ]
+  },
+  {
+   "name": "Large drum · sticks",
+   "roots": [
+    45
+   ],
+   "shot": true,
+   "takes": [
+    "desk-EthnicLargeSticks_hit_f_1",
+    "desk-EthnicLargeSticks_hit_f_2"
+   ]
+  },
+  {
+   "name": "Open hand drum",
+   "roots": [
+    64
+   ],
+   "shot": true,
+   "takes": [
+    "desk-ethnicLowOpen_hit_f_1",
+    "desk-ethnicLowOpen_hit_f_2"
    ]
   }
  ],

@@ -1,5 +1,5 @@
 import {sectionPanel,stagePanel} from './mixer.js'
-import {groupOf,groups,isBow,isShort,layerNames,layerSpec} from './sections.js'
+import {groupOf,groups,isBow,isShort,layerNames,layerSpec,isChoir,singersOf} from './sections.js'
 import {pitch} from '../model.js'
 import {fields,lanes,instruments,roots,clamp} from './score.js'
 import {element,button,picker,editNumber,curveEditor,unwatch} from './curves.js'
@@ -15,7 +15,7 @@ const labels={
   ride:'Level',colour:'Brightness',move:'Pan offset',depth:'Hall send ×',priority:'Priority',spread:'Width ×',
   mid:'Centre',side:'Sides',balance:'Right − left',shift:'Placement',handoff:'Move change',stability:'Vibrato control',
   seed:'Take rotation',maxShift:'Pitch shift limit',singers:'Singers',scatter:'Entry spread',detune:'Pitch spread',stagger:'Breath stagger',
-  support:'Legato support',attackMatch:'Attack matching',contact:'Bow contact',bow:'Bow pressure',amount:'Amount',threshold:'Threshold'
+  support:'Legato support',align:'Attack alignment',attackMatch:'Attack matching',contact:'Bow contact',bow:'Bow pressure',amount:'Amount',threshold:'Threshold'
 }
 const unit=k=>{
   if(k==='maxShift')return 'semitones'
@@ -117,7 +117,7 @@ export function inspector(state){
       select(pi,+i,'Note');state.seek(p.notes[+i].t)
     })
     const inherit=button('Use player settings',()=>change(()=>{
-      for(const k of ['join','attack','release','vibrato','shift','handoff','pan','send','singers','stability','contact','bow','support'])delete note[k]
+      for(const k of ['join','attack','release','vibrato','shift','handoff','pan','send','singers','stability','contact','bow','support','align'])delete note[k]
     }),'slim')
     head(p.name,switchNote,inherit)
     const lead=button('Mark as lead',()=>change(()=>{if(note.lead)delete note.lead;else note.lead=true}),'slim outline switch')
@@ -138,7 +138,7 @@ export function inspector(state){
     const arts=layerNames(p.voice).map((name,i)=>[i,name])
     const spec=layerSpec(p.voice,note.layer)
     if(arts.length>1){
-      const title=p.voice==='choir'?'Vowel':p.voice==='violin'?'Recorded bow':'Articulation'
+      const title=isChoir(p.voice)?'Vowel':p.voice==='violin'?'Recorded bow':'Articulation'
       labeled(grid,title,picker(title,arts,note.layer,v=>change(()=>{
         note.layer=+v;note.take=0;delete note.sample
         if(note.second===note.layer){delete note.second;delete note.blend}
@@ -158,17 +158,29 @@ export function inspector(state){
     if(!shapes.some(([k])=>k===state.shape))state.shape='shape'
     dst.append(row(element('h3','','Expression'),spacer(),option('shape','Expression curve',shapes)))
     const key=state.shape
+    const large=note.bend?.some(v=>Math.abs(v)>200)
+    const span=large||state.wideBend?1200:200
+    if(key==='bend'){
+      const menu=picker('Pitch bend range',[[200,'±2 semitones'],[1200,'±1 octave']],span,v=>{
+        state.wideBend=+v===1200;refresh()
+      })
+      menu.disabled=!!large
+      labeled(group(dst),'Pitch bend range',menu)
+      if(large)dst.append(info('The full octave stays visible while a bend exceeds two semitones.'))
+    }
     if(key==='fader')curveEditor(dst,{owner:note,key,range:[-72,18,0],unit:'dB',change,state,seconds:note.d,label:'Level'})
-    else showCurve(note,key,{blend:[0,1,0],shape:[0,Math.max(1.6,...(note.shape||[])),1],bend:[-200,200,0],tone:[-12,12,0]}[key],key,true)
+    else showCurve(note,key,{blend:[0,1,0],shape:[0,Math.max(1.6,...(note.shape||[])),1],bend:[-span,span,0],tone:[-12,12,0]}[key],key,true)
     const more=details('Timing, tuning and articulation','note')
     sliders(note,'note','attack release join vibrato accent slide cents',more)
+    if(isShort(p.voice,note.layer)||note.second!==undefined&&isShort(p.voice,note.second))
+      sliders(note,'note','align',more)
     if(!isShort(p.voice,note.layer)){
       sliders(note,'note','support',more)
       more.append(info('Legato support applies to the change into this note. Set it to 0 to leave this transition alone.'))
     }
-    sliders(note,'note','shift handoff pan send'+(isBow(p.voice)?' bow contact':'')+(p.voice==='choir'?' singers stability':''),more)
+    sliders(note,'note','shift handoff pan send'+(isBow(p.voice)?' bow contact':'')+(isChoir(p.voice)?' singers stability':''),more)
     numbers(note,'note','offset',more)
-    if(p.voice==='choir')more.append(info('A specific recording selects a solo singer. Rotate takes to let the section sing together.'))
+    if(isChoir(p.voice))more.append(info('A specific recording selects a solo singer. Rotate takes to let the section sing together.'))
     more.append(info('Offset 0 chooses the start from the recorded attack and neighbouring notes.'))
     return
   }
@@ -181,7 +193,7 @@ export function inspector(state){
     labeled(grid,'Instrument',picker('Instrument',strings,p.voice,v=>change(()=>{
       if(p.name===instruments[p.voice].label)p.name=instruments[v].label
       p.voice=v
-      delete p.roster
+      delete p.roster;delete p.register;delete p.singer
       for(const key of ['attack','join','release'])p[key]=instruments[v][key]
       for(const n of p.notes){n.take=0;n.layer=0;delete n.sample;delete n.second;delete n.blend;delete n.offset;delete n.singers;delete n.stability}
     })))
@@ -190,16 +202,27 @@ export function inspector(state){
       state.group=v||groupOf(p.voice)
     })))
     sliders(p,'part','db pan width send focus warmth air')
-    if(p.voice==='choir'){
+    if(isChoir(p.voice)){
       dst.append(element('h3','','Section singing'))
       const cast=group(dst)
+      labeled(cast,'Voice range',picker('Voice range',[[0,'Mixed'],[1,'Lower voices'],[2,'Upper voices']],p.register??0,v=>change(()=>{
+        if(+v)p.register=+v
+        else delete p.register
+        if(!singersOf(p.voice,p.register).includes(p.singer))delete p.singer
+      })))
+      const singers=singersOf(p.voice,p.register).map(id=>[id,(id[0]==='f'?'Upper ':'Lower ')+id.slice(1)])
+      labeled(cast,'Preferred singer',picker('Preferred singer',[['','Automatic'],...singers],p.singer??'',v=>change(()=>{
+        if(v)p.singer=v
+        else delete p.singer
+      })))
       labeled(cast,'Choir casting',picker('Choir casting',[[0,'Rotate per note'],[1,'Keep singers']],p.roster??0,v=>change(()=>{
         if(+v)p.roster=1
         else delete p.roster
       })))
-      dst.append(info('When two recordings are equally close in pitch, Keep singers gives priority to returning voices. They keep their place and tuning offset through connected notes and vowel changes. A rest starts a new group.'))
+      dst.append(info('Set Singers to 1 for a solo. Composer keeps the preferred singer when a take fits the vowel and pitch limit. Otherwise it uses the closest available voice. A pinned recording always wins.'))
+      dst.append(info('When two recordings are equally close in pitch, Keep singers gives priority to returning voices. They keep their place and tuning offset through connected notes and vowel changes. A rest starts a new group. Pinned recordings take priority over the voice range.'))
       sliders(p,'part','singers scatter detune stability stagger maxShift')
-      dst.append(info('Count is the maximum number of distinct recorded singers per vowel. Vibrato control reduces measured pitch variation. Pitch shift limit caps the transposition of extra singers. Zero uses automatic casting. The closest available voice still sings.'))
+      dst.append(info('Count is the maximum number of distinct recorded singers per vowel. Vibrato control reduces measured pitch variation. Pitch shift limit caps the transposition of preferred and extra singers. Zero selects automatic limits.'))
     }
     if(isBow(p.voice))sliders(p,'part','bow contact')
     if(layerNames(p.voice).some((_,i)=>!isShort(p.voice,i))){
@@ -208,8 +231,9 @@ export function inspector(state){
       dst.append(info('Smooth dips and bumps where two notes meet. Raise the slider from 0 for more support. Inspect shows each adjustment, up to 4.5 dB.'))
     }
     if(layerNames(p.voice).some((_,i)=>isShort(p.voice,i))){
-      sliders(p,'part','attackMatch')
-      dst.append(info('Soften unusually loud plucks and hits. Inspect shows the adjustment for each take.'))
+      dst.append(element('h3','','Short notes'))
+      sliders(p,'part','align attackMatch')
+      dst.append(info('Attack alignment brings the recorded stroke closer to the beat by starting its lead-in up to 180 ms early. Attack matching softens unusually loud plucks and hits. Inspect shows each change.'))
     }
     dst.append(element('h3','','Sample calibration'))
     sliders(p,'part','calibration levelMatch anchor pitch'+(isBow(p.voice)?' soften':''))
@@ -292,6 +316,12 @@ export function inspector(state){
     info('Fundamental '+fixed(take.fundamental*100)+'% of harmonic amplitude · treble above 2.6 kHz '+fixed(take.treble)+' dB relative to the full take.'),
     info('Body level '+fixed(take.match)+' dB · attack '+Math.round(1000*take.attack)+' ms · legato '+
       Math.round(1000*take.join)+' ms · release '+Math.round(1000*take.release)+' ms.'))
+  if(take.alignment){
+    const a=take.alignment,ms=frames=>fixed(frames/44.1)+' ms'
+    dst.append(element('h3','','Attack alignment'),
+      info('Recorded lead-in '+ms(a.arrival)+' · advanced '+ms(a.advance)+' · remaining '+ms(a.remaining)+'.'+
+        (a.trim?' Skipped '+ms(a.trim)+' before time zero.':'')))
+  }
   if(take.connection){
     const c=take.connection
     const sign=n=>(fixed(n)>0?'+':'')+fixed(n)+' dB'

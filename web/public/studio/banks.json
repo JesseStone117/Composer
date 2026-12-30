@@ -110,5 +110,25 @@
   "principal": {
     "bytes": 25196296,
     "sha256": "4f7859caa348d982892db4857f84b3a7fb818582339bedeeb83bf6ded7bbf987"
+  },
+  "harpsichord": {
+    "bytes": 9580272,
+    "sha256": "dad8e89dd36e1f25a838176278b040586a23c386b69536e4766a69421b347e4e"
+  },
+  "metals": {
+    "bytes": 3249808,
+    "sha256": "97bd651b3d1e8493778ff0d88a167adbaddb8044f65e909ef03173a261712584"
+  },
+  "shortbass": {
+    "bytes": 3911838,
+    "sha256": "112b417d14cc8efa49d5eb7946951458d1ad4c0044e99c22bcb1ef0cc0118d9c"
+  },
+  "toms": {
+    "bytes": 3867610,
+    "sha256": "988af7a7ef78fecd73c5545f73d93520d61117ab0e66c212b55121daaa31c1e9"
+  },
+  "choirshort": {
+    "bytes": 3937470,
+    "sha256": "c0495ac28db5f111744b342e99f72a8b32bea146de646e35658756dcf44fdefa"
   }
 }

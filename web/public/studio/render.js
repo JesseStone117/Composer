@@ -3,6 +3,7 @@ import {add,bands,hop,convolve,image} from './dsp.js'
 import {finish,measure,sameLevel} from './balance.js'
 import {ensemble} from './ensemble.js'
 import {rehearse} from './rehearsal.js'
+import {isChoir} from './sections.js'
 import {processChain} from './console.js'
 
 function tail(audio){
@@ -60,6 +61,7 @@ export const credits='VSCO 2 CE, Sam Gossner and Simon Dalzell, sample cutting b
   'www.untref.edu.ar, Leandro Rodiño, Alejandro Bidondo and Nahuel Cacavelos. '+
   'https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/ '+
   'CC BY 4.0 https://creativecommons.org/licenses/by/4.0/'
+const keyCredits=' English harpsichord, Versilian Community Sample Library, Versilian Studios LLC (CC0). https://github.com/sgossner/VCSL'
 export const vocalCredits=' Vocals from isolated long vowels in VocalSet, Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo, '+
   'https://zenodo.org/records/1442513 · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Cropped, retuned and layered.'
 // Keep the score and take choices fixed during the comparison. Only the
@@ -94,7 +96,8 @@ export function wave(audio,title,score,level=1){
     chunk.set(bytes,8)
     return chunk
   }
-  const name=text('INAM',title),attr=text('ICMT',credits+(score?.parts.some(p=>p.voice==='choir')?vocalCredits:''))
+  const name=text('INAM',title),attr=text('ICMT',credits+(score?.parts.some(p=>isChoir(p.voice))?vocalCredits:'')+
+    (score?.parts.some(p=>p.voice==='harpsichord')?keyCredits:''))
   const size=n*6,info=name.length+attr.length+4
   const buf=new ArrayBuffer(44+size+8+info),v=new DataView(buf),bytes=new Uint8Array(buf)
   const tag=(offset,s)=>bytes.set(enc.encode(s),offset)

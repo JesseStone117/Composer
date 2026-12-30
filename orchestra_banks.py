@@ -110,7 +110,47 @@ def transient(x,root,marker):
                 onset=pos*220,attack=0,level=round(float(20*np.log10(top)),2),
                 spread=0,treble=-20,fundamental=0,oneShot=True,unpitched=marker)
 
+# Separate banks keep the earlier checksums and exported projects valid.
+EXTRA = {
+    'tenor_': ('toms', 'Low tenor', 41),
+    'tenorH_': ('toms', 'High tenor', 48),
+    'EthnicLargeMallet_': ('toms', 'Large drum · mallet', 43),
+    'EthnicLargeSticks_': ('toms', 'Large drum · sticks', 45),
+    'ethnicLowOpen_': ('toms', 'Open hand drum', 64),
+    'crash_hit_ff_': ('metals', 'Tight clash', 49),
+    'susp_hit_hardmall_': ('metals', 'Hard mallet', 57),
+    'tambourine_': ('metals', 'Tambourine', 54),
+}
+NEW_BANKS = ('shortbass', 'harpsichord', 'toms', 'metals')
+
+def extra_samples(only=None):
+    entries = {}
+    for manifest in ['players/rhythm.json', 'players/keys.json']:
+        entries.update(json.loads(Path(manifest).read_bytes()))
+    result = defaultdict(list)
+    for path, (repo, _, raw, digest) in sorted(entries.items()):
+        name = Path(raw).stem
+        pitched = False
+        if repo == 'sgossner/VCSL' and name.startswith('ZuckermannKitHarpsi_'):
+            voice, art, root, pitched = 'harpsichord', 'Pluck', pitch(name), True
+        elif repo == 'sgossner/VSCO-2-CE' and name.startswith('BKCtbss_Spic_'):
+            voice, art, root, pitched = 'shortbass', 'Spiccato', pitch(name), True
+        else:
+            if repo != 'sgossner/VSCO-2-CE':
+                raise ValueError('Unrecognized sample source')
+            voice, art, root = next(spec for prefix, spec in EXTRA.items() if name.startswith(prefix))
+        if only and only != voice:
+            continue
+        length = dict(shortbass=1.65, harpsichord=4, toms=2, metals=5)[voice]
+        x = load(path,digest)[:round(RATE*length)].copy()
+        meta = transient(x,root,not pitched)
+        meta.update(art=art,source=Path(path).stem)
+        result[voice].append((taper(x),meta))
+    return result
+
 def orchestra(only=None):
+    if only in NEW_BANKS:
+        return extra_samples(only)
     entries={}
     for path in ['samples.json','players/manifest.json','players/studio.json','players/orchestra.json','players/upper.json']:
         entries.update(json.loads(Path(path).read_bytes()))
@@ -134,11 +174,14 @@ def orchestra(only=None):
                 continue
         meta.update(art=layer,source=Path(path).stem)
         result[voice].append((taper(x),meta))
+    if not only:
+        result.update(extra_samples())
     return result
 
 ORDER=['Arco','Arco · soft','Arco · strong','Sustain','Sustain · soft','Sustain · strong',
        'Soft','Strong','Ah','Open ah','Oh','Oo','Eh','Tremolo','Spiccato','Pizzicato',
-       'Staccato','Muted','Vibrato','Expressive','Mallet','Roll','Snares off','Suspended','Crescendo','Scrape']
+       'Staccato','Muted','Vibrato','Expressive','Mallet','Roll','Snares off','Suspended','Crescendo','Scrape',
+       'Pluck',*(art for _,art,_ in EXTRA.values())]
 
 def save(entries):
     banks=json.loads((DEST/'banks.json').read_bytes())
@@ -161,8 +204,12 @@ def save(entries):
     catalogue.write_text(const+json.dumps(data,ensure_ascii=False,indent=1,sort_keys=True)+'\n',encoding='utf8')
 
 if __name__=='__main__':
+    if '--rhythm' in sys.argv:
+        save(extra_samples())
+        sys.exit(0)
     if '--vocals' not in sys.argv:
         save(orchestra())
     if '--instruments' not in sys.argv:
         from choir_banks import choir
-        save(choir())
+        from short_vowels import short_vowels
+        save({**choir(), **short_vowels()})

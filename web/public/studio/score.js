@@ -1,5 +1,5 @@
 // Portable, data-only performance. All times are seconds, gain is dB unless marked.
-import {sections as desks,allRoots,layerNames,layerSpec,groups,LIMIT} from './sections.js'
+import {sections as desks,allRoots,layerNames,layerSpec,groups,LIMIT,isChoir,singersOf} from './sections.js'
 import {matrixSpec,MIX_LIMIT} from './matrix.js'
 export const RATE=44100
 export const roots={
@@ -24,10 +24,10 @@ export const fields={
     levelMatch:[0,1,.86], anchor:[0,1,.81], soften:[0,1,.4], join:[0,240], vibrato:[0,38,0],
     rate:[2,9,5.4], delay:[0,2,.28], attack:[0,1250], release:[0,2500], breath:[0,350,0],
     singers:[1,8],maxShift:[0,12],scatter:[0,95],detune:[0,27],stability:[0,1],stagger:[0,1],seed:[0,65535],
-    bow:[0,1],contact:[0,1],shift:[-120,120],attackMatch:[0,1],support:[0,1],roster:[0,1]},
+    bow:[0,1],contact:[0,1],shift:[-120,120],attackMatch:[0,1],support:[0,1],roster:[0,1],register:[0,2],align:[0,1]},
   note:{p:[24,100], t:[0,360], d:[.04,360], g:[0,2,.65], cents:[-100,100,0],
     take:[0,100,0], layer:[0,15,0],sample:[0,256],second:[0,15],pan:[-1,1],send:[0,2],shift:[-120,120],
-    bow:[0,1],contact:[0,1],singers:[1,8],stability:[0,1],handoff:[-160,160],support:[0,1],
+    bow:[0,1],contact:[0,1],singers:[1,8],stability:[0,1],handoff:[-160,160],support:[0,1],align:[0,1],
      offset:[0,4,0], slide:[-200,200,0], accent:[-9,9,0],
     attack:[0,1250], release:[0,2500], join:[0,240], vibrato:[0,38]},
   bus:{db:[-48,15,0],pan:[-1,1,0],width:[0,2,1],send:[0,2,1],air:[-12,12,0],warmth:[-12,12,0]},
@@ -42,7 +42,7 @@ export const lanes={
   stage:{mid:[-24,18,0],side:[-24,18,0],balance:[-18,18,0]},
   bus:{ride:[-30,12,0],colour:[-9,9,0],move:[-1,1,0],depth:[0,2,1],spread:[0,2,1]},
   part:{ride:[-30,12,0], colour:[-9,9,0], move:[-1,1,0], depth:[0,2,1], priority:[0,1,.5]},
-  master:{ride:[-30,12,0], colour:[-9,9,0], spread:[0,2,1], move:[-1,1,0]}
+  master:{ride:[-96,12,0], colour:[-9,9,0], spread:[0,2,1], move:[-1,1,0]}
 }
 export function check(ok,error){if(!ok)throw Error(error)}
 function object(x,keys,where){
@@ -92,7 +92,7 @@ function note(e,duration){
     n.lead=e.lead
   }
   if(e.fader!==undefined)n.fader=curve(e.fader,-72,18,n.d,'Note fader')
-  for(const [name,lo,hi] of [['blend',0,1],['shape',0,3],['bend',-200,200],['tone',-12,12]]){
+  for(const [name,lo,hi] of [['blend',0,1],['shape',0,3],['bend',-1200,1200],['tone',-12,12]]){
     if(e[name]===undefined)continue
     check(Array.isArray(e[name])&&e[name].length>=2&&e[name].length<=64,'Use 2–64 values for '+name+'.')
     n[name]=e[name].map(v=>number(v,lo,hi,name))
@@ -102,12 +102,17 @@ function note(e,duration){
 export function part(x,duration){
   check(x&&Object.hasOwn(instruments,x.voice),'Choose an instrument from the Studio bank.')
   const def=instruments[x.voice]
-  const p=settings('part',x,['name','voice','notes','mute','solo','bus'],def)
+  const p=settings('part',x,['name','voice','notes','mute','solo','bus','singer'],def)
   if(x.bus!==undefined){
     check(typeof x.bus==='string'&&Object.hasOwn(groups,x.bus),'Choose a section bus.')
     p.bus=x.bus
   }
-  if(p.roster!==undefined)check(x.voice==='choir'&&Number.isInteger(p.roster),'Use phrase casting for the choir only.')
+  if(p.register!==undefined)check(isChoir(x.voice)&&Number.isInteger(p.register),'Select a choir register.')
+  if(p.roster!==undefined)check(isChoir(x.voice)&&Number.isInteger(p.roster),'Use phrase casting for the choir only.')
+  if(x.singer!==undefined){
+    check(singersOf(x.voice,p.register).includes(x.singer),'Choose a singer in this voice range.')
+    p.singer=x.singer
+  }
   for(const k of ['seed','singers','maxShift'])if(p[k]!=null)check(Number.isInteger(p[k]),'Use a whole value for '+k+'.')
   check(Array.isArray(x.notes)&&x.notes.length<=8000,'Too many notes in one part.')
   for(const k of ['mute','solo'])check(x[k]===undefined||typeof x[k]==='boolean','Invalid part switch.')

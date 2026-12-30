@@ -1,4 +1,5 @@
 import {RATE,at,clamp,db,gain} from './score.js'
+import {unpitched} from './sections.js'
 import {bands,frameTime,hop} from './dsp.js'
 
 const N=bands.length
@@ -12,7 +13,7 @@ function nearby(e,j,b){
 function harmonics(p,count){
   const result=new Uint8Array(count*N)
   for(const note of p.notes){
-    if(!note.g||['bassdrum','snare','cymbal','gong'].includes(p.voice))continue
+    if(!note.g||unpitched.has(p.voice))continue
     const f=440*2**((note.p-69)/12)
     const start=Math.max(0,Math.floor((note.t-.05)*RATE/hop))
     const stop=Math.min(count,Math.ceil((note.t+note.d+.05)*RATE/hop)+1)

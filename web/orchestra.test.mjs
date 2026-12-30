@@ -8,7 +8,7 @@ import {render,wave} from './public/studio/render.js'
 import {listeningCopy} from '../blind_print.mjs'
 import {mixStage} from './public/studio/console.js'
 import {unpack,perform,needed} from './public/studio/performance.js'
-import {cast,phraseCast} from './public/studio/players.js'
+import {cast,phraseCast,onsetFrames} from './public/studio/players.js'
 import {stereo} from './public/studio/dsp.js'
 import {workingCopy,openCopy} from './public/studio/history.js'
 import {readScore,conductor} from './public/studio/manuscript.js'
@@ -39,6 +39,83 @@ test('every orchestral articulation selects a named sound and can play alone',()
     }
   }
 })
+test('short recordings align to the pulse without changing the notated release',()=>{
+  const bank=load('violins')
+  const layer=layers.violins.findIndex(l=>l.name==='Spiccato')
+  const samples=layers.violins[layer].takes.map((name,i)=>{
+    const s=bank.find(t=>t.source===name)
+    return {sample:i+1,p:s.root,arrival:onsetFrames(s,Math.max(1,s.onset))}
+  })
+  const {p,sample,arrival}=samples.sort((a,b)=>b.arrival-a.arrival)[0]
+  assert(arrival>.06*RATE)
+  const run=(extra,n={})=>{
+    const part=input([block('violins',[note(p,{t:.27,d:.17,layer,sample,...n})],extra)]).parts[0]
+    return perform(part,RATE,bank)
+  }
+  const plain=run({}),aligned=run({align:1}),overridden=run({align:1},{align:0})
+  assert.deepEqual(plain.audio,overridden.audio)
+  assert.equal(plain.log[0].alignment,undefined)
+  const start=aligned.log[0].startFrame,info=aligned.log[0].alignment
+  assert(info.advance>0&&info.advance<=.18*RATE)
+  assert.equal(info.advance+info.remaining,info.arrival)
+  assert.equal(start+info.advance,plain.log[0].startFrame)
+  assert.equal(start+aligned.log[0].frames,plain.log[0].startFrame+plain.log[0].frames)
+  const first=run({align:1},{t:0})
+  assert.equal(first.log[0].startFrame,0)
+  assert.equal(first.log[0].alignment.trim,info.advance)
+  assert(rms(first.audio[0])>1e-5)
+  const harp=extra=>perform(input([block('harp',[note(64,extra)])]).parts[0],RATE,load('harp')).audio
+  assert.deepEqual(harp({}),harp({align:0}))
+  assert.throws(()=>run({align:1.01}))
+  assert.throws(()=>run({},{align:-.01}))
+})
+test('choir range, soloist preference, pitch limit and note overrides survive score validation',()=>{
+  for(const voice of ['choir','choirshort']){
+    const bank=load(voice)
+    const build=cfg=>input([block(voice,[note(72,{layer:1})],cfg)]).parts[0]
+    for(const register of [1,2]){
+      const part=build({register,roster:1,singers:5})
+      const choices=cast(bank,part,part.notes[0],0)
+      assert(choices.length)
+      assert(choices.every(x=>x.singer.startsWith(register===1?'m':'f')))
+    }
+    const part=build({register:2,roster:1,singers:1,singer:'f4'})
+    assert.equal(cast(bank,part,part.notes[0],2)[0].singer,'f4')
+    const sample=layers[voice][1].takes.findIndex(name=>name.startsWith('m'))+1
+    assert(sample>0)
+    assert(cast(bank,part,{...part.notes[0],sample},1)[0].singer.startsWith('m'))
+    assert.throws(()=>build({register:1,singer:'f4'}))
+    assert.throws(()=>build({singer:'f999'}))
+    assert.throws(()=>build({register:1.5}))
+  }
+  const pick=maxShift=>{
+    const p=input([block('choir',[note(73,{layer:1})],{singer:'f4',register:2,maxShift,singers:1})]).parts[0]
+    return cast(load('choir'),p,p.notes[0],0)[0]
+  }
+  assert.equal(pick(2).singer,'f4')
+  const lower=input([block('choir',[note(60,{layer:1})],{singer:'f4',register:2,maxShift:1,singers:1})]).parts[0]
+  assert.equal(cast(load('choir'),lower,lower.notes[0],0)[0].root,60)
+  const gap=input([block('choir',[note(65,{layer:1})],{singer:'f4',maxShift:2,singers:1})]).parts[0]
+  assert.notEqual(cast(load('choir'),gap,gap.notes[0],0)[0].singer,'f4')
+  assert.throws(()=>input([block('bass',[],{register:1})]))
+  assert.throws(()=>input([block('violin',[],{singer:'f4'})]))
+})
+test('new short banks use independent keys, wide curves and full fades',()=>{
+  const parts=['harpsichord','shortbass','toms','metals','choirshort'].map(voice=>{
+    const root=layers[voice][0].roots[0]
+    return block(voice,[note(root,{t:0,d:.6}),note(root,{t:.29,d:.42,bend:[-1200,0,1200]})],{align:.86})
+  })
+  const score=input(parts,{ride:[[0,0],[.65,-96]]})
+  for(const v of needed(score))load(v)
+  const {report,master}=render(score,banks,{comparisons:false})
+  assert(report.parts[0].notes[0].flags.some(flag=>flag.includes('Key released')))
+  assert.equal(report.parts.length,parts.length)
+  assert(rms(master[0].slice(0,5000))>1e-5)
+  assert(rms(master[0].slice(-5000))<.00001)
+  assert.throws(()=>input(parts,{ride:[[0,-97]]}))
+  assert.throws(()=>input([block('choir',[note(70,{bend:[0,1201]})])]))
+})
+
 test('64 desks, 64 ordered stages and data-only bounds',()=>{
   const p=block('violin',[note(60)])
   const score=input(Array(64).fill(p),{chain:Array(64).fill({name:'Pass'})})

@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {readScore} from './web/public/studio/manuscript.js'
 import {needed,unpack} from './web/public/studio/performance.js'
+import {isChoir} from './web/public/studio/sections.js'
 import {render,wave} from './web/public/studio/render.js'
 
 const [source,expected,receipt,...extra]=process.argv.slice(2)
@@ -49,7 +50,7 @@ if(strict){
   assert(!report.warnings.some(x=>x.startsWith('Nothing audible')))
   const pcm=new Uint8Array(wave(master,score.title,score))
   const notes=report.parts.flatMap(p=>p.notes)
-  const vocals=report.parts.filter(p=>score.parts[p.index].voice==='choir').flatMap(p=>p.notes)
+  const vocals=report.parts.filter(p=>isChoir(score.parts[p.index].voice)).flatMap(p=>p.notes)
   const result={
     format:'composer-render-check-1',title:score.title,inputFormat:raw.format,source:report.source,
     scoreSha256:digest(input),expandedScoreSha256:digest(JSON.stringify(score)),

@@ -289,12 +289,12 @@ export function perform(p,frames,bank,{offset=0,first=0,last=p.notes.length,cont
   if(context&&first<last)return audition(frames,bank,first,last,offset,context)
   const custom=p.notes.some(n=>n.send!==undefined)
   const wet=custom?stereo(frames):null
-  const extended=Object.hasOwn(sections,p.voice)||custom||p.attackMatch>0||p.bow!=null||p.contact!=null||p.shift!=null||
-    p.notes.some(n=>['pan','sample','second','bow','contact','handoff','shift','fader'].some(k=>n[k]!=null))
+  const extended=Object.hasOwn(sections,p.voice)||custom||p.attackMatch>0||p.align>0||p.bow!=null||p.contact!=null||p.shift!=null||
+    p.notes.some(n=>n.align>0||['pan','sample','second','bow','contact','handoff','shift','fader'].some(k=>n[k]!=null))
   const audio=stereo(frames),log=[]
   const roster=phraseCast(p,bank,first,last)
   const damp=[]
-  if(p.voice==='harp'){
+  if(p.voice==='harp'||p.voice==='harpsichord'){
     // Each string has only one sounding length. A new pluck stops its
     // previous vibration without cutting the tails on adjacent strings.
     const next=new Map()

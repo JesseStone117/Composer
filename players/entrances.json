@@ -1,0 +1,51 @@
+{
+ "players/vowels/f1_long_forte_o.wav": [
+  "FULL/female1/long_tones/forte/f1_long_forte_o.wav",
+  259773794,
+  700587,
+  987342,
+  "d0d115cb447101793878a22be9b9db395b3ccdaa407ea05db57c260c973695d9"
+ ],
+ "players/vowels/f4_long_forte_o.wav": [
+  "FULL/female4/long_tones/forte/f4_long_forte_o.wav",
+  1288993887,
+  722490,
+  982356,
+  "3f183150e15fca8a2a6cfa94015b5e5acb9b49cecae2064345a850806d3e355d"
+ ],
+ "players/vowels/f8_long_forte_o.wav": [
+  "FULL/female8/long_tones/forte/f8_long_forte_o.wav",
+  470011558,
+  954788,
+  1214586,
+  "4436350a02ed819b3131ce92c146d9383d15077d158863f9910fd6b6a8e70b95"
+ ],
+ "players/vowels/m11_long_forte_o.wav": [
+  "FULL/male11/long_tones/forte/m11_long_forte_o.wav",
+  1099706060,
+  520100,
+  683786,
+  "653e2e3fc75050350b8bda8c28785063bc5015ed4841575419d25b2f9d45af17"
+ ],
+ "players/vowels/m1_long_forte_o.wav": [
+  "FULL/male1/long_tones/forte/m1_long_forte_o.wav",
+  2033112183,
+  626249,
+  848524,
+  "d3c6f9693eb78e118a7d14e5ca2388f8a9659a663642802cd5b876678e24463d"
+ ],
+ "players/vowels/m2_long_forte_o.wav": [
+  "FULL/male2/long_tones/forte/m2_long_forte_o.wav",
+  798816319,
+  718963,
+  953758,
+  "67a5f620ab716a1b46f12a9854a5969cb6994dd59e430c98c10023c7a7b18b9f"
+ ],
+ "players/vowels/m5_long_forte_o.wav": [
+  "FULL/male5/long_tones/forte/m5_long_forte_o.wav",
+  918070004,
+  660022,
+  803208,
+  "05664550cac208455f1faa349340562053530ec56be58613e8bc508a475eff11"
+ ]
+}

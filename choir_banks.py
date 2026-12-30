@@ -10,8 +10,8 @@ from orchestra_banks import load, taper, RATE
 
 ART={'straight_a':'Ah','forte_a':'Open ah','forte_e':'Eh','straight_o':'Oh','straight_u':'Oo'}
 
-def track(audio):
-    h, size = 441, 3072
+def track(audio, hop=441):
+    h, size = hop, 3072
     x = audio[:,0].astype(np.float64)
     frames = np.lib.stride_tricks.sliding_window_view(x,size)[::h]
     autocorr=[]

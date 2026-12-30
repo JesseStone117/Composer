@@ -1,7 +1,7 @@
 // Native performance of multiple recorded layers. The seed is score data.
 // There is no sample lookup outside the instrument's verified bank.
 import {RATE,at,shape,gain,db,clamp,check} from './score.js'
-import {isBow,isShort,layerSpec,layerNames} from './sections.js'
+import {isBow,isShort,isChoir,layerSpec,layerNames} from './sections.js'
 import {microphone,cubic} from './performance.js'
 
 function random(k){
@@ -28,9 +28,13 @@ export function cast(bank,p,n,index,layer=n.layer,primary=true,continuity=null){
     check(sample,'The selected recording is missing.')
     return [sample]
   }
-  const options=primary&&n.take?choices.filter(s=>s.root===n.take):choices
-  check(options.length,'Check the recorded pitch.')
-  const choir=p.voice==='choir'
+  const choir=isChoir(p.voice)
+  const candidates=primary&&n.take?choices.filter(s=>s.root===n.take):choices
+  check(candidates.length,'Check the recorded pitch.')
+  const group=choir&&p.register?candidates.filter(s=>s.singer?.startsWith(p.register===1?'m':'f')):null
+  // A manually pinned pitch remains available even when only another
+  // section recorded it. An explicit sample has already returned above.
+  const options=group?.length?group:candidates
   const seed=(p.seed??0)+index
   const sort=(s,k)=>{
     const distance=Math.abs(s.root-n.p)
@@ -46,6 +50,12 @@ export function cast(bank,p,n,index,layer=n.layer,primary=true,continuity=null){
   if(!choir){
     const same=ordered.filter(x=>x.s.root===ordered[0].s.root)
     return [same[seed%same.length].s]
+  }
+  // A preferred soloist keeps their timbre across adjacent register changes.
+  // Explicit note pins, the selected range and the pitch limit take priority.
+  if(p.singer){
+    const chosen=ordered.findIndex(({s})=>s.singer===p.singer&&Math.abs(s.root-n.p)<=(p.maxShift||12))
+    if(chosen>0)ordered.unshift(ordered.splice(chosen,1)[0])
   }
   const found=[],names=new Set()
   for(const {s} of ordered){
@@ -64,7 +74,7 @@ export function cast(bank,p,n,index,layer=n.layer,primary=true,continuity=null){
 // across joined notes and vowel blends. Pinned recordings always win.
 // This plan lives for a render span only and is never written into a score.
 export function phraseCast(p,bank,first=0,last=p.notes.length){
-  if(p.voice!=='choir'||!p.roster||first>=last)return null
+  if(!isChoir(p.voice)||!p.roster||first>=last)return null
   const groups=new Map(),plan=new Map()
   for(const s of bank){
     if(!groups.has(s.layer))groups.set(s.layer,new Set())
@@ -138,9 +148,29 @@ export function attackTrim(sample,position,amount){
   return amount*clamp(db(Math.sqrt(high/441))-sample.level-4,0,16)
 }
 
+// The zero point of an orchestral sample often precedes its audible stroke.
+// Locate the first 2.5 ms frame within 8 dB of the strongest early frame.
+// Keep the pre-attack recording, including bow noise, before the beat.
+export function onsetFrames(s,position){
+  const hop=110,frames=Math.min(88,Math.floor((s.frames-position)/hop))
+  if(frames<2)return 0
+  const power=new Float64Array(frames)
+  let peak=0
+  const left=s.left,right=s.right
+  for(let j=0;j<frames;j++){
+    const lo=position+j*hop
+    let sum=0
+    for(let i=lo;i<lo+hop;i++)sum+=left[i]*left[i]+right[i]*right[i]
+    power[j]=sum
+    if(sum>peak)peak=sum
+  }
+  if(peak<1e-9)return 0
+  return hop*power.findIndex(x=>x>=.16*peak)
+}
+
 function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links,seat){
   const {startAt,before,after,offset,ordinaryEnd}=links
-  const [l,r]=audio,choir=p.voice==='choir',bow=isBow(p.voice)
+  const [l,r]=audio,choir=isChoir(p.voice),bow=isBow(p.voice)
   const shot=s.oneShot||p.voice==='harp'
   const member=(p.seed??0)*3863+(seat?.id??(voice*131+(second?7:0)))
   const seed=member+(ordinal+1)*899
@@ -148,26 +178,39 @@ function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links,seat
   // Adjacent notes share the handoff. Jitter the starts of disconnected vowels
   // and stagger individual releases. Keep the section on the conductor's beat.
   const delay=choir?Math.min(n.d*.16,(p.scatter??43)*.001):0
-  const start=Math.max(0,Math.round((startAt+(before?0:random(seed+2)*delay))*RATE)-offset)
+  const nominal=Math.round((startAt+(before?0:random(seed+2)*delay))*RATE)
   const end=Math.min(l.length,Math.round((ordinaryEnd-(after?0:(p.stagger??.6)*delay*(1+random(seed+65))))*RATE)-offset)
+  const speed0=2**((n.p-s.root)/12)
+  const startBias=choir?.03+.048*(random(seed+13)+1):before?.35+(1+random(seed+92))*.154:0
+  const skip=n.offset||(shot?0:Math.max(0,startBias+s.attack*.001*(before?1.04:.48)-.026))
+  let pos0=Math.max(1,s.onset+Math.round(skip*RATE))
+  check(pos0<s.frames-128,'Choose an earlier take offset for '+p.name+'.')
+  const cents=n.cents+p.pitch+drift-s.cents*p.calibration
+  const align=shot?(n.align??p.align??0):0
+  let lead=0,alignment
+  if(align){
+    const rate=speed0*2**((cents+n.slide+shape(n.bend,0,0))/1200)
+    const arrival=Math.round(onsetFrames(s,pos0)/rate)
+    lead=Math.min(Math.round(.18*RATE),Math.round(align*arrival))
+    // At time zero there is no negative timeline. Skip only the unavailable
+    // part of the lead-in. Leave the written end and following rests alone.
+    const trim=clamp(lead-nominal,0,lead)
+    pos0+=Math.round(trim*rate)
+    alignment={arrival,advance:lead,trim,remaining:arrival-lead}
+  }
+  const start=Math.max(0,nominal-lead-offset)
   const dur=(end-start)/RATE
   if(dur<.003)return
-  const speed0=2**((n.p-s.root)/12)
   // Keep articulated shorts crisp on a desk whose default is a long bow.
   // Percussion and harp use the player's attack, including custom settings.
   const playerAttack=shot&&layerNames(p.voice).some((_,i)=>!isShort(p.voice,i))?1:p.attack
   const engage=before||Math.min((n.attack??playerAttack)*.001,dur*.46)
   const release=after||Math.min((n.release??p.release)*.001,dur*(shot?.45:.65))
   const attack=Math.max(.00032,engage)
-  const startBias=choir?.03+.048*(random(seed+13)+1):before?.35+(1+random(seed+92))*.154:0
-  const skip=n.offset||(shot?0:Math.max(0,startBias+s.attack*.001*(before?1.04:.48)-.026))
-  const pos0=Math.max(1,s.onset+Math.round(skip*RATE))
-  check(pos0<s.frames-128,'Choose an earlier take offset for '+p.name+'.')
   const mic=microphone(s,pos0,dur*speed0,p.anchor)
   const strength=clamp(-36-(shot?s.level:mic.level),-24,24)*p.levelMatch
   const trim=shot?attackTrim(s,pos0,p.attackMatch):0
   const amp=n.g*gain(9+strength-trim)/Math.sqrt(voices)
-  const cents=n.cents+p.pitch+drift-s.cents*p.calibration
   const arc=n.shape,control=bow?(n.bow??p.bow??0):0,contact=bow?(n.contact??p.contact??0):0
   const soften=bow?clamp(s.treble+14,0,11)*p.soften:0
   const jitter=seat?.pan??(voices>1?(voice/(voices-1)-.5)*.78:0)
@@ -235,7 +278,7 @@ function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links,seat
   if(!s.unpitched&&Math.abs(n.p-s.root)>(choir?6:4))flags.push('Large pitch shift')
   if(looped&&!choir)flags.push('Extended sustain')
   if(vib>12&&s.spread>6)flags.push('Two vibratos')
-  return {...(seat?{singer:s.singer,seat:seat.pan}:{}),root:s.root,layer,source:s.source??p.voice+' '+s.root,offset:pos0/RATE,
+  return {...(alignment?{alignment}:{}),...(seat?{singer:s.singer,seat:seat.pan}:{}),root:s.root,layer,source:s.source??p.voice+' '+s.root,offset:pos0/RATE,
     startFrame:start+offset,frames:end-start,attack,release,join:before,
     correction:-s.cents*p.calibration+drift,spread:s.spread,match:strength,attackTrim:trim,soften,looped,treble:s.treble,
     fundamental:s.fundamental,pickup:s.attack,micBalance:mic.balance,sideTrim:db(mic.scale),projection:mic.slope,
@@ -263,7 +306,7 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=nul
   const main=played[0]
   check(main,'Note falls outside its part. Reduce the timing offset for '+p.name+'.')
   const flags=[...new Set(played.flatMap(x=>x.flags))]
-  if(p.voice==='harp'&&damp<n.t+n.d+lag-.00001)flags.push('Harp string damped before the next pluck')
+  if(damp<n.t+n.d+lag-.00001)flags.push(p.voice==='harpsichord'?'Key released for repeated note':'Harp string damped before the next pluck')
   if(Math.max(...played.map(x=>x.peak))<-115&&n.g>0)flags.push('Silent take')
   if(!isShort(p.voice,n.layer)&&prev&&prev.t+prev.d>n.t+.012)flags.push('Overlapping players')
   return {...main,p:n.p,t:n.t,d:n.d,flags,players:played.map(({source,root,startFrame,frames,correction,offset,singer,seat,layer})=>

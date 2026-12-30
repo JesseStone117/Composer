@@ -1,5 +1,5 @@
 import {pitch} from './model.js'
-import {groupOf,layerNames} from './studio/sections.js'
+import {groupOf,layerNames,unpitched as studioHits} from './studio/sections.js'
 
 const $=id=>document.getElementById(id)
 const pct=x=>100*x+'%'
@@ -8,7 +8,6 @@ const unpitched=new Set(['timpani-hits','timpani-roll','bass-drum','bass-drum-ro
 
 const palettes={solo:'#ffba84',strings:'#82cfc0',winds:'#92bdf5',brass:'#eac57b',choir:'#c4abf7',
   percussion:'#e38d91',harp:'#f4a6be'}
-const studioHits=new Set(['bassdrum','snare','cymbal','gong'])
 function colour(id,voice){
   if(voice&&palettes[groupOf(voice)])return palettes[groupOf(voice)]
   if(unpitched.has(id)||id==='timpani')return '#e38d91'

@@ -84,11 +84,14 @@ if __name__ == "__main__":
     if '--orchestra' in sys.argv:
         samples.update(json.loads((ROOT / 'players' / 'orchestra.json').read_text()))
         samples.update(json.loads((ROOT / 'players' / 'upper.json').read_text()))
+        for manifest in ['rhythm.json', 'keys.json']:
+            samples.update(json.loads((ROOT / 'players' / manifest).read_text()))
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(verify, samples.items()))
     count = len(samples)
     if '--orchestra' in sys.argv:
         vowels = json.loads((ROOT / 'players' / 'vowels.json').read_text())
+        vowels.update(json.loads((ROOT / 'players' / 'entrances.json').read_text()))
         for path, entry in vowels.items():
             vowel(path, entry)
         count += len(vowels)
