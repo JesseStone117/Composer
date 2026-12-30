@@ -111,43 +111,84 @@ def validate_production(score):
     check(isinstance(doc,dict) and set(doc)=={'format','title','duration','sections','parts','master'}
           and doc['format']=='composer-studio-score-1' and duration<=360
           and all(doc[k]==score[k] for k in ('title','duration','sections'))
-          and isinstance(doc['parts'],list) and 1<=len(doc['parts'])<=16,'Invalid Studio score')
+          and isinstance(doc['parts'],list) and 1<=len(doc['parts'])<=64,'Invalid Studio score')
+    groups={'strings','winds','brass','choir','percussion','harp','solo','other'}
+    instruments=('violin harp cello flute oboe horn principal violins violas celli bass '
+                 'clarinet bassoon piccolo transverse oboes horns trumpet trombone tuba choir '
+                 'timpani bassdrum snare cymbal gong glock').split()
+    def curve(path,limit,lo,hi):
+        check(isinstance(path,list) and 1<=len(path)<=4096,'Invalid curve')
+        last=-1
+        for point in path:
+            check(isinstance(point,list) and len(point)==2 and number(point[0],0,limit)
+                  and point[0]>last and number(point[1],lo,hi),'Invalid automation')
+            last=point[0]
     def controls(obj,fields,paths,extras=''):
         names=set(fields.split())
         keys=set(paths.split())
         check(isinstance(obj,dict) and set(obj)<=names|keys|set(extras.split()),'Unexpected Studio field')
-        check(all(number(obj[k],-100,19000) for k in names.intersection(obj)),'Invalid setting')
+        check(all(number(obj[k],-200,65536) for k in names.intersection(obj)),'Invalid setting')
         for key in keys.intersection(obj):
-            path=obj[key]
-            check(isinstance(path,list) and 1<=len(path)<=4096,'Invalid curve')
-            last=-1
-            for point in path:
-                check(isinstance(point,list) and len(point)==2 and number(point[0],0,duration)
-                      and point[0]>last and number(point[1],-30,12),'Invalid automation')
-                last=point[0]
+            curve(obj[key],duration,-30,18)
     master=doc['master']
     controls(master,'space decay preDelay clarity tame compression bassMono width tone ceiling drive target',
-             'ride colour spread move','eq')
+             'ride colour spread move','eq buses chain')
+    buses=master.get('buses',{})
+    check(isinstance(buses,dict) and set(buses)<=groups,'Invalid Studio buses')
+    for bus in buses.values():
+        controls(bus,'db pan width send air warmth','ride colour move depth spread','mute solo')
+        check(all(type(bus.get(k,False)) is bool for k in ('mute','solo')),'Invalid bus switch')
+    chain=master.get('chain',[])
+    check(isinstance(chain,list) and len(chain)<=64,'Invalid Studio chain')
+    total=0
+    for stage in chain:
+        controls(stage,'hz q window amount threshold start end fade','mid side balance',
+                 'name mode scope linked bypass map')
+        mode=stage.get('mode','tone')
+        check(mode in ('tone','attack','body','loud','quiet','resonance','grid')
+              and isinstance(stage.get('scope','master'),str) and stage.get('scope','master') in groups|{'master','room'}
+              and isinstance(stage.get('name',mode),str) and 1<=len(stage.get('name',mode))<=48
+              and all(type(stage.get(k,False)) is bool for k in ('linked','bypass'))
+              and (mode=='grid')==('map' in stage),'Invalid mix stage')
+        if mode=='grid':
+            data=stage['map']
+            check(isinstance(data,dict) and set(data)=={'times','hz','values'},'Invalid map fields')
+            for key,limit,high in [('times',65536,360),('hz',8192,22050)]:
+                axis=data[key]
+                check(isinstance(axis,list) and 1<=len(axis)<=limit
+                      and all(number(v,0,high) and (not i or v>axis[i-1]) for i,v in enumerate(axis)),
+                      'Invalid map axis')
+            size=len(data['times'])*len(data['hz'])
+            values=data['values']
+            check(isinstance(values,list) and len(values) in (size,size*3) and len(values)<=2000000
+                  and all(number(v,-72,36) for v in values),'Invalid map gains')
+            total+=len(values)
+            check(total<=4000000,'Too many map values')
     bands=master.get('eq',[])
-    check(isinstance(bands,list) and len(bands)<=12,'Invalid EQ')
+    check(isinstance(bands,list) and len(bands)<=32,'Invalid EQ')
     for band in bands:
         controls(band,'hz q','mid side balance')
     rows=[]
     count=0
     seconds=0
     for i,p in enumerate(doc['parts']):
-        controls(p,'db pan width send focus warmth air pitch calibration levelMatch anchor soften join vibrato rate delay attack release breath',
-                 'ride colour move depth priority','name voice notes mute solo')
-        check(p.get('voice') in ('violin','harp','cello','flute','oboe','horn') and
+        controls(p,'db pan width send focus warmth air pitch calibration levelMatch anchor soften join vibrato rate delay attack release breath '
+                 'seed singers stability bow shift detune stagger contact scatter attackMatch',
+                 'ride colour move depth priority','name voice notes mute solo bus')
+        check(p.get('voice') in instruments and isinstance(p.get('bus','other'),str) and
+              p.get('bus','other') in groups and
               isinstance(p.get('name'),str) and 1<=len(p['name'])<=48 and
               type(p.get('solo')) is bool and type(p.get('mute')) is bool and
               isinstance(p.get('notes'),list) and len(p['notes'])<=8000,'Invalid instrument')
         notes=[]
         for note in p['notes']:
-            controls(note,'p t d g cents take layer offset accent attack release join vibrato','','bend shape tone slide')
+            controls(note,'p t d g cents take layer offset accent attack release join vibrato '
+                     'sample second pan send shift bow contact singers stability handoff','','bend shape tone slide blend fader')
             check(all(k in note for k in ('p','t','d','g')) and number(note.get('slide',0),-200,200),
                   'Incomplete note')
-            for key in ('shape','tone','bend'):
+            if 'fader' in note:
+                curve(note['fader'],note['d'],-72,18)
+            for key in ('shape','tone','bend','blend'):
                 if key in note:
                     a=note[key]
                     check(isinstance(a,list) and 2<=len(a)<=64 and all(number(v,-200,200) for v in a),
@@ -157,7 +198,7 @@ def validate_production(score):
             seconds+=note['d']+.25
         if notes:
             rows.append(dict(id='part-'+str(i+1),name=p['name'],notes=notes))
-    check(count<=16000 and seconds<=7200 and rows==score.get('orchestra',[]),'Studio and parts disagree')
+    check(count<=32000 and seconds<=24000 and rows==score.get('orchestra',[]),'Studio and parts disagree')
 
 def validate_score(score, study=False):
     # Accept only the public score schema. In particular a study must never

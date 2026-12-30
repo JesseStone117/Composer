@@ -81,7 +81,7 @@ def mix_stems(score, stems, *, maps=False):
         return data, json.loads((tmp/'print-Report.json').read_bytes())
 
 
-def archive(base, piece_id):
+def archive(base, piece_id, *, manuscript=None, proof=None):
     """Create the data-only companion to a published Studio performance."""
     import re
     if not re.fullmatch('[0-9a-f]{32}', piece_id):
@@ -91,9 +91,37 @@ def archive(base, piece_id):
                     mixSha256=sha256(file('.mp3').read_bytes()).hexdigest())
     score = json.loads(file('-Score.json').read_bytes())
     project = score['production']
+    extras = {}
+    if manuscript is not None:
+        # Expand again using the same data-only reader. Packing a stale
+        # manuscript would make the listening example impossible to reproduce.
+        text = Path(manuscript).read_text(encoding='utf-8-sig')
+        data = json.loads(text)
+        if data.get('format') != 'composer-manuscript-1':
+            raise ValueError('Use a Composer manuscript')
+        expand = ("import {readScore} from './web/public/studio/manuscript.js';"
+                  "import {readFileSync} from 'node:fs';"
+                  "process.stdout.write(JSON.stringify(readScore(JSON.parse(readFileSync(0,'utf8')))))")
+        expanded = subprocess.check_output(['node', '--input-type=module', '-e', expand],
+                                           input=text.encode('utf-8'), cwd=ROOT)
+        if json.loads(expanded) != project:
+            raise ValueError('The manuscript and the published performance differ')
+        extras['Manuscript.json'] = text.encode('utf-8')
+    if proof is not None:
+        receipt = json.loads(Path(proof).read_bytes())
+        if (receipt.get('format') != 'composer-render-check-1' or not receipt.get('matchesMaster')
+                or receipt.get('wavSha256') != sha256(file('.wav').read_bytes()).hexdigest()
+                or receipt.get('source') != 'score and instrument banks'
+                or 'Manuscript.json' not in extras
+                or receipt['scoreSha256'] != sha256(extras['Manuscript.json']).hexdigest()
+                or receipt['expandedScoreSha256'] != sha256(expanded).hexdigest()):
+            raise ValueError('The receipt must match the master and the manuscript')
+        extras['Verification.json'] = json.dumps(receipt, indent=2).encode()
     target = file('-Studio.zip')
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, compresslevel=7) as z:
         z.writestr('studio.json', json.dumps(manifest))
+        for name, contents in extras.items():
+            z.writestr(name, contents)
         z.writestr('Performance.json', json.dumps(project, ensure_ascii=False, indent=2))
         for suffix in ['Score.json', 'Report.json', 'Lead.mid', 'Parts.mid']:
             z.write(file('-'+suffix), suffix)

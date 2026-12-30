@@ -1,4 +1,6 @@
 import {RATE,at,shape,gain,db,clamp,check,instruments} from './score.js'
+import {playEvent} from './players.js'
+import {sections,groupFor} from './sections.js'
 import {stereo} from './dsp.js'
 
 export function unpack(bytes,name){
@@ -9,20 +11,37 @@ export function unpack(bytes,name){
   const takes=meta.takes.map(item=>{
     const {frames,scale}=item
     check(Number.isInteger(frames)&&frames>0&&frames<=RATE*8&&scale>0&&scale<1,'Invalid take.')
-    const view=new DataView(bytes,pos,frames*4)
-    const [left,right]=stereo(frames)
-    for(let i=0;i<frames;i++){
-      left[i]=view.getInt16(i*4,true)*scale
-      right[i]=view.getInt16(i*4+2,true)*scale
+    const channels=item.channels??2
+    check(channels===1||channels===2,'Invalid instrument channels.')
+    const view=new DataView(bytes,pos,frames*channels*2)
+    pos+=frames*channels*2
+    // Keep unused articulations in the packed form until a player needs them.
+    let left,right
+    function decode(){
+      if(left)return
+      left=new Float32Array(frames)
+      right=channels===1?left:new Float32Array(frames)
+      for(let i=0;i<frames;i++){
+        left[i]=view.getInt16(i*channels*2,true)*scale
+        if(channels===2)right[i]=view.getInt16(i*4+2,true)*scale
+      }
     }
-    pos+=frames*4
-    return {...item,left,right}
+    return {...item,get left(){decode();return left},get right(){decode();return right}}
   })
   check(pos===bytes.byteLength,'Unexpected instrument data.')
   return takes
 }
 export function needed(s){
   return [...new Set([...s.parts.map(p=>p.voice),'hall'])]
+}
+
+export function playingBanks(s){
+  const solo=s.parts.some(p=>p.solo)
+  const any=Object.values(s.master.buses||{}).some(b=>b.solo)
+  return needed({parts:s.parts.filter(p=>{
+    const b=s.master.buses?.[groupFor(p)]
+    return p.notes.length&&!p.mute&&(!solo||p.solo)&&!b?.mute&&(!any||b?.solo)
+  })})
 }
 
 function pick(bank,n){
@@ -35,7 +54,7 @@ function pick(bank,n){
   }
   return bank.reduce((near,s)=>Math.abs(near.root-n.p)<=Math.abs(s.root-n.p)?near:s)
 }
-function cubic(x,i,f){
+export function cubic(x,i,f){
   const a=x[i-1],b=x[i],c=x[i+1],d=x[i+2]
   return b+f*.5*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
 }
@@ -65,12 +84,12 @@ const pi=Math.PI
 const pole=f=>1-Math.exp(-2*pi*f/RATE)
 const airPole=pole(2240)
 
-function sound(out,p,n,i,bank,log,dampAt=Infinity){
+function sound(out,p,n,i,bank,log,dampAt=Infinity,origin=0){
   const def=instruments[p.voice],s=pick(bank,n)
   const before=join(p.notes[i-1],n,p),after=join(n,p.notes[i+1],p)
   const gap=after?0:Math.min(p.breath*.001,n.d*.42)
-  const start=Math.max(0,Math.round((n.t-before/2)*RATE))
-  const end=Math.min(out[0].length,Math.round(Math.min(dampAt,n.t+n.d+after/2-gap)*RATE))
+  const start=Math.max(0,Math.round((n.t-before/2)*RATE)-origin)
+  const end=Math.min(out[0].length,Math.round(Math.min(dampAt,n.t+n.d+after/2-gap)*RATE)-origin)
   const duration=Math.max(.02,(end-start)/RATE)
   const a=(n.attack??p.attack)/1000,b=(n.release??p.release)/1000
   const attack=before||Math.max(.0004,Math.min(a,duration*.46))
@@ -154,7 +173,11 @@ function sound(out,p,n,i,bank,log,dampAt=Infinity){
     peak:db(peak),rms:db(Math.sqrt(energy/Math.max(1,2*(end-start)))),flags})
 }
 
-export function perform(p,frames,bank){
+export function perform(p,frames,bank,{offset=0,first=0,last=p.notes.length}={}){
+  const custom=p.notes.some(n=>n.send!==undefined)
+  const wet=custom?stereo(frames):null
+  const extended=Object.hasOwn(sections,p.voice)||custom||p.attackMatch>0||p.bow!=null||p.contact!=null||p.shift!=null||
+    p.notes.some(n=>['pan','sample','second','bow','contact','handoff','shift','fader'].some(k=>n[k]!=null))
   const audio=stereo(frames),log=[]
   const damp=[]
   if(p.voice==='harp'){
@@ -164,16 +187,20 @@ export function perform(p,frames,bank){
     for(let i=p.notes.length-1;i>=0;i--){
       const n=p.notes[i]
       damp[i]=next.get(n.p)
-      if(n.g>0)next.set(n.p,n.t)
+      if(n.g>0)next.set(n.p,n.t+((n.shift??0)+(p.shift??0))*.001)
     }
   }
-  p.notes.forEach((n,i)=>sound(audio,p,n,i,bank,log,damp[i]))
-  return {audio,log}
+  for(let i=first;i<last;i++){
+    const n=p.notes[i]
+    if(extended)log.push(playEvent(audio,wet,p,n,i,bank,offset,damp[i]))
+    else sound(audio,p,n,i,bank,log,damp[i],offset)
+  }
+  return {audio,log,wet}
 }
 
 // Per-part faders, high pass, tone, stereo width and seating. All moves
 // interpolate through the note. The hall send stays independent of the pan.
-export function seat(signal,p){
+export function seat(signal,p,origin=0){
   const h=pole(instruments[p.voice].hp*.64),b=pole(410)
   let hpL=0,hpR=0,bL=0,bR=0,aL=0,aR=0
   const warm=gain(p.warmth)-1
@@ -183,9 +210,9 @@ export function seat(signal,p){
     const pan=clamp(p.pan+at(p.move,t,0),-1,1)
     return [g*Math.sqrt(1-pan),g*Math.sqrt(1+pan),gain(p.air+at(p.colour,t,0))-1]
   }
-  ;[l,r,air]=controls(0)
+  ;[l,r,air]=controls(origin/RATE)
   for(let i=0;i<signal[0].length;i+=128){
-    const [left,right,colour]=controls((i+128)/RATE)
+    const [left,right,colour]=controls((i+128+origin)/RATE)
     const dl=(left-l)/128,dr=(right-r)/128,da=(colour-air)/128
     for(let j=i;j<Math.min(i+128,signal[0].length);j++){
       let x=signal[0][j],y=signal[1][j]

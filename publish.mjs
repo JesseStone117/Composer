@@ -30,8 +30,11 @@ function decode(b) {
 }
 function ssh(args,input) {
   requireThat(/^[a-zA-Z0-9_][a-zA-Z0-9_.@-]*$/.test(v.ssh),'Invalid host')
-  const script=read(new URL('./library_ssh.py',import.meta.url),'utf8').replaceAll('\r\n','\n')
-  const command="python3 -c '"+script.replaceAll("'","'\"'\"'")+"' "+args.join(' ')
+  // Stream the trusted receiver first, avoiding Windows' command-line length limit.
+  // Only the fixed byte count of the local script is executed. The rest is upload data.
+  const script=read(new URL('./library_ssh.py',import.meta.url))
+  const command=`python3 -B -c 'import sys;exec(compile(sys.stdin.buffer.read(${script.length}),"library_ssh.py","exec"))' `+args.join(' ')
+  input=input?Buffer.concat([script,input]):script
   const result=spawnSync('ssh',['-o','BatchMode=yes','-o','ConnectTimeout=12',
     '-o','StrictHostKeyChecking=yes',v.ssh,command],{input,windowsHide:true,timeout:240000,maxBuffer:3*1024**2})
   if(result.error)throw result.error

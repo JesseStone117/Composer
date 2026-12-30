@@ -1,8 +1,10 @@
 import {icon} from '../art.js'
+import {workingCopy,openCopy} from './history.js'
 import {loadPiece} from '../sound.js'
 import {loadLocal} from '../session.js'
-import {RATE,blank,validate,fromLead,instruments,clamp,check,gain,editHistory} from './score.js'
-import {needed} from './performance.js'
+import {RATE,blank,validate,fromLead,instruments,clamp,check,gain} from './score.js'
+import {playingBanks} from './performance.js'
+import {rehearse,positionReport} from './rehearsal.js'
 import {loadBank,readBanks} from './banks.js'
 import {wave} from './render.js'
 import {importProject,exportProject} from './project.js'
@@ -12,25 +14,50 @@ import {inspector,meters} from './inspector.js'
 const $=id=>document.getElementById(id)
 const on=(id,fn)=>$(id).addEventListener('click',fn)
 const params=new URLSearchParams(location.search)
-const s={pi:0,ni:0,tab:'Note',t:0,playing:false,shape:'shape',index:0,partLane:'ride',masterLane:'ride',
+const s={pi:0,ni:0,tab:'Note',t:0,playing:false,shape:'shape',index:0,partLane:'ride',masterLane:'ride',busLane:'ride',stageLane:'mid',
   mixPage:'room',band:0,channel:'mid',expanded:{},left:0,clock,refresh,select,change,seek,addNote,removePart}
 const back=[],ahead=[]
+let paused=false,region=0,segmentAt=0,origin=0,stopAt=0,pending
 let original,previous,slot,worker,serial=0,timer,result,activeBanks=new Set()
 let context,source,epoch,frame,take='master',loop=false,mono=false,printing=false,creating=false
 const cache=new Map()
+// The imported WAV is held by the page for comparison only. The worker is
+// given score data and verified instrument banks, never the saved recording.
+let importedWave
+const sha256=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
+  v=>v.toString(16).padStart(2,'0')).join('')
+async function verifyPrint(){
+  check(result&&!pending.selection,'Render the full performance first.')
+  const id=serial
+  const hash=await sha256(wave(result.master,s.score.title,s.score))
+  const target=importedWave?await sha256(await importedWave.arrayBuffer()):null
+  check(id===serial,'The performance changed. Verify the new master.')
+  return {hash,same:target?target===hash:null}
+}
+s.verifyPrint=verifyPrint
 const key='composer.studio.'
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
 function alertUser(text=''){
   $('message').hidden=!text
   $('message').textContent=text
 }
+let started=0,updateTimer
 function status(text,busy=false){
   $('status').dataset.busy=busy;$('status').textContent=text
+  if(!busy){clearInterval(updateTimer);$('activity').hidden=true}
+  else $('activityName').textContent=text
+}
+function showActivity(){
+  clearInterval(updateTimer)
+  $('activity').hidden=false
+  const refresh=()=>{$('elapsed').textContent=clock((performance.now()-started)/1000)}
+  started=performance.now();refresh()
+  updateTimer=setInterval(refresh,500)
 }
 function store(){
   try{
     const compact={original,score:s.score}
-    const full=JSON.stringify({...compact,desk:edits()})
+    const full=workingCopy(s.score,edits())
     try{
       localStorage.setItem(key+slot,full)
     }catch{
@@ -43,22 +70,28 @@ function store(){
 }
 function loadSlot(id){
   try{
-    const record=JSON.parse(localStorage.getItem(key+id))
-    if(record)return {score:validate(record.score),original:validate(record.original),desk:editHistory(record.desk)}
+    const text=localStorage.getItem(key+id)
+    if(text)return openCopy(text)
   }catch{alertUser('Could not restore your edits. Open an exported Studio track.')}
 }
 function edits(){
   return {original,past:back.slice(),future:ahead.slice()}
 }
-function arm(project,id,restore=false,desk=null){
+function arm(project,id,restore=false,desk=null,savedWave=null){
+  importedWave=savedWave?.type==='audio/wav'?savedWave:null
   stop()
   const existing=restore?loadSlot(id):null
   slot=id
+  paused=false;region=0;origin=0;pending=null
+  $('region').value='0';$('cue').disabled=true;$('hold').setAttribute('aria-pressed','false')
   const history=existing?existing.desk:desk
   original=existing?.original||history?.original||validate(project)
   const score=existing?.score??validate(project)
   Object.assign(s,{pi:0,ni:score.parts[0].notes.length?0:-1,tab:score.parts[0].notes.length?'Note':'Player',
-    score,t:0,left:0,span:score.duration,index:0,expanded:{}})
+    score,t:0,left:0,span:score.duration,index:0,expanded:{},group:null,processor:0,mapTime:0,mapHz:0})
+  $('arrange').scrollTop=0
+  $('arrange').classList.toggle('dense',score.parts.length>8)
+  $('density').setAttribute('aria-pressed',score.parts.length>8)
   back.length=0;ahead.length=0;previous=JSON.stringify(score)
   if(history){back.push(...history.past);ahead.push(...history.future)}
   take='master'
@@ -70,13 +103,17 @@ function arm(project,id,restore=false,desk=null){
 function select(pi,ni,tab){
   s.pi=pi;s.ni=s.score.parts[pi].notes.length?ni:-1;s.tab=tab;s.index=0
   timeline(s);refresh()
+  const node=$('tracks').children[pi]
+  if(node){const wrap=$('arrange'),top=node.offsetTop
+    if(top<wrap.scrollTop+42||top+node.offsetHeight>wrap.scrollTop+wrap.clientHeight)wrap.scrollTop=Math.max(0,top-52)
+  }
 }
 function refresh(){inspector(s)}
 function redraw(){
   $('title').textContent=s.score.title
   document.title=s.score.title+' · Composer Studio'
   const n=s.score.parts.reduce((sum,p)=>sum+p.notes.length,0)
-  $('summary').textContent=s.score.parts.map(p=>p.name).join('  ·  ')+'  /  '+n+' notes'
+  $('summary').textContent=(s.score.parts.length>4?s.score.parts.length+' parts':s.score.parts.map(p=>p.name).join('  ·  '))+'  /  '+n+' notes'
   $('length').textContent=clock(s.score.duration)
   $('seek').max=s.score.duration
   $('undo').disabled=!back.length;$('redo').disabled=!ahead.length
@@ -96,7 +133,8 @@ function change(edit){
     if(selected)s.ni=ordered.indexOf(selected)
     s.score=next
     back.push(before);ahead.length=0
-    if(back.length>50)back.shift()
+    let bytes=back.reduce((n,f)=>n+f.json.length,0)
+    while(back.length>50||bytes>16000000&&back.length>1)bytes-=back.shift().json.length
     previous=json
     store();rebuild()
   }catch(err){
@@ -126,10 +164,10 @@ function stopWorker(){
   worker?.terminate();worker=null;activeBanks.clear()
 }
 function fail(message){
-  stopWorker()
+  serial++;stopWorker()
   alertUser(message);status('Check score')
 }
-function rebuild(){
+function rebuild(force=false){
   const id=++serial
   clearTimeout(timer)
   if(!result)stopWorker()
@@ -145,17 +183,33 @@ function rebuild(){
     status('Add a note to begin')
     return
   }
+  if(paused&&!force){status('Edits queued · press Render');return}
   status('Preparing instruments…',true)
+  showActivity()
   timer=setTimeout(()=>build(id),140)
 }
 async function build(id){
   try{
-    const project=s.score,assets={}
-    await Promise.all(needed(project).map(async name=>{
-      if(activeBanks.has(name))return
-      const bytes=await loadBank(name)
-      assets[name]=bytes.slice(0)
-    }))
+    const excerpt=rehearse(s.score,segmentAt,region)
+    const {project,start}=excerpt,assets={}
+    pending=excerpt
+    origin=start;stopAt=start+project.duration
+    const required=playingBanks(project)
+    // Stop queuing distant desks when the user switches to a short audition.
+    // Simultaneous requests for one bank share the same verified download.
+    let ready=0,head=0
+    const loadNext=async()=>{
+      while(id===serial&&head<required.length){
+        const name=required[head++]
+        if(!activeBanks.has(name)){
+          const bytes=await loadBank(name)
+          if(id!==serial)return
+          assets[name]=bytes.slice(0)
+        }
+        status('Loading instruments · '+(++ready)+' / '+required.length,true)
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(4,required.length)},loadNext))
     if(id!==serial)return
     if(!worker){
       worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
@@ -165,10 +219,14 @@ async function build(id){
         if(data.error)return fail(data.error)
         if(data.message)return status(data.message+'…',true)
         result=data.result
-        s.report=result.report
+        s.report=positionReport(result.report,origin,pending.selection)
+        if(pending.selection)s.report.warnings.unshift('Rehearsal · partial mix with its own loudness. Choose Full performance to export.')
         $('play').disabled=$('print').disabled=$('full').disabled=$('saveReport').disabled=false
-        status('Ready · '+s.report.parts.length+' active')
-        waveform(result.master);meters(s)
+        if(pending.selection){
+          $('print').disabled=$('full').disabled=$('saveReport').disabled=true
+          status('Rehearsal · '+clock(origin)+'–'+clock(stopAt))
+        }else status('Ready · '+s.report.parts.length+' active')
+        waveform(result.master,origin,s.score.duration);meters(s)
         if(s.tab==='Inspect'||s.tab==='Note'&&!$('controls').contains(document.activeElement))refresh()
       }
     }
@@ -179,7 +237,7 @@ async function build(id){
 function readPosition(){
   if(!source)return s.t
   const time=context.currentTime-epoch
-  return loop?time%s.score.duration:Math.min(s.score.duration,time)
+  return loop?origin+(time-origin)%(stopAt-origin):Math.min(stopAt,time)
 }
 function stop(){
   if(source){
@@ -205,7 +263,7 @@ function listen(){
   if(!result||source)return
   context??=new AudioContext()
   context.resume().catch(e=>alertUser(e.message))
-  if(s.t>=s.score.duration-.002)s.t=0
+  if(s.t>=stopAt-.002||s.t<origin)s.t=origin
   const key=take+mono
   if(!cache.has(key)){
     const channels=result[take],length=channels[0].length
@@ -225,9 +283,9 @@ function listen(){
   source.buffer=cache.get(key)
   source.loop=loop
   source.connect(context.destination)
-  source.onended=()=>{stop();s.t=0;s.left=0;timeline(s)}
+  source.onended=()=>{stop();s.t=origin;s.left=origin?clamp(origin-s.span*.2,0,s.score.duration-s.span):0;timeline(s)}
   epoch=context.currentTime-s.t
-  source.start(0,s.t)
+  source.start(0,Math.max(0,s.t-origin))
   s.playing=true
   $('play').innerHTML=icon('pause');$('play').setAttribute('aria-label','Pause')
   paint()
@@ -250,6 +308,28 @@ for(const b of $('compare').children)b.onclick=()=>{
   take=b.dataset.take;reflectTake()
   if(s.playing)seek(readPosition())
 }
+on('density',()=>{
+  const active=$('arrange').classList.toggle('dense')
+  $('density').setAttribute('aria-pressed',active)
+  select(s.pi,s.ni,s.tab)
+})
+$('jumpPart').onchange=e=>{
+  const idx=+e.target.value
+  let i=s.score.parts[idx].notes.findIndex(n=>n.t+n.d>=s.t)
+  select(idx,Math.max(i,0),s.tab)
+}
+$('region').onchange=e=>{
+  region=+e.target.value
+  segmentAt=s.t
+  $('cue').disabled=!region
+  rebuild(true)
+}
+on('cue',()=>{segmentAt=s.t;rebuild(true)})
+on('hold',()=>{
+  paused=!paused;$('hold').setAttribute('aria-pressed',paused)
+  if(!paused&&!result)rebuild(true)
+})
+on('renderNow',()=>{if(region)segmentAt=s.t;rebuild(true)})
 on('play',()=>s.playing?stop():listen())
 on('home',()=>seek(0))
 on('loop',()=>{
@@ -335,11 +415,11 @@ on('title',()=>projectDialog(false))
 on('new',()=>projectDialog(true))
 on('cancel',()=>$('projectDialog').close())
 on('help',()=>$('guide').showModal())
-function startLocal(project,desk=null){
+function startLocal(project,desk=null,checkWave=null){
   const id='session-'+crypto.randomUUID()
   history.pushState(null,'','./studio.html?session='+id)
   $('backLink').href='./#library';$('backLink').textContent='Library'
-  arm(project,id,false,desk);store()
+  arm(project,id,false,desk,checkWave);store()
 }
 $('projectForm').onsubmit=e=>{
   e.preventDefault()
@@ -361,7 +441,7 @@ $('file').onchange=async()=>{
   try{
     alertUser()
     const incoming=await importProject(file)
-    startLocal(incoming.score,incoming.desk)
+    startLocal(incoming.score,incoming.desk,incoming.checkWave)
   }catch(e){alertUser(e.message)}
 }
 function options(show){
@@ -385,12 +465,12 @@ async function saveFile(suffix,work){
   finally{printing=false;$('export').disabled=false}
 }
 on('full',()=>saveFile('.composer',()=>exportProject(s.score,result.master,{desk:edits()})))
-on('print',()=>saveFile('.wav',()=>new Blob([wave(result.master,s.score.title)],{type:'audio/wav'})))
+on('print',()=>saveFile('.wav',()=>new Blob([wave(result.master,s.score.title,s.score)],{type:'audio/wav'})))
 on('saveScore',()=>saveFile('.json',()=>new Blob([JSON.stringify(s.score,null,2)],{type:'application/json'})))
 on('saveReport',()=>saveFile(' - Mix report.json',()=>new Blob([JSON.stringify(s.report,null,2)],{type:'application/json'})))
 window.addEventListener('resize',()=>{
   if(s.score)timeline(s)
-  waveform(result?.master)
+  waveform(result?.master,origin,s.score?.duration)
 })
 window.addEventListener('popstate',()=>location.reload())
 async function init(){
@@ -407,7 +487,7 @@ async function init(){
     const entry=await loadLocal(local)
     check(entry.original.production,'This track has no Studio data.')
     await readBanks(entry.local.banks,entry.original.production)
-    return arm(entry.original.production,local,true,entry.desk)
+    return arm(entry.original.production,local,true,entry.desk,entry.local.mix)
   }
   if(draft&&/^[a-z0-9-]{1,80}$/.test(draft)){
     const project=JSON.parse(sessionStorage.getItem('studio.'+draft))

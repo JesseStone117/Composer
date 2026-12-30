@@ -26,5 +26,89 @@
   "hall": {
     "bytes": 705767,
     "sha256": "33c7e155f5032108f19b02f58db2f46a046ce152efffbfbf1d3f6d85bc89bddd"
+  },
+  "bass": {
+    "bytes": 8404637,
+    "sha256": "32428be860d5880ec0dc8ddba09f04bd8648c6aa28ccc364ff0d2bf7127d09da"
+  },
+  "bassdrum": {
+    "bytes": 8004318,
+    "sha256": "1355410b08865234cc68e1e7f75b151773e98c75d45dcae1bf7d4041389ce5fb"
+  },
+  "bassoon": {
+    "bytes": 8098735,
+    "sha256": "896b709f728081f28cf294464f9d06ae618b4d57efc48a8b7831c7d74c6ff7ce"
+  },
+  "celli": {
+    "bytes": 36504047,
+    "sha256": "50bd89dfd84ee7a088f502b06247d9d4825550d724d9a05f5de65a7624297652"
+  },
+  "clarinet": {
+    "bytes": 7105921,
+    "sha256": "584b713d98f5e913228aacee4937b4f70bfa20fb740fd669b666c2883feb81f4"
+  },
+  "cymbal": {
+    "bytes": 5321216,
+    "sha256": "05f1b042a64706b0cb79eaf0d477c965291a7d147cfb90dc4038e01650bed64c"
+  },
+  "glock": {
+    "bytes": 5041439,
+    "sha256": "8c253d54ba059e4d848c38f5ff2ffd9c91512a9043e4bdf936c43fdfd1cbaf44"
+  },
+  "gong": {
+    "bytes": 3717143,
+    "sha256": "9da19148ca8b5fb6ccbc6e1a505bcc4af6db4daedd3d5474098fa7eac94b667b"
+  },
+  "horns": {
+    "bytes": 21444884,
+    "sha256": "a59d4df45b950db240c8e28dde30ca1a0b2e4abffe7592783103e313654c5513"
+  },
+  "oboes": {
+    "bytes": 6299015,
+    "sha256": "50b6a4622b894d405f792fbab254ab4cb6747e109c06a02bdf30997b21b504d9"
+  },
+  "piccolo": {
+    "bytes": 2699635,
+    "sha256": "6ef148d4c9d723cb0bcc122f9b3e01757093fc871a90e44624c503fbef723b83"
+  },
+  "snare": {
+    "bytes": 694225,
+    "sha256": "b214415ad4e3416cee255a15749b214cb99b7d18ea35571b7029a616ccf1fb27"
+  },
+  "timpani": {
+    "bytes": 13123249,
+    "sha256": "d16f24e07133e4a6f691d1497681a354e8d1025e81948051b282070585c13d0b"
+  },
+  "transverse": {
+    "bytes": 4499358,
+    "sha256": "1ba65d7d4f82ac36a7d6cadfa19ddad3593c52f1c4bf656bde3681416a05fc75"
+  },
+  "trombone": {
+    "bytes": 11044624,
+    "sha256": "f64d7d719b1800774758cbfd6acf572519b781d7fc16d4794392e6a2601ee96a"
+  },
+  "trumpet": {
+    "bytes": 14166033,
+    "sha256": "1cab167c3ce50b155b128867deb23bd35967e1bfbb4362273524c57a28289a61"
+  },
+  "tuba": {
+    "bytes": 5399219,
+    "sha256": "00b36307929e29ec4f1ed72d831574efcddbfa70d65b8417f733e4d38f25229d"
+  },
+  "violas": {
+    "bytes": 20865906,
+    "sha256": "180c600fd7e511b2a24b1bea3b7da2f41edc496f224ae16ed024079b11b1b695"
+  },
+  "violins": {
+    "bytes": 26289049,
+    "sha256": "dd638451bc1f0b657b0ee0f85ba0ac4609a21491e716f00239575c584fb4b6a6"
+  },
+  "choir": {
+    "bytes": 26673446,
+    "sha256": "0f0cffd9dbe2177ee6939dcb641a74a72b4a555b18cc263d5dc4dccfa623ed43"
+  },
+  "principal": {
+    "bytes": 25196296,
+    "sha256": "4f7859caa348d982892db4857f84b3a7fb818582339bedeeb83bf6ded7bbf987"
   }
 }

@@ -1,10 +1,17 @@
 Studio instruments
 
-The concert harp, solo violin, flute, oboe, French horn and cello section
-are recordings from Versilian Studios Chamber Orchestra Community Edition.
+The strings, brass, winds, percussion and harp use isolated notes from
+Versilian Studios Chamber Orchestra Community Edition.
 Sam Gossner and Simon Dalzell. Sample cutting by Elan Hickler.
 https://github.com/sgossner/VSCO-2-CE
 CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+
+Singers
+
+Individual sustained vowels from VocalSet by Julia Wilkins, Prem Seetharaman,
+Alison Wahl and Bryan Pardo, trimmed, tuned and combined in Composer.
+https://zenodo.org/records/1442513
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
 Measured acoustics
 

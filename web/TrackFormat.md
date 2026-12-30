@@ -25,9 +25,13 @@ The archive uses uncompressed entries in this order. Omit absent attachments.
 | `sampler.bin` | 32 MiB | Playback instrument data required by the editor |
 | `studio.zip` | 750 MiB | Optional production archive |
 | `mix.wav` | 100 MiB | Studio's 24-bit master, mutually exclusive with `mix.mp3` |
-| `studio.bin` | 64 MiB | Verified instrument and room banks for a Studio performance |
+| `studio.bin` | 384 MiB | Verified instrument and room banks for a Studio performance |
 
 Studio performances embed the validated recipe under `score.production`. The optional `desk` field carries Studio's original score and undo and redo stacks. The bank blob concatenates the required banks in sorted key order, with byte counts and SHA-256 values fixed by the installed bank manifest. These entries are optional for legacy tracks.
+
+A 44-part performance can include hundreds of MiB of recorded instruments. On opening a Studio export, **Mix check → Check master WAV** compares the SHA-256 of the freshly rendered 24-bit WAV with the WAV inside the imported file. A change to the score or WAV metadata can change the result. An MP3 or JSON import has no stored Studio WAV to compare. The check shows the new digest in that case.
+
+Small edits to a large score use a compact local history. Adjacent states share unchanged JSON text. Full exports carry the complete validated Studio score and retained history, independent of this browser cache.
 
 `public/bundle.js` exports asynchronous `packTrack({state, mix, sampler, studio, banks})`
 and `unpackTrack(blob)`. The state is plain JSON with `score` and `draft`, and

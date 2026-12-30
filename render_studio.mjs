@@ -2,7 +2,8 @@
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dirname} from 'node:path'
 import {createHash} from 'node:crypto'
-import {check,validate,toScore,RATE} from './web/public/studio/score.js'
+import {readScore} from './web/public/studio/manuscript.js'
+import {check,toScore,RATE} from './web/public/studio/score.js'
 import {unpack,needed} from './web/public/studio/performance.js'
 import {render,wave} from './web/public/studio/render.js'
 import {exportProject} from './web/public/studio/project.js'
@@ -11,7 +12,7 @@ const [input,output,...args]=process.argv.slice(2)
 check(input&&output,'node render_studio.mjs score.json output-prefix [--compare] [--maps] [--bundle] [--stems]')
 check(!args.includes('--stems')||!args.includes('--bundle'),'A recipe cannot replace audio from an external stem.')
 const source=JSON.parse(readFileSync(input,'utf8').replace(/^\uFEFF/,''))
-const score=validate(source.production??source)
+const score=readScore(source)
 const banks={},originals={}
 const base=new URL('./web/public/studio/',import.meta.url)
 const index=JSON.parse(readFileSync(new URL('banks.json',base)))
@@ -35,10 +36,10 @@ if(args.includes('--stems')){
 const {master,dry,hall,report}=render(score,banks,opts)
 mkdirSync(dirname(output),{recursive:true})
 function save(suffix,data){writeFileSync(output+suffix,data)}
-save('.wav',new Uint8Array(wave(master,score.title)))
+save('.wav',new Uint8Array(wave(master,score.title,score)))
 if(dry){
-  save('-Dry.wav',new Uint8Array(wave(dry,score.title+' · Players')))
-  save('-Room.wav',new Uint8Array(wave(hall,score.title+' · Room')))
+  save('-Dry.wav',new Uint8Array(wave(dry,score.title+' · Players',score)))
+  save('-Room.wav',new Uint8Array(wave(hall,score.title+' · Room',score)))
 }
 const doc=toScore(score)
 if(opts.stems)delete doc.production

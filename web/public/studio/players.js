@@ -1,0 +1,208 @@
+// Native performance of multiple recorded layers. The seed is score data.
+// There is no sample lookup outside the instrument's verified bank.
+import {RATE,at,shape,gain,db,clamp,check} from './score.js'
+import {isBow,isShort,layerSpec,layerNames} from './sections.js'
+import {microphone,cubic} from './performance.js'
+
+function random(k){
+  let x=Math.imul(k^0x31cb2187,0x45d9f3b)
+  x=Math.imul(x^(x>>>16),0x45d9f3b)
+  return ((x^(x>>>16))>>>0)/2147483648-1
+}
+const noJoin=(voice,n)=>!n||isShort(voice,n.layer)
+function edge(p,a,b){
+  if(noJoin(p.voice,a)||noJoin(p.voice,b)||Math.abs(a.t+a.d-b.t)>.012)return null
+  const d=Math.min(a.d,b.d)
+  const length=Math.min((b.join??p.join)*.001,d*.41)
+  if(!length)return null
+  const change=clamp((b.handoff??0)*.001,-d*.2,d*.2)
+  return {length,change}
+}
+
+export function cast(bank,p,n,index,layer=n.layer,primary=true){
+  const choices=bank.filter(s=>(s.layer||0)===layer)
+  check(choices.length,'This part has no recordings for the selected articulation.')
+  if(primary&&n.sample){
+    const name=layerSpec(p.voice,layer).takes[n.sample-1]
+    const sample=choices.find(s=>s.source===name)
+    check(sample,'The selected recording is missing.')
+    return [sample]
+  }
+  const options=primary&&n.take?choices.filter(s=>s.root===n.take):choices
+  check(options.length,'Check the recorded pitch.')
+  const choir=p.voice==='choir'
+  const seed=(p.seed??0)+index
+  const sort=(s,k)=>Math.abs(s.root-n.p)+(choir?.43*random(k+seed*131):0)
+  const ordered=options.map((s,i)=>({s,score:sort(s,i)})).sort((a,b)=>a.score-b.score)
+  if(!choir){
+    const same=ordered.filter(x=>x.s.root===ordered[0].s.root)
+    return [same[seed%same.length].s]
+  }
+  const found=[],names=new Set()
+  for(const {s} of ordered){
+    if(names.has(s.singer)||found.length&&Math.abs(s.root-n.p)>Math.abs(found[0].root-n.p)+4)continue
+    found.push(s)
+    names.add(s.singer)
+    if(found.length>=(n.singers??p.singers??4))break
+  }
+  return found
+}
+
+const quarter=Math.PI/2
+const pole=1-Math.exp(-2*Math.PI*2240/RATE)
+const swing=t=>Math.sin(clamp(t,0,1)*quarter)
+
+// A crossfade inside a short vowel uses two original regions of that vowel.
+// Two independent positions prevent a pitch jump where the loop wraps.
+function read(s,j,a,ix,f){
+  const x=cubic(s,j,f)
+  return ix>0?x*Math.cos(a)+cubic(s,ix,f)*Math.sin(a):x
+}
+// Loudness averaged through a decay can hide a much louder initial pluck.
+// Compare the loudest overlapping 10 ms mono window to the calibrated body.
+// Leave the first 4 dB alone. Trim this take as a whole, preserving its attack.
+export function attackTrim(sample,position,amount){
+  if(!amount)return 0
+  const end=Math.min(position+Math.round(.17*RATE),sample.frames-441)
+  let high=0
+  for(let i=position;i<=end;i+=220){
+    let power=0
+    for(let j=i;j<i+441;j++){
+      const v=(sample.left[j]+sample.right[j])*.5
+      power+=v*v
+    }
+    high=Math.max(high,power)
+  }
+  return amount*clamp(db(Math.sqrt(high/441))-sample.level-4,0,16)
+}
+
+function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links){
+  const {startAt,before,after,offset,ordinaryEnd}=links
+  const [l,r]=audio,choir=p.voice==='choir',bow=isBow(p.voice)
+  const shot=s.oneShot||p.voice==='harp'
+  const seed=(p.seed??0)*3863+(ordinal+1)*899+voice*131+(second?7:0)
+  const drift=choir?(p.detune??6)*random(seed+21):0
+  // Adjacent notes share the handoff. Jitter the starts of disconnected vowels
+  // and stagger individual releases. Keep the section on the conductor's beat.
+  const delay=choir?Math.min(n.d*.16,(p.scatter??43)*.001):0
+  const start=Math.max(0,Math.round((startAt+(before?0:random(seed+2)*delay))*RATE)-offset)
+  const end=Math.min(l.length,Math.round((ordinaryEnd-(after?0:(p.stagger??.6)*delay*(1+random(seed+65))))*RATE)-offset)
+  const dur=(end-start)/RATE
+  if(dur<.003)return
+  const speed0=2**((n.p-s.root)/12)
+  // Keep articulated shorts crisp on a desk whose default is a long bow.
+  // Percussion and harp use the player's attack, including custom settings.
+  const playerAttack=shot&&layerNames(p.voice).some((_,i)=>!isShort(p.voice,i))?1:p.attack
+  const engage=before||Math.min((n.attack??playerAttack)*.001,dur*.46)
+  const release=after||Math.min((n.release??p.release)*.001,dur*(shot?.45:.65))
+  const attack=Math.max(.00032,engage)
+  const startBias=choir?.03+.048*(random(seed+13)+1):before?.35+(1+random(seed+92))*.154:0
+  const skip=n.offset||(shot?0:Math.max(0,startBias+s.attack*.001*(before?1.04:.48)-.026))
+  const pos0=Math.max(1,s.onset+Math.round(skip*RATE))
+  check(pos0<s.frames-128,'Choose an earlier take offset for '+p.name+'.')
+  const mic=microphone(s,pos0,dur*speed0,p.anchor)
+  const strength=clamp(-36-(shot?s.level:mic.level),-24,24)*p.levelMatch
+  const trim=shot?attackTrim(s,pos0,p.attackMatch):0
+  const amp=n.g*gain(9+strength-trim)/Math.sqrt(voices)
+  const cents=n.cents+p.pitch+drift-s.cents*p.calibration
+  const arc=n.shape,control=bow?(n.bow??p.bow??0):0,contact=bow?(n.contact??p.contact??0):0
+  const soften=bow?clamp(s.treble+14,0,11)*p.soften:0
+  const jitter=voices>1?(voice/(voices-1)-.5)*.78:0
+  const pan=clamp((n.pan??0)+jitter,-1,1)
+  const pl=Math.sqrt(1-pan),pr=Math.sqrt(1+pan)
+  const stability=n.stability??p.stability??.74
+  const ext=Math.min(.18*RATE,Math.floor(s.frames*.08))
+  const boundary=shot?s.frames-3:s.frames-Math.round(ext)
+  const period=Math.round(Math.min(RATE*(2.18+random(seed+83)*.22),boundary*.66))
+  const overlap=Math.round(Math.min(period*.38,(boundary-period)*.64,.37*RATE))
+  const reset=boundary-overlap
+  check(shot||pos0<boundary-overlap,'Move the sample offset before the sustaining loop in '+p.name+'.')
+  const vib=n.vibrato??p.vibrato
+  let pos=pos0,loL=0,loR=0,peak=0,sum=0,looped=false,level=0,hi=1,dlevel=0,dhi=0,speed=speed0
+  const strengthAt=u=>{
+    const t=u*dur
+    const touch=1-contact*.48*Math.exp(-t/.041)
+    const pressure=shape(arc,u,1)
+    const bowPressure=1+control*(.14*Math.sin(Math.PI*u)-.09*(2*u-1))
+    const colour=shape(n.blend,u,u)
+    const layerGain=n.second===undefined?1:second?swing(colour):swing(1-colour)
+    return amp*pressure*bowPressure*touch*layerGain*gain(n.accent*Math.exp(-t/.092)+at(n.fader,t,0))
+  }
+  const shine=u=>gain(shape(n.tone,u,0)-soften+
+    (bow?(2.8+control*3)*(shape(arc,u,1)-1)+contact*5*Math.exp(-u*dur/.052):0)+
+    (choir?clamp((s.root-n.p)*.46,-3.7,3.7):0))
+  level=strengthAt(0);hi=shine(0)
+  for(let t=start;t<end;t++){
+    const frame=t-start
+    if(shot&&pos>=boundary)break
+    if((frame&31)===0){
+      const u=frame/(end-start),time=frame/RATE,next=Math.min(1,(frame+32)/(end-start))
+      const slide=n.slide*(1-clamp(time/Math.min(.16,.46*dur),0,1))**2
+      const buzz=vib*clamp((time-p.delay)/.23,0,1)*Math.sin(time*p.rate*Math.PI*2+.35*Math.sin(9*time)+voice)
+      const contour=s.trace?shape(s.trace,pos/s.frames,0):0
+      const transition=before&&control?control*links.slide*(1-clamp(time/(before+.036),0,1))**2:0
+      speed=speed0*2**((cents+slide+transition+shape(n.bend,u,0)+buzz-stability*contour)/1200)
+      dlevel=(strengthAt(next)-level)/32;dhi=(shine(next)-hi)/32
+    }
+    const j=Math.floor(pos),f=pos-j
+    const cross=!shot&&pos>=reset
+    let left,right
+    if(cross){
+      const amount=quarter*(pos-reset)/overlap
+      left=read(s.left,j,amount,j-period,f)
+      right=read(s.right,j,amount,j-period,f)
+      looped=true
+    }else{
+      left=cubic(s.left,j,f);right=cubic(s.right,j,f)
+    }
+    const final=shot?swing((boundary-pos)/Math.min(412,boundary*.05)):1
+    const taper=swing(frame/(RATE*attack))*swing((end-1-t)/(RATE*Math.max(.003,release)))*final
+    loL+=pole*(left-loL);loR+=pole*(right-loR)
+    left=(loL+(left-loL)*hi)*level*taper;right=(loR+(right-loR)*hi)*level*taper
+    const mid=(left+right)*.5,side=((left-right)*.5-mic.slope*mid)*mic.scale
+    const a=(mid+side)*pl,b=(mid-side)*pr
+    l[t]+=a;r[t]+=b
+    if(wet){wet[0][t]+=a*(n.send??1);wet[1][t]+=b*(n.send??1)}
+    sum+=a*a+b*b;peak=Math.max(peak,Math.abs(a),Math.abs(b))
+    pos+=speed
+    if(!shot&&pos>=boundary)pos-=period
+    level+=dlevel;hi+=dhi
+  }
+  const flags=[]
+  if(!s.unpitched&&Math.abs(n.p-s.root)>(choir?6:4))flags.push('Large pitch shift')
+  if(looped&&!choir)flags.push('Extended sustain')
+  if(vib>12&&s.spread>6)flags.push('Two vibratos')
+  return {root:s.root,layer,source:s.source??p.voice+' '+s.root,offset:pos0/RATE,
+    startFrame:start+offset,frames:end-start,attack,release,join:before,
+    correction:-s.cents*p.calibration+drift,spread:s.spread,match:strength,attackTrim:trim,soften,looped,treble:s.treble,
+    fundamental:s.fundamental,pickup:s.attack,micBalance:mic.balance,sideTrim:db(mic.scale),projection:mic.slope,
+    peak:db(peak),rms:db(Math.sqrt(sum/Math.max(1,2*(end-start)))),flags}
+}
+
+export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity){
+  const prev=p.notes[i-1],next=p.notes[i+1]
+  const left=edge(p,prev,n),right=edge(p,n,next)
+  const before=left?.length??0,after=right?.length??0
+  const lag=((n.shift??0)+(p.shift??0))*.001
+  const gap=after?0:Math.min(p.breath*.001,n.d*.4)
+  const slide=prev?clamp((prev.p-n.p)*8,-28,28):0
+  const startAt=n.t+lag-before/2+(left?.change??0)
+  const ordinaryEnd=Math.min(damp,n.t+n.d+lag+after/2+(right?.change??0)-gap)
+  const links={before,after,startAt,ordinaryEnd,offset,slide}
+  const played=[]
+  for(const layer of n.second===undefined?[n.layer]:[n.layer,n.second]){
+    const voices=cast(bank,p,n,i,layer,layer===n.layer)
+    for(let k=0;k<voices.length;k++){
+      const info=instrument(audio,wet,p,n,voices[k],layer,layer!==n.layer,k,voices.length,i,links)
+      if(info)played.push(info)
+    }
+  }
+  const main=played[0]
+  check(main,'Note falls outside its part. Reduce the timing offset for '+p.name+'.')
+  const flags=[...new Set(played.flatMap(x=>x.flags))]
+  if(p.voice==='harp'&&damp<n.t+n.d+lag-.00001)flags.push('Harp string damped before the next pluck')
+  if(Math.max(...played.map(x=>x.peak))<-115&&n.g>0)flags.push('Silent take')
+  if(!isShort(p.voice,n.layer)&&prev&&prev.t+prev.d>n.t+.012)flags.push('Overlapping players')
+  return {...main,p:n.p,t:n.t,d:n.d,flags,players:played.map(({source,startFrame,frames,correction,offset})=>
+    ({source,startFrame,frames,correction,offset}))}
+}

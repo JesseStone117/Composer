@@ -1,12 +1,9 @@
 import {RATE,validate,check,db,at} from './score.js'
-import {stereo,add,analyse,applyMap,bands,hop,convolve,image} from './dsp.js'
-import {perform,seat} from './performance.js'
-import {finish,measure,mixPart,planBalance,sameLevel} from './balance.js'
+import {add,bands,hop,convolve,image} from './dsp.js'
+import {finish,measure,sameLevel} from './balance.js'
+import {ensemble} from './ensemble.js'
+import {processChain} from './console.js'
 
-function masked(stats,plan){
-  if(!plan.map.some(v=>v!==0))return stats
-  return applyMap(stats,plan.map)
-}
 function tail(audio){
   const n=audio[0].length
   let last=0
@@ -19,62 +16,31 @@ function tail(audio){
 }
 export function render(raw,banks,{progress=()=>{},maps=false,stems=null,comparisons=true}={}){
   const score=validate(raw),m=score.master
-  const n=Math.round(score.duration*RATE),solo=score.parts.some(p=>p.solo)
-  const playing=score.parts.map(p=>!p.mute&&(!solo||p.solo))
-  const tracks=score.parts.map((p,i)=>({index:i,p})).filter(({index})=>playing[index])
-  const parts=tracks.map(x=>x.p)
-  const dry=stereo(n),send=stereo(n),direct=stereo(n)
-  const notes=[],stats=[],cache=[]
-  const keep=n*parts.length<=5200000
-  function performPart(i){
-    const {index,p}=tracks[i]
-    if(stems){
-      const stem=stems[index]
-      check(stem?.length===2&&stem.every(ch=>ch.length===n&&ch.every(Number.isFinite)),
-        'Each part needs two finite channels of exactly the score duration.')
-      return {audio:stem.map(ch=>ch.slice()),log:[]}
-    }
-    return perform(p,n,banks[p.voice])
-  }
-  for(let i=0;i<parts.length;i++){
-    progress('Playing '+parts[i].name)
-    const {audio,log}=performPart(i)
-    seat(audio,parts[i])
-    if(keep)cache.push(audio)
-    add(dry,audio)
-    stats.push(analyse(audio));notes.push(log)
-  }
-  progress('Checking harmonics and balance')
-  const plan=parts.length?planBalance(parts,stats,m):[]
-  stats.length=0
-  const reports=[]
-  for(let i=0;i<parts.length;i++){
-    const audio=keep?cache[i]:seat(performPart(i).audio,parts[i])
-    const fixed=masked(audio,plan[i])
-    mixPart(fixed,parts[i],direct,send)
-    reports.push({index:tracks[i].index,name:parts[i].name,notes:notes[i],...plan[i].diagnosis})
-    cache[i]=null
-  }
+  const n=Math.round(score.duration*RATE),chain=[]
+  const {parts,tracks,plan,dry,send,direct,reports}=ensemble(score,banks,stems,progress,maps,chain)
   progress('Placing the players')
-  if(m.space&&parts.some(p=>p.send))add(direct,convolve(send,banks.hall,m))
+  if(m.space&&parts.some(p=>p.send))
+    add(direct,processChain(convolve(send,banks.hall,m),m,'room',chain,progress))
   const endPeak=tail(direct)
   tail(dry)
   const print=image(direct,m)
   const wet=measure(direct)
   const master=print===direct&&comparisons?direct.map(x=>x.slice()):print
-  const control=finish(master,m,print===direct?wet:measure(master))
+  processChain(master,m,'master',chain,progress)
+  const control=finish(master,m,print===direct&&!m.chain?.length?wet:measure(master))
   const result=measure(master)
   check(Number.isFinite(result.peak)&&Number.isFinite(result.lufs),'Non-finite master output.')
   const close=measure(dry)
   const warnings=[]
   if(control.maximum>2)warnings.push('Heavy peak control. Reduce the drive or the loudest attack.')
-  if(endPeak+control.input+at(m.ride,score.duration-.05,0)>-43)
+  const tailWarning=endPeak+control.input+at(m.ride,score.duration-.05,0)>-43
+  if(tailWarning)
     warnings.push('The room is still sounding at the cut. Leave more tail or shorten the last note.')
   if(result.correlation<0&&result.peak>-90)warnings.push('Check mono playback. The two sides partially cancel.')
   if(Math.abs(result.balance)>4)warnings.push('Check the seating. One side is more than 4 dB louder.')
   if(result.peak<-90)warnings.push('Nothing audible. Check mute, solo and note levels.')
   const report={format:'composer-studio-report-1',rate:RATE,frames:n,
-    parts:reports,dry:close,hall:wet,final:result,control,endPeak,warnings}
+    parts:reports,chain,source:stems?'external stems':'score and instrument banks',dry:close,hall:wet,final:result,control,endPeak,tailWarning,warnings}
   if(maps)report.automation={hz:bands,hop,firstFrame:-hop,
     parts:plan.map(({map},i)=>({index:tracks[i].index,gains:Array.from(map,v=>Math.round(v*10000)/10000)}))}
   // One constant trim per take. Do not let louder automatically win.
@@ -88,7 +54,9 @@ export const credits='VSCO 2 CE, Sam Gossner and Simon Dalzell, sample cutting b
   'www.untref.edu.ar, Leandro Rodiño, Alejandro Bidondo and Nahuel Cacavelos. '+
   'https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/ '+
   'CC BY 4.0 https://creativecommons.org/licenses/by/4.0/'
-export function wave(audio,title){
+export const vocalCredits=' Vocals from isolated long vowels in VocalSet, Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo, '+
+  'https://zenodo.org/records/1442513 · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Cropped, retuned and layered.'
+export function wave(audio,title,score){
   const n=audio[0].length
   const enc=new TextEncoder()
   const text=(key,value)=>{
@@ -99,7 +67,7 @@ export function wave(audio,title){
     chunk.set(bytes,8)
     return chunk
   }
-  const name=text('INAM',title),attr=text('ICMT',credits)
+  const name=text('INAM',title),attr=text('ICMT',credits+(score?.parts.some(p=>p.voice==='choir')?vocalCredits:''))
   const size=n*6,info=name.length+attr.length+4
   const buf=new ArrayBuffer(44+size+8+info),v=new DataView(buf),bytes=new Uint8Array(buf)
   const tag=(offset,s)=>bytes.set(enc.encode(s),offset)

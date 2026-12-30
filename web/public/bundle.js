@@ -8,7 +8,7 @@ const schema = [
   ['sampler', 'sampler.bin', 32 * MiB, 'application/octet-stream'],
   ['studio',  'studio.zip', 750 * MiB, 'application/zip'],
   ['wave',    'mix.wav',    100 * MiB, 'audio/wav'],
-  ['banks',   'studio.bin',  64 * MiB, 'application/octet-stream'],
+  ['banks',   'studio.bin', 384 * MiB, 'application/octet-stream'],
 ]
 const MAX_MANIFEST = 16384
 // A WAV replaces the MP3. A well-formed archive never has both.

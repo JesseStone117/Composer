@@ -64,6 +64,19 @@
       <button class="fit" id="fit" title="Fit the full score">Fit</button>
       <button class="square" id="zoomIn" aria-label="Zoom in" data-icon="plus"></button>
     </div>
+    <div class="studioNavigation">
+      <select id="jumpPart" aria-label="Jump to part"></select>
+      <button class="slim outline" id="density" aria-pressed="false" title="Show more parts in the timeline">Compact</button>
+      <div class="spring"></div>
+      <select id="region" title="A rehearsal rebuilds a short passage and measures its own loudness." aria-label="Render length">
+        <option value="0">Full performance</option>
+        <option value="8">Rehearse 8 s</option>
+        <option value="18">Rehearse 18 s</option>
+      </select>
+      <button class="slim outline" id="cue">From cursor</button>
+      <button class="slim outline" id="hold" aria-pressed="false" title="Make several edits before rendering">Hold edits</button>
+      <button id="renderNow" class="primary slim">Render</button>
+    </div>
     <div id="arrange">
       <div class="row timeRow"><div class="trackName" id="players">Parts</div><div id="ruler" aria-label="Timeline"></div></div>
       <div id="tracks"></div>
@@ -86,6 +99,11 @@
     </section>
     <aside class="surface">
       <div class="bar meterHead"><h2>Mix check</h2><span class="spring"></span><small>Master</small></div>
+      <div id="activity" hidden>
+        <div class="bar"><strong>Rendering</strong><span class="spring"></span><time id="elapsed"></time></div>
+        <p id="activityName"></p>
+        <small>Large scores can take a few minutes. Choose a rehearsal above to work on a short passage.</small>
+      </div>
       <div id="meters"></div>
       <div id="analysis"></div>
     </aside>
@@ -98,7 +116,7 @@
   <form id="projectForm">
     <h2 id="projectHeading">Score settings</h2>
     <label>Title <input id="name" type="text" maxlength="72" required></label>
-    <label>Length in seconds <input id="seconds" min="1" max="360" step=".001" type="number" required></label>
+    <label>Length in seconds <input id="seconds" min="1" max="360" step="any" type="number" required></label>
     <p id="formHint"></p>
     <div class="bar"><button id="cancel" type="button">Cancel</button><span class="spring"></span>
       <button id="accept" class="primary">Save</button></div>
@@ -108,6 +126,8 @@
   <h2>In the Studio</h2>
   <p>Pick a part, then double-click its lane or use <strong>Add note</strong>. Drag a note to move it. Select it to change pitch, timing, pressure and the recorded take. For a connected bow, start the next note where the previous one ends.</p>
   <p>Shape individual sounds under <strong>Note</strong>. Set tuning, articulation and seating under <strong>Player</strong>. In <strong>Phrases</strong>, place points on a curve to control the part across several notes. <strong>Mix</strong> sets the hall, balance and master.</p>
+  <p>Use the part menu to jump between sections. To work on a few bars, seek to a passage and choose <strong>Rehearse 8 s</strong> or <strong>Rehearse 18 s</strong>. <strong>Hold edits</strong> lets you make several changes before pressing <strong>Render</strong>. Return to <strong>Full performance</strong> for the final print.</p>
+  <p>Under <strong>Mix</strong>, choose <strong>Section mixer</strong> for the instrument families or <strong>Processing stages</strong> for timed adjustments. Bypass a stage to hear its contribution after rendering.</p>
   <p>Listen to the players, the hall and the master at matched loudness. <strong>Inspect</strong> explains corrections and reveals the source take. Solo or mute any part. Press Space to play, L to loop or Home to rewind.</p>
   <p>Your edits stay in this browser. Export <strong>Full track</strong> before switching projects. It includes the score, instrument banks and a 24-bit mix. The smaller Studio score needs the same version of the instruments.</p>
   <form method="dialog"><button class="primary">Got it</button></form>

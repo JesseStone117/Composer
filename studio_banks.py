@@ -63,8 +63,10 @@ def pack(name, takes):
     pcm = bytearray()
     for x, meta in takes:
         scale = np.max(abs(x)) / 32760
-        if not (0 < scale < 1 and x.ndim == 2 and x.shape[1] == 2):
+        if not (0 < scale < 1 and x.ndim == 2 and x.shape[1] in (1,2)):
             raise ValueError('Bad bank entry')
+        if x.shape[1]==1:
+            meta=dict(meta,channels=1)
         header['takes'].append(dict(meta, frames=len(x), scale=float(scale)))
         pcm.extend(np.rint(x/scale).astype('<i2').tobytes())
     info = json.dumps(header, separators=(',', ':')).encode('ascii')
@@ -100,7 +102,7 @@ def main():
             raise ValueError(f'Verify source and checksum for {file}')
 
     DEST.mkdir(exist_ok=True)
-    index = {}
+    index = json.loads((DEST/'banks.json').read_bytes()) if (DEST/'banks.json').exists() else {}
     for voice, key in VOICES.items():
         takes = []
         for root, path in sorted(library[key]):

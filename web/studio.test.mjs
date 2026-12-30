@@ -39,7 +39,8 @@ test('every shipped bank has the expected samples, rate, sizes and hashes',()=>{
     assert.deepEqual([...new Set(takes.map(t=>t.root))],roots[k])
     for(const s of takes){
       assert(Math.abs(s.cents)<66&&s.spread>=0)
-      assert(s.frames>3*RATE&&s.level<0&&s.onset>=0)
+      assert(s.frames>(s.oneShot?.35:s.singer?1:3)*RATE&&s.level<0&&s.onset>=0&&s.onset<s.frames-128)
+      if(s.singer)assert(s.trace.length>90&&s.trace.every(Number.isFinite))
     }
     if(k==='violin')for(const v of takes.filter(t=>!t.layer))
       assert(takes.some(t=>t.root===v.root&&t.layer===1))

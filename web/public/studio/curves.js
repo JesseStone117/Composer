@@ -102,7 +102,7 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
     value.append(editNumber(label+' value',v,lo,hi,.01,x=>{series[i][1]=x;save()}))
     bar.append(value)
     if(even){
-      const size=picker('Number of expression points',Array.from(new Set([count,3,5,7,9,13,17,25,33])).sort((a,b)=>a-b)
+      const size=picker('Number of expression points',Array.from(new Set([count,...Array.from({length:63},(_,i)=>i+2)])).sort((a,b)=>a-b)
         .map(j=>[j,j+' points']),count,m=>change(()=>{
           const values=series.map(pt=>pt[1])
           owner[key]=Array.from({length:+m},(_,j)=>shape(values,j/(m-1),base))
@@ -110,7 +110,7 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
       bar.append(size)
     }else{
       const add=button('At cursor',()=>{
-        const time=clamp(round(state.t),0,seconds)
+        const time=clamp(round(state.t-(key==='fader'?owner.t:0)),0,seconds)
         const other=series.findIndex(s=>Math.abs(s[0]-time)<1e-4)
         if(other>=0)return pick(other)
         series.push([time,at(series,time,base)])

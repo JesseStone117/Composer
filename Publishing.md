@@ -20,6 +20,17 @@ The publisher checks the host and service, drops privileges to the service accou
 
 Match the duration in the JSON to the MP3 before uploading. Each piece can be up to 100 MiB with base64 encoding. The catalog can be up to 2 MiB. To update the one built-in note-only study, use `node publish.mjs private/study.json --public --study --ssh $composerHost`. This replaces its existing note data and has a limit of 4 KiB.
 
+## Publish a verified orchestral performance
+
+Start with the native manuscript and WAV from the [orchestral guide](Orchestra.md). Generate a fresh verification receipt with `node verify_render.mjs manuscript.json private/Take.wav private/Take.proof.json`. Publish the expanded `-Score.json` and MP3 using the steps above. For a companion ZIP that includes both the manuscript and the receipt, run this in Python, using the ID from the upload.
+
+```python
+from studio import archive
+archive('private/Take', piece_id, manuscript='manuscript.json', proof='private/Take.proof.json')
+```
+
+The packager expands the manuscript, checks it against the performance, and verifies the manifest and WAV hashes. Review this ZIP before publishing it. The receiver reads the fixed number of bytes of the trusted local publishing script from SSH standard input. Only the remaining bytes are treated as upload data. This keeps the command line short even with the full validation code on Windows.
+
 ## Local rehearsal
 
 ```powershell

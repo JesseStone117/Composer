@@ -19,6 +19,16 @@ _PROGRAMS = {
     'flutes': 73, 'clarinets': 71, 'oboes': 68, 'english-horn': 69, 'bassoons': 70,
     'horn': 60, 'trumpet': 56, 'trombone': 57, 'glockenspiel': 9, 'timpani': 47,
 }
+# Studio lanes have stable IDs ('part-4'), independent of editable names.
+# Map their native instrument instead of guessing from a display name.
+_STUDIO_PROGRAMS = {
+    'principal': 40, 'violin': 40, 'violins': 48, 'viola': 41, 'violas': 41,
+    'cello': 42, 'celli': 42, 'bass': 43, 'harp': 46, 'glock': 9, 'choir': 52,
+    'flute': 73, 'transverse': 73, 'piccolo': 72, 'clarinet': 71, 'bassoon': 70,
+    'oboe': 68, 'oboes': 68, 'horn': 60, 'horns': 60, 'trumpet': 56,
+    'trombone': 57, 'tuba': 58, 'timpani': 47,
+}
+_STUDIO_DRUMS = {'bassdrum', 'snare', 'cymbal', 'gong'}
 _DRUMS = ('bass-drum', 'snares', 'timpani-', 'crash', 'suspended', 'cymbal-', 'gong')
 _CHANNELS = tuple(ch for ch in range(16) if ch != 9)
 _TEMPO = (0, 0, b'\xff\x51\x03\x07\xa1\x20')  # 500,000 us per quarter, 500 ticks per quarter
@@ -107,10 +117,13 @@ def _render(score, lead):
     gains = [n['g'] for lane in lanes for n in lane['notes'] if n.get('g', 0) > 0]
     reference = median(gains) if gains else 1.
     port, used, drum_port = 0, 0, 0
+    studio = {'part-'+str(i+1): part['voice']
+              for i,part in enumerate(score.get('production',{}).get('parts',[]))}
     for lane in lanes:
         events = clock.copy() if lead else []
         slug = lane['id']
-        drums = slug.startswith(_DRUMS)
+        family = studio.get(slug)
+        drums = family in _STUDIO_DRUMS if family else slug.startswith(_DRUMS)
         notes = list(_knots(lane['notes'], duration))
         voices = 1 + max((row[3] for row in notes), default=0)
         if drums:
@@ -120,7 +133,8 @@ def _render(score, lead):
             if used + voices > len(_CHANNELS) and used:
                 port, used = port+1, 0
             destinations = []
-            program = 0 if lead else next((v for k, v in _PROGRAMS.items() if slug.startswith(k)), 48)
+            fallback = next((v for k, v in _PROGRAMS.items() if slug.startswith(k)), 48)
+            program = 0 if lead else _STUDIO_PROGRAMS.get(family, fallback)
             for _ in range(voices):
                 if used == len(_CHANNELS):
                     port, used = port+1, 0

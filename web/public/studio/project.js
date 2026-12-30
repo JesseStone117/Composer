@@ -1,3 +1,4 @@
+import {readScore} from './manuscript.js'
 import {packTrack,unpackTrack} from '../bundle.js'
 import {restoreTrack} from '../session.js'
 import {samplerBlob} from '../sampler.js'
@@ -16,7 +17,7 @@ export function stateFor(raw){
 export async function exportProject(raw,master,assets={}){
   const state=stateFor(raw)
   if(assets.desk)state.desk=assets.desk
-  const mix=new Blob([wave(master,state.score.title)],{type:'audio/wav'})
+  const mix=new Blob([wave(master,state.score.title,state.score.production)],{type:'audio/wav'})
   const banks=assets.banks??await packBanks(state.score.production)
   const sampler=assets.sampler??await samplerBlob()
   const data={state,mix,banks,sampler}
@@ -27,11 +28,12 @@ export async function importProject(file){
   if(file.name?.toLowerCase().endsWith('.json')){
     check(file.size<=24*1024*1024,'Choose a smaller Studio score.')
     const parsed=JSON.parse(await file.text())
-    return {score:validate(parsed.production??parsed)}
+    return {score:readScore(parsed)}
   }
   const data=await unpackTrack(file)
   const track=restoreTrack('draft-studio',data)
   check(track.original.production,'This is an older track. Open it in the library to work with its lead.')
   await readBanks(data.banks,track.original.production)
-  return {score:validate(track.original.production),desk:track.desk}
+  return {score:validate(track.original.production),desk:track.desk,
+    checkWave:data.mix?.type==='audio/wav'?data.mix:null}
 }

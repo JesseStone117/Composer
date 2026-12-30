@@ -1,15 +1,14 @@
 import {validate,check} from './score.js'
 import {needed} from './performance.js'
 
-const cache=new Map()
+const cache=new Map(),loading=new Map()
 let manifest
 const url=name=>new URL(name,import.meta.url)
 async function index(){
-  if(!manifest){
-    const r=await fetch(url('banks.json'))
+  manifest??=fetch(url('banks.json')).then(r=>{
     check(r.ok,'Studio instruments are unavailable.')
-    manifest=await r.json()
-  }
+    return r.json()
+  }).catch(err=>{manifest=undefined;throw err})
   return manifest
 }
 async function verify(bytes,info,name){
@@ -21,9 +20,15 @@ async function verify(bytes,info,name){
 }
 export async function loadBank(name){
   if(cache.has(name))return cache.get(name)
+  if(!loading.has(name))loading.set(name,download(name).finally(()=>loading.delete(name)))
+  return loading.get(name)
+}
+async function download(name){
   const files=await index()
   check(Object.hasOwn(files,name),'Unknown instrument.')
-  const r=await fetch(url(name+'.bin'))
+  const path=url(name+'.bin')
+  path.searchParams.set('v',files[name].sha256.slice(0,16))
+  const r=await fetch(path)
   check(r.ok,'Could not load the '+name+' recordings.')
   const data=await verify(await r.arrayBuffer(),files[name],name)
   cache.set(name,data)

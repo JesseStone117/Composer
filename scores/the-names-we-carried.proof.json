@@ -1,0 +1,169 @@
+{
+  "format": "composer-render-check-1",
+  "title": "The Names We Carried",
+  "inputFormat": "composer-manuscript-1",
+  "source": "score and instrument banks",
+  "scoreSha256": "4294f21c764b5903d2287daf800550a182afe5ada67fb6ef5ccb71567ce382c0",
+  "expandedScoreSha256": "59614e6c188df909cb320e792cefa77a4597a6112b073847a7bd43c92aad6f20",
+  "node": "v26.12.1",
+  "permissions": {
+    "read": "verifier, package metadata, engine, input score, bank index and listed banks",
+    "write": false,
+    "network": false,
+    "children": false,
+    "workers": false,
+    "addons": false
+  },
+  "rate": 44100,
+  "frames": 6384506,
+  "parts": 44,
+  "notes": 2063,
+  "choirEntries": 299,
+  "singerPerformances": 1127,
+  "stagesProcessed": 11,
+  "mapCells": 0,
+  "warnings": [],
+  "wavBytes": 38307740,
+  "wavSha256": "0d4a2d0d6f356527a522d8b227abc1c36f70c8cdbdc6d68f4442b990dc75a8b8",
+  "engine": {
+    "manuscript.js": "16483428f91fd823c18f08cf3cc63ad42f7c2810b29536c7ffd585bf46445f04",
+    "score.js": "45dc9c21a9d31ba1e1e717b5e535efecb5636e61ee3bb3a3a7c0425d673ae850",
+    "sections.js": "1e4b242d755d7f15df9373e7464eeec8ccc1bf39f411310b9d52a99b7c111d70",
+    "takes.js": "cf39743e71a847aad2818ba97e6ffa8cbe5226437cfb9d9f48f73d003bf50f76",
+    "performance.js": "c55fa537f451356f30775b6e93268cce6c0a8ff7acdb4318d25701589134f471",
+    "players.js": "690ad21ff8c770872ecf3348e191f7a3ed632d7e46daf00817441dad00b9e0f9",
+    "ensemble.js": "9541877fafec40424fea8fa1233332f3514a1389e879070ef7fb3ff67934b660",
+    "balance.js": "d0385d6921dacb443eb71b3839f49e89478273bed3aa7802f74b6641f198b29d",
+    "console.js": "1c43588ced294ddb3961c38a4ee40ee37a2cc823af01bf83207140430d65fa48",
+    "dsp.js": "56b9402511b159e256ab56534cb2acd287bbb2b58aaf8dca254ec9d809de306f",
+    "render.js": "bf82d2cc5f20c50339ec055810b59eaa1ca8441384dfdce08a0aae2eb78b1a63"
+  },
+  "banks": {
+    "bass": {
+      "sha256": "32428be860d5880ec0dc8ddba09f04bd8648c6aa28ccc364ff0d2bf7127d09da",
+      "bytes": 8404637,
+      "takes": 13
+    },
+    "bassdrum": {
+      "sha256": "1355410b08865234cc68e1e7f75b151773e98c75d45dcae1bf7d4041389ce5fb",
+      "bytes": 8004318,
+      "takes": 7
+    },
+    "bassoon": {
+      "sha256": "896b709f728081f28cf294464f9d06ae618b4d57efc48a8b7831c7d74c6ff7ce",
+      "bytes": 8098735,
+      "takes": 9
+    },
+    "celli": {
+      "sha256": "50bd89dfd84ee7a088f502b06247d9d4825550d724d9a05f5de65a7624297652",
+      "bytes": 36504047,
+      "takes": 62
+    },
+    "choir": {
+      "sha256": "0f0cffd9dbe2177ee6939dcb641a74a72b4a555b18cc263d5dc4dccfa623ed43",
+      "bytes": 26673446,
+      "takes": 123
+    },
+    "clarinet": {
+      "sha256": "584b713d98f5e913228aacee4937b4f70bfa20fb740fd669b666c2883feb81f4",
+      "bytes": 7105921,
+      "takes": 8
+    },
+    "cymbal": {
+      "sha256": "05f1b042a64706b0cb79eaf0d477c965291a7d147cfb90dc4038e01650bed64c",
+      "bytes": 5321216,
+      "takes": 5
+    },
+    "flute": {
+      "sha256": "cbbb144bbcda0cb6621fc4c5ac114f33ce6101a6ee7670b04c8d31a84ec5e14c",
+      "bytes": 7409976,
+      "takes": 7
+    },
+    "glock": {
+      "sha256": "8c253d54ba059e4d848c38f5ff2ffd9c91512a9043e4bdf936c43fdfd1cbaf44",
+      "bytes": 5041439,
+      "takes": 4
+    },
+    "gong": {
+      "sha256": "9da19148ca8b5fb6ccbc6e1a505bcc4af6db4daedd3d5474098fa7eac94b667b",
+      "bytes": 3717143,
+      "takes": 3
+    },
+    "hall": {
+      "sha256": "33c7e155f5032108f19b02f58db2f46a046ce152efffbfbf1d3f6d85bc89bddd",
+      "bytes": 705767,
+      "takes": 2
+    },
+    "harp": {
+      "sha256": "ab1eb832d70bc5e76d4eda20ef7eba8374685cb8e6cd5c933bdd1d7d26529882",
+      "bytes": 12702780,
+      "takes": 12
+    },
+    "horns": {
+      "sha256": "a59d4df45b950db240c8e28dde30ca1a0b2e4abffe7592783103e313654c5513",
+      "bytes": 21444884,
+      "takes": 37
+    },
+    "oboe": {
+      "sha256": "8cd9d2462b94dbb591d248c12b99800532bed95b2ae61c4338c2a06349c8bf1a",
+      "bytes": 3175727,
+      "takes": 3
+    },
+    "oboes": {
+      "sha256": "50b6a4622b894d405f792fbab254ab4cb6747e109c06a02bdf30997b21b504d9",
+      "bytes": 6299015,
+      "takes": 7
+    },
+    "piccolo": {
+      "sha256": "6ef148d4c9d723cb0bcc122f9b3e01757093fc871a90e44624c503fbef723b83",
+      "bytes": 2699635,
+      "takes": 3
+    },
+    "principal": {
+      "sha256": "4f7859caa348d982892db4857f84b3a7fb818582339bedeeb83bf6ded7bbf987",
+      "bytes": 25196296,
+      "takes": 28
+    },
+    "snare": {
+      "sha256": "b214415ad4e3416cee255a15749b214cb99b7d18ea35571b7029a616ccf1fb27",
+      "bytes": 694225,
+      "takes": 7
+    },
+    "timpani": {
+      "sha256": "d16f24e07133e4a6f691d1497681a354e8d1025e81948051b282070585c13d0b",
+      "bytes": 13123249,
+      "takes": 10
+    },
+    "transverse": {
+      "sha256": "1ba65d7d4f82ac36a7d6cadfa19ddad3593c52f1c4bf656bde3681416a05fc75",
+      "bytes": 4499358,
+      "takes": 5
+    },
+    "trombone": {
+      "sha256": "f64d7d719b1800774758cbfd6acf572519b781d7fc16d4794392e6a2601ee96a",
+      "bytes": 11044624,
+      "takes": 24
+    },
+    "trumpet": {
+      "sha256": "1cab167c3ce50b155b128867deb23bd35967e1bfbb4362273524c57a28289a61",
+      "bytes": 14166033,
+      "takes": 23
+    },
+    "tuba": {
+      "sha256": "00b36307929e29ec4f1ed72d831574efcddbfa70d65b8417f733e4d38f25229d",
+      "bytes": 5399219,
+      "takes": 6
+    },
+    "violas": {
+      "sha256": "180c600fd7e511b2a24b1bea3b7da2f41edc496f224ae16ed024079b11b1b695",
+      "bytes": 20865906,
+      "takes": 32
+    },
+    "violins": {
+      "sha256": "dd638451bc1f0b657b0ee0f85ba0ac4609a21491e716f00239575c584fb4b6a6",
+      "bytes": 26289049,
+      "takes": 59
+    }
+  },
+  "matchesMaster": true
+}

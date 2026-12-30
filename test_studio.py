@@ -180,10 +180,12 @@ class Studio(unittest.TestCase):
             action = args[-5]
             self.assertEqual(args[-4], ID)
             self.assertEqual(args[-1], MIX)
-            if action == 'studio-put':
-                self.assertEqual(stdin.tell(), 0)
-            else:
-                self.assertEqual(stdin, subprocess.DEVNULL)
+            script = (ROOT/'library_ssh.py').read_bytes()
+            self.assertIn(f'sys.stdin.buffer.read({len(script)})', args[3])
+            self.assertEqual(stdin.tell(), 0)
+            self.assertEqual(stdin.read(len(script)), script)
+            if action == 'studio-check':
+                self.assertEqual(stdin.read(), b'')
             sequence.append(action)
             # Run the real receiving command, replacing only host discovery
             # and process I/O. No remote access, service or SSH executable.

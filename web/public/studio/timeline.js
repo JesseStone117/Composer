@@ -1,4 +1,5 @@
 import {clamp,instruments} from './score.js'
+import {LIMIT,groupFor} from './sections.js'
 import {pitch} from '../model.js'
 import {button,element} from './curves.js'
 
@@ -62,13 +63,21 @@ export function timeline(s){
   score.sections.forEach((seg,i)=>{
     const end=score.sections[i+1]?.t??score.duration
     if(X(seg.t)>1||X(end)<0)return
-    const marker=button(seg.name,()=>s.seek(seg.t),'mark')
+    const small=(Math.min(1,X(end))-Math.max(0,X(seg.t)))*tWidth<62
+    const marker=button(small?String(i+1):seg.name,()=>s.seek(seg.t),small?'mark numbered':'mark')
+    marker.setAttribute('aria-label',seg.name+' · '+clock(seg.t))
     marker.style.left=percent(Math.max(0,X(seg.t)))
     marker.style.width=percent(Math.min(1,X(end))-Math.max(0,X(seg.t)))
     marker.title=seg.name+' · '+clock(seg.t)
     ruler.append(marker)
   })
   document.documentElement.style.setProperty('--part',tint(pi))
+  const grouped=Object.values(score.master.buses??{}).some(b=>b.solo)
+  const parts=$('jumpPart')
+  if(parts){
+    parts.replaceChildren(...score.parts.map((p,i)=>new Option((i+1)+' · '+p.name,i)))
+    parts.value=String(pi)
+  }
   const lanes=$('tracks'),solo=score.parts.some(p=>p.solo)
   const rows=[]
   s.nodes=[]
@@ -89,7 +98,8 @@ export function timeline(s){
     }
     switches.append(element('small','',p.notes.length+' notes'))
     who.append(focus,switches)
-    const staff=element('div','staff'+(p.mute||solo&&!p.solo?' dim':''))
+    const bus=score.master.buses?.[groupFor(p)]
+    const staff=element('div','staff'+(p.mute||solo&&!p.solo||bus?.mute||grouped&&!bus?.solo?' dim':''))
     staff.style.backgroundSize=percent(step/span)+' 100%,100% 25%'
     staff.style.backgroundPositionX=-(left%step)/span*tWidth+'px,0'
     const {y,noteAt,height}=layout(p)
@@ -157,10 +167,10 @@ export function timeline(s){
   })
   lanes.replaceChildren(...rows)
   const selected=score.parts[pi],note=selected.notes[ni]
-  $('selection').textContent=selected.name+(note?' · '+pitch(note.p)+' · '+note.t.toFixed(3)+'s · '+note.d+'s long':'')
+  $('selection').textContent=selected.name+(note?' · '+pitch(note.p)+' · '+note.t.toFixed(3)+'s · '+Number(note.d.toFixed(3))+'s long':'')
   $('players').textContent=score.parts.length+' '+(score.parts.length===1?'part':'parts')
   $('removeNote').disabled=!note
-  $('addPart').disabled=score.parts.length>=16
+  $('addPart').disabled=score.parts.length>=LIMIT
   $('zoomIn').disabled=span<=1
   $('zoomOut').disabled=span>=score.duration
   $('playhead').style.height='0px'
@@ -176,7 +186,7 @@ export function paintTime(s){
   $('playhead').style.left='calc(var(--side) + (100% - var(--side)) * '+x+')'
   for(const {el,n} of s.nodes||[])el.classList.toggle('on',s.playing&&n.t<=s.t&&n.t+n.d>s.t)
 }
-export function waveform(samples){
+export function waveform(samples,start=0,duration=0){
   const canvas=$('wave'),scale=window.devicePixelRatio||1
   canvas.width=Math.round(canvas.clientWidth*scale)
   canvas.height=Math.round(canvas.clientHeight*scale)
@@ -185,7 +195,7 @@ export function waveform(samples){
   const data=new Float32Array(w)
   let peak=1e-4
   for(let i=0;i<samples[0].length;i++){
-    const j=Math.floor(i*w/samples[0].length)
+    const j=duration?Math.floor((start+i/44100)*w/duration):Math.floor(i*w/samples[0].length)
     const v=Math.max(Math.abs(samples[0][i]),Math.abs(samples[1][i]))
     if(v>data[j])data[j]=v
     if(v>peak)peak=v

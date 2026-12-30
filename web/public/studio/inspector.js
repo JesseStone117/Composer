@@ -1,3 +1,5 @@
+import {sectionPanel,stagePanel} from './mixer.js'
+import {groupOf,groups,isBow,isShort,layerNames,layerSpec} from './sections.js'
 import {pitch} from '../model.js'
 import {fields,lanes,instruments,roots,clamp} from './score.js'
 import {element,button,picker,editNumber,curveEditor,unwatch} from './curves.js'
@@ -11,12 +13,14 @@ const labels={
   preDelay:'Pre-delay',clarity:'Masking control',tame:'Resonance control',compression:'Peak softening',
   bassMono:'Bass centering',tone:'Tonal tilt',ceiling:'Peak ceiling',drive:'Drive',target:'Loudness',
   ride:'Level',colour:'Brightness',move:'Pan offset',depth:'Hall send ×',priority:'Priority',spread:'Width ×',
-  mid:'Centre',side:'Sides',balance:'Right − left'
+  mid:'Centre',side:'Sides',balance:'Right − left',shift:'Placement',handoff:'Move change',stability:'Vibrato control',
+  seed:'Take rotation',singers:'Singers',scatter:'Entry spread',detune:'Pitch spread',stagger:'Breath stagger',
+  attackMatch:'Attack matching',contact:'Bow contact',bow:'Bow pressure',amount:'Amount',threshold:'Threshold'
 }
 const unit=k=>{
   if(['db','warmth','air','accent','ceiling','drive','ride','colour','tone','mid','side','balance'].includes(k))return 'dB'
-  if(['attack','join','preDelay','release','breath'].includes(k))return 'ms'
-  if(['pitch','vibrato','slide','cents'].includes(k))return 'ct'
+  if(['attack','join','preDelay','release','breath','scatter','shift','handoff'].includes(k))return 'ms'
+  if(['pitch','vibrato','slide','cents','detune'].includes(k))return 'ct'
   if(['delay','offset','t','d'].includes(k))return 's'
   return k==='rate'?'Hz':k==='target'?'LUFS':''
 }
@@ -41,6 +45,7 @@ function labeled(parent,label,input){
 export function inspector(state){
   unwatch()
   const {score,pi,ni,tab,report,change,refresh,select}=state
+  const defaults={shift:0,handoff:0,seed:0,singers:4,scatter:43,detune:6,stability:.74,stagger:.6,bow:0,contact:0}
   const p=score.parts[pi],note=p.notes[ni],m=score.master
   const dst=$('controls')
   dst.replaceChildren()
@@ -48,12 +53,13 @@ export function inspector(state){
   const head=(name,...buttons)=>dst.append(row(element('h2','',name),spacer(),...buttons))
   const selectPart=()=>picker('Selected instrument',score.parts.map((part,i)=>[i,part.name]),pi,
     i=>select(+i,0,tab))
+  const valueOf=(owner,key)=>owner[key]??(owner===note?({pan:0,send:1,shift:0}[key]??p[key]):undefined)??defaults[key]??0
   const numbers=(owner,kind,keys,parent=dst)=>{
     const grid=group(parent,'compact')
     for(const key of keys.split(' ')){
       const [lo,hi]=fields[kind][key]
-      labeled(grid,labels[key]+(unit(key)?' · '+unit(key):''),editNumber(labels[key],owner[key]??p[key],
-        lo,hi,['t','d','offset'].includes(key)?.001:.1,v=>change(()=>{owner[key]=v})))
+      labeled(grid,labels[key]+(unit(key)?' · '+unit(key):''),editNumber(labels[key],valueOf(owner,key),
+        lo,hi,key==='seed'?1:['t','d','offset'].includes(key)?.001:.1,v=>change(()=>{owner[key]=v})))
     }
     return grid
   }
@@ -64,8 +70,8 @@ export function inspector(state){
       const control=element('input'),label=element('label'),caption=element('span','',name)
       const readout=element('output')
       control.type='range';control.min=min;control.max=max
-      control.step=max>90?1:max>5?.1:.01
-      const value=owner[key]??p[key]
+      control.step=max>90||key==='singers'?1:max>5?.1:.01
+      const value=valueOf(owner,key)
       control.value=value
       const update=v=>{readout.textContent=String(fixed(v))+(u?' '+u:'')}
       update(value)
@@ -90,7 +96,7 @@ export function inspector(state){
     return group
   }
   function automation(kind,owner){
-    const curves=lanes[kind],mode=kind+'Lane',key=state[mode]
+    const curves=lanes[kind],mode=kind+'Lane',key=state[mode]??'ride'
     const items=Object.keys(curves).map(k=>[k,labels[k]])
     const limit=curves[key].slice()
     if(key==='priority')limit[2]=p.focus
@@ -110,7 +116,7 @@ export function inspector(state){
       select(pi,+i,'Note');state.seek(p.notes[+i].t)
     })
     const inherit=button('Use player settings',()=>change(()=>{
-      for(const k of ['join','attack','release','vibrato'])delete note[k]
+      for(const k of ['join','attack','release','vibrato','shift','handoff','pan','send','singers','stability','contact','bow'])delete note[k]
     }),'slim')
     head(p.name,switchNote,inherit)
     const grid=group(dst,'compact')
@@ -121,18 +127,38 @@ export function inspector(state){
       labeled(grid,labels[key]+(unit(key)?' · s':''),editNumber(labels[key],note[key],lo,hi,key==='g'?.01:.001,
         v=>change(()=>{note[key]=v})))
     }
-    const actual=report?.parts.find(x=>x.index===pi)?.notes[ni]
+    const log=report?.parts.find(x=>x.index===pi)?.notes
+    const actual=report?.origin!==undefined?log?.find(x=>x.originalIndex===ni):log?.[ni]
+    const arts=layerNames(p.voice).map((name,i)=>[i,name])
+    const spec=layerSpec(p.voice,note.layer)
+    if(arts.length>1){
+      const title=p.voice==='choir'?'Vowel':p.voice==='violin'?'Recorded bow':'Articulation'
+      labeled(grid,title,picker(title,arts,note.layer,v=>change(()=>{
+        note.layer=+v;note.take=0;delete note.sample
+        if(note.second===note.layer){delete note.second;delete note.blend}
+      })))
+    }
     labeled(grid,'Recorded take',picker('Recorded take',[[0,'Auto'+(actual?' · '+pitch(actual.root):'')],
-      ...roots[p.voice].map(k=>[k,pitch(k)])],note.take,v=>change(()=>{note.take=+v})))
-    if(p.voice==='violin')labeled(grid,'Recorded bow',picker('Recorded bow',[[0,'Piano'],[1,'Forte']],
-      note.layer,v=>change(()=>{note.layer=+v})))
-    const shapes=[['shape','Pressure'],['bend','Pitch bend'],['tone','Brightness']]
+      ...(spec?.roots??roots[p.voice]).map(k=>[k,pitch(k)])],note.take,v=>change(()=>{note.take=+v;delete note.sample})))
+    if(spec)labeled(grid,'Specific recording',picker('Specific recording',[[0,'Rotate takes'],...spec.takes.map((x,i)=>[i+1,x])],
+      note.sample??0,v=>change(()=>{if(+v){note.sample=+v;note.take=0}else delete note.sample})))
+    if(arts.length>1)labeled(grid,'Blend into',picker('Blend into',[[-1,'None'],...arts.filter(([k])=>k!==note.layer)],
+      note.second??-1,v=>change(()=>{
+        if(+v<0){delete note.second;delete note.blend;state.shape='shape'}
+        else{note.second=+v;note.blend??=[0,.15,.8,1];state.shape='blend'}
+      })))
+    const shapes=[['shape','Pressure'],['bend','Pitch bend'],['tone','Brightness'],['fader','Level · dB']]
+    if(note.second!==undefined)shapes.push(['blend','Articulation blend'])
+    if(!shapes.some(([k])=>k===state.shape))state.shape='shape'
     dst.append(row(element('h3','','Expression'),spacer(),option('shape','Expression curve',shapes)))
     const key=state.shape
-    showCurve(note,key,{shape:[0,Math.max(1.6,...(note.shape||[])),1],bend:[-200,200,0],tone:[-12,12,0]}[key],key,true)
+    if(key==='fader')curveEditor(dst,{owner:note,key,range:[-72,18,0],unit:'dB',change,state,seconds:note.d,label:'Level'})
+    else showCurve(note,key,{blend:[0,1,0],shape:[0,Math.max(1.6,...(note.shape||[])),1],bend:[-200,200,0],tone:[-12,12,0]}[key],key,true)
     const more=details('Timing, tuning and articulation','note')
     sliders(note,'note','attack release join vibrato accent slide cents',more)
+    sliders(note,'note','shift handoff pan send'+(isBow(p.voice)?' bow contact':'')+(p.voice==='choir'?' singers stability':''),more)
     numbers(note,'note','offset',more)
+    if(p.voice==='choir')more.append(info('A specific recording selects a solo singer. Rotate takes to let the section sing together.'))
     more.append(info('Offset 0 chooses the start from the recorded attack and neighbouring notes.'))
     return
   }
@@ -146,14 +172,29 @@ export function inspector(state){
       if(p.name===instruments[p.voice].label)p.name=instruments[v].label
       p.voice=v
       for(const key of ['attack','join','release'])p[key]=instruments[v][key]
-      for(const n of p.notes){n.take=0;n.layer=0}
+      for(const n of p.notes){n.take=0;n.layer=0;delete n.sample;delete n.second;delete n.blend;delete n.offset;delete n.singers;delete n.stability}
+    })))
+    labeled(grid,'Route to',picker('Route to',[['','Auto · '+groups[groupOf(p.voice)]],...Object.entries(groups)],p.bus??'',v=>change(()=>{
+      if(v)p.bus=v;else delete p.bus
+      state.group=v||groupOf(p.voice)
     })))
     sliders(p,'part','db pan width send focus warmth air')
+    if(p.voice==='choir'){
+      dst.append(element('h3','','Section singing'))
+      sliders(p,'part','singers scatter detune stability stagger')
+      dst.append(info('Count is the maximum number of distinct recorded singers per vowel. Vibrato control reduces measured pitch variation.'))
+    }
+    if(isBow(p.voice))sliders(p,'part','bow contact')
+    if(layerNames(p.voice).some((_,i)=>isShort(p.voice,i))){
+      sliders(p,'part','attackMatch')
+      dst.append(info('Soften unusually loud plucks and hits. Inspect shows the adjustment for each take.'))
+    }
     dst.append(element('h3','','Sample calibration'))
-    sliders(p,'part','calibration levelMatch anchor pitch'+(['cello','violin'].includes(p.voice)?' soften':''))
+    sliders(p,'part','calibration levelMatch anchor pitch'+(isBow(p.voice)?' soften':''))
     dst.append(info('Seat stability corrects differences between the recording microphones before the pan control.'))
     const more=details('Articulation and breath','player')
-    sliders(p,'part','attack release join breath vibrato rate delay',more)
+    sliders(p,'part','attack release join breath vibrato rate delay shift',more)
+    numbers(p,'part','seed',more)
     more.append(info('Legato blends adjacent notes. Breath gap leaves space at the end of each disconnected phrase.'))
     return
   }
@@ -175,7 +216,10 @@ export function inspector(state){
     return
   }
   if(tab==='Mix'){
-    head('Whole ensemble',option('mixPage','Mix controls',[['room','Balance & room'],['master','Master'],['eq','Equalizer']]))
+    head('Whole ensemble',option('mixPage','Mix controls',[['room','Balance & room'],['sections','Section mixer'],['chain','Processing stages'],['master','Master'],['eq','Equalizer']]))
+    const ui={dst,sliders,automation,group,row,spacer,showCurve,option}
+    if(state.mixPage==='sections')return sectionPanel(state,ui)
+    if(state.mixPage==='chain')return stagePanel(state,ui)
     if(state.mixPage==='room'){
       sliders(m,'master','space decay preDelay clarity tame')
       dst.append(info('Two measured seating positions in the Usina del Arte hall. Masking control uses player priorities. Resonance control protects the written pitch and its low harmonics.'))
@@ -216,9 +260,9 @@ export function inspector(state){
   if(item.ring)tip(item.ring.t,'Reduced a narrow peak at '+Math.round(item.ring.hz)+' Hz by '+fixed(item.ring.db)+' dB.')
   if(!item.mask&&!item.ring)dst.append(info('No significant masking or narrow resonances detected for this part.'))
   if(!item.notes.length)return
-  const j=clamp(ni,0,item.notes.length-1),take=item.notes[j]
+  const j=clamp(report.origin===undefined?ni:item.notes.findIndex(n=>n.originalIndex===ni),0,item.notes.length-1),take=item.notes[j]
   dst.append(row(element('h3','','Calibration'),spacer(),picker('Inspect note',item.notes.map((n,i)=>[i,noteLabel(n)]),j,i=>{
-    select(pi,+i,'Inspect');state.seek(item.notes[+i].t)
+    select(pi,item.notes[+i].originalIndex??+i,'Inspect');state.seek(item.notes[+i].t)
   })))
   dst.append(info('Recorded '+pitch(take.root)+' · played '+pitch(take.p)+' · '+fixed(take.correction)+
     ' cents correction · '+fixed(take.spread)+' cents of measured pitch movement.'),
@@ -226,12 +270,17 @@ export function inspector(state){
     info('Fundamental '+fixed(take.fundamental*100)+'% of harmonic amplitude · treble above 2.6 kHz '+fixed(take.treble)+' dB relative to the full take.'),
     info('Body level '+fixed(take.match)+' dB · attack '+Math.round(1000*take.attack)+' ms · legato '+
       Math.round(1000*take.join)+' ms · release '+Math.round(1000*take.release)+' ms.'))
+  if(take.attackTrim)dst.append(info('Attack matching reduced this take by '+fixed(take.attackTrim)+' dB.'))
+  if(take.players?.length){
+    dst.append(element('h3','','Recorded performances'))
+    for(const w of take.players)dst.append(info(w.source+' · '+(w.startFrame/44100+(report.origin||0)).toFixed(3)+' s · '+fixed(w.correction)+' ct'))
+  }
   let warnings=0
   for(const n of item.notes)if(n.flags.length){
     if(++warnings<=8)tip(n.t,pitch(n.p)+' · '+n.flags.join(' · '))
   }
   if(!warnings)dst.append(info('No range, sustain or tuning warnings.'))
-  dst.append(button('Edit this note',()=>select(pi,j,'Note'),'outline slim','music'))
+  dst.append(button('Edit this note',()=>select(pi,take.originalIndex??j,'Note'),'outline slim','music'))
 }
 
 // Draw the same values that drive the diagnostics. The traces follow the
@@ -257,13 +306,13 @@ function trace(parent,item,state){
   box.append(c,mark)
   const values=info('')
   const read=t=>{
-    const where=clamp(Math.round(t/state.score.duration*rows.length),0,rows.length-1)
+    const where=clamp(Math.round((t-rows[0][0])/Math.max(.001,rows.at(-1)[0]-rows[0][0])*(rows.length-1)),0,rows.length-1)
     const [when,level,mask,ring]=rows[where]
     mark.style.left=(where/rows.length*100)+'%'
     values.textContent=state.clock(when)+' · '+(level<=-110?'Rest':level.toFixed(1)+' dBFS')+
       ' · Masking '+(-mask).toFixed(2)+' dB · Resonance '+(-ring).toFixed(2)+' dB'
   }
-  const time=e=>clamp(e.offsetX/c.clientWidth,0,1)*state.score.duration
+  const time=e=>rows[0][0]+clamp(e.offsetX/c.clientWidth,0,1)*(rows.at(-1)[0]-rows[0][0])
   c.onpointermove=e=>read(time(e))
   c.onclick=e=>{state.seek(time(e));read(time(e))}
   c.onpointerleave=()=>read(state.t)
@@ -294,4 +343,24 @@ export function meters(state){
     hints.append(element('h3','','Loudest phrase'),jump(state,high[0],high[1].toFixed(1)+' LUFS over 400 ms'))
   }
   hints.append(info('Players, hall and master are level matched for listening. The export uses the full master level.'))
+  if(report.origin!==undefined)return
+  const count=report.parts.reduce((sum,p)=>sum+p.notes.length,0)
+  const stages=report.chain.filter(t=>t.frames>0&&!t.bypass).length
+  hints.append(element('h3','','Render details'),
+    info('Score and instrument banks · '+report.parts.length+' active parts · '+count.toLocaleString()+
+      ' notes · '+stages+' active mix stages.'))
+  const output=element('p','hash'),message=info('')
+  output.setAttribute('role','status')
+  const verify=button('Check master WAV',async()=>{
+    verify.disabled=true;message.textContent='Checking the 24-bit master…'
+    try{
+      const {hash,same}=await state.verifyPrint()
+      message.textContent=same===null?'SHA-256 of this render, including WAV metadata.':
+        same?'Exact match to the imported WAV.':'This print differs from the imported WAV. Check edits and renderer versions.'
+      output.textContent=hash
+    }catch(e){message.textContent=e.message}
+    finally{verify.disabled=false}
+  },'outline slim')
+  verify.id='verifyPrint'
+  hints.append(verify,message,output)
 }

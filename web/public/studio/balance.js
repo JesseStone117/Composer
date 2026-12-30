@@ -12,7 +12,7 @@ function nearby(e,j,b){
 function harmonics(p,count){
   const result=new Uint8Array(count*N)
   for(const note of p.notes){
-    if(!note.g)continue
+    if(!note.g||['bassdrum','snare','cymbal','gong'].includes(p.voice))continue
     const f=440*2**((note.p-69)/12)
     const start=Math.max(0,Math.floor((note.t-.05)*RATE/hop))
     const stop=Math.min(count,Math.ceil((note.t+note.d+.05)*RATE/hop)+1)
@@ -84,14 +84,15 @@ export function planBalance(parts,stats,master){
 
 // Stage perspective. Feed both measured microphone pairs for a centre seat,
 // preserve left-right energy changes, and automate the send before convolution.
-export function mixPart(audio,p,direct,send){
+export function mixPart(audio,p,direct,send,start=0,wet=audio){
   for(let i=0;i<audio[0].length;i+=128){
-    const level=p.send*at(p.depth,i/RATE,1)*.51
+    const level=p.send*at(p.depth,(i+start)/RATE,1)*.51
     for(let j=i;j<Math.min(i+128,audio[0].length);j++){
       const l=audio[0][j],r=audio[1][j]
-      direct[0][j]+=l;direct[1][j]+=r
-      send[0][j]+=(l*.95+r*.19)*level
-      send[1][j]+=(r*.95+l*.19)*level
+      const a=wet[0][j],b=wet[1][j]
+      direct[0][j+start]+=l;direct[1][j+start]+=r
+      send[0][j+start]+=(a*.95+b*.19)*level
+      send[1][j+start]+=(b*.95+a*.19)*level
     }
   }
 }

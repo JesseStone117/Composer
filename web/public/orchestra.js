@@ -1,11 +1,16 @@
 import {pitch} from './model.js'
+import {groupOf,layerNames} from './studio/sections.js'
 
 const $=id=>document.getElementById(id)
 const pct=x=>100*x+'%'
 const unpitched=new Set(['timpani-hits','timpani-roll','bass-drum','bass-drum-roll',
   'snares','crash','suspended','cymbal-roll','cymbal-scrape','gong','gong-scrape'])
 
-function colour(id){
+const palettes={solo:'#ffba84',strings:'#82cfc0',winds:'#92bdf5',brass:'#eac57b',choir:'#c4abf7',
+  percussion:'#e38d91',harp:'#f4a6be'}
+const studioHits=new Set(['bassdrum','snare','cymbal','gong'])
+function colour(id,voice){
+  if(voice&&palettes[groupOf(voice)])return palettes[groupOf(voice)]
   if(unpitched.has(id)||id==='timpani')return '#e38d91'
   if(id.includes('choir'))return '#c4abf7'
   if(/^(horn|trumpet|trombone)/.test(id))return '#eac57b'
@@ -17,7 +22,8 @@ function colour(id){
 
 // Each overlapping voice needs a separate bar, including doubled unisons.
 // Allocate a free slot near the pitch and retain the layout across paging.
-function arrange(part){
+function arrange(part,player){
+  const voice=player?.voice,hit=unpitched.has(part.id)||studioHits.has(voice)
   let low=127,high=1,depth=1,ends=[]
   for(const n of part.notes){
     low=Math.min(low,n.p)
@@ -30,7 +36,7 @@ function arrange(part){
   const room=height-10
   const size=room/depth
   ends=Array(depth).fill(0)
-  const bars=part.notes.map(note=>{
+  const bars=part.notes.map((note,i)=>{
     const y=high===low?.5:(high-note.p)/(high-low)
     let row=-1
     for(let j=0;j<depth;j++){
@@ -38,9 +44,9 @@ function arrange(part){
     }
     ends[row]=note.t+note.d
     return {note,y:(5+row*size+(size-14)*y)/height,h:14/height,
-      label:unpitched.has(part.id)?'Hit':pitch(note.p)}
+      label:hit?'Hit':pitch(note.p),art:voice?layerNames(voice)[player.notes[i]?.layer??0]:null}
   })
-  return {part,bars,height}
+  return {part,voice,bars,height}
 }
 
 function element(parent,tag,cls,content){
@@ -69,9 +75,10 @@ export function orchestraView({seek,fmt}){
     }
     jump.value=''
   }
-  function load(data){
+  function load(data,production){
     clear()
-    parts=data.map(arrange)
+    const players=new Map(production?.parts?.map((p,i)=>['part-'+(i+1),p])??[])
+    parts=data.map(p=>arrange(p,players.get(p.id)))
     total=parts.reduce((sum,p)=>sum+p.bars.length,0)
     viewport.closest('.roll').style.setProperty('--tracks',Math.max(1,parts.length))
     jump.replaceChildren(new Option('Find part',''),...parts.map(({part},i)=>new Option(part.name,i)))
@@ -81,7 +88,7 @@ export function orchestraView({seek,fmt}){
     for(const track of parts){
       const {part,height}=track
       const row=track.row=element(rows,'div','partRow')
-      row.style.setProperty('--tint',colour(part.id))
+      row.style.setProperty('--tint',colour(part.id,track.voice))
       row.style.setProperty('--lane',height+'px')
       const name=element(row,'button','partName',part.name)
       name.title='Jump to the first note of '+part.name
@@ -101,7 +108,7 @@ export function orchestraView({seek,fmt}){
   }
   function info(part,bar){
     const {note:n,label}=bar
-    const name=unpitched.has(part.id)?part.name:part.name+' · '+label
+    const name=(label==='Hit'?part.name:part.name+' · '+label)+(bar.art?' · '+bar.art:'')
     return name+' · '+fmt(n.t,3)+' – '+fmt(n.t+n.d,3)+' · '+Number(n.d.toFixed(3))+' s'
   }
   function inspect(track,bar,jump=true){

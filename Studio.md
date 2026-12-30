@@ -1,5 +1,7 @@
 # Composer Studio
 
+[Listen to The Names We Carried](https://composer.jessestone.dev/#piece=9296f592a6c24b4932754ce16bf13daf) or [open the 44-part score](https://composer.jessestone.dev/studio.html?piece=9296f592a6c24b4932754ce16bf13daf). The [orchestral guide](Orchestra.md) covers the players, beat notation, section mixer, timed processors and independent render check. Use the library to listen immediately. Studio builds a fresh performance from the score.
+
 [Listen to The Light You Left On](https://composer.jessestone.dev/#piece=1c0abf20e4b7f177d4ce998eaa283320) or [open its editable performance](https://composer.jessestone.dev/studio.html?piece=1c0abf20e4b7f177d4ce998eaa283320). The [score](scores/the-light-you-left-on.json) is the complete production recipe for this original 20-second flute and harp duet. No finished recording, external mastering plug-in or track-specific fitting script enters the renderer.
 
 ## Make a performance
@@ -40,17 +42,18 @@ The first lane supplies the editable monophonic lead. The orchestra and Studio d
 - **Master.** The final stage uses linked gain, independent mid/side automation, gated K-weighted loudness, gentle compression and a look-ahead sample peak guard. The browser meter reports sample peaks. The Python export checks decoded true peaks for both formats.
 - **Diagnostics.** The renderer reports decisions and measurements. It cannot decide whether a melody is moving. Start with the exposed parts, choose a musical destination and compare different readings at a common loudness.
 
-The shipped Studio supports 1–16 parts, 1–360 seconds and six instrument choices. They are solo violin, concert harp, flute, cello section, oboe and French horn. Long or dense sessions require more browser memory and render time. Bank and room [credits](web/public/studio/credits.txt) ship with the app.
+Studio supports 1–64 parts, 1–360 seconds, 27 instrument choices, eight section buses, 32 EQ bands and up to 64 processing stages. For long scores choose **Rehearse 8 s** or **Rehearse 18 s** to hear a passage. Use **Hold edits** to batch changes and return to **Full performance** for the final export. Long or dense sessions require more browser memory and render time. Bank and room [credits](web/public/studio/credits.txt) ship with the app.
 
 For an existing Python orchestration, `studio.mix_stems(score, stems, maps=True)` accepts one aligned 44.1 kHz floating-point stereo array per part. Supply unmastered, isolated parts and the corresponding note events. Set the nearest player family for the high-pass corner. The function applies seating, masking, hall and master processing to the performances already in the arrays. It returns the mix and report. Use `dict(studio.linked_maps(report))` for editable [MixCurve](Finishing.md) objects. These curves are an interchange approximation at the old engine's time boundaries. Keep the source parts for this workflow. A JSON recipe alone cannot rebuild an externally supplied stem.
 
 ## Verify or rebuild
 
 ```powershell
-python -B fetch_samples.py --studio --offline
+python -B fetch_samples.py --orchestra --offline
 python -B studio_banks.py
+python -B orchestra_banks.py
 python -B -m unittest test_studio_engine test_studio
-node --test web/studio.test.mjs web/session.test.mjs web/bundle.test.mjs web/test.mjs test_library.mjs
+node --test web/studio.test.mjs web/orchestra.test.mjs web/session.test.mjs web/bundle.test.mjs web/test.mjs test_library.mjs
 ```
 
 Omit `--offline` to populate a missing source library. The bank builder checks the source manifests and writes release assets. The web build verifies the packed bank sizes and hashes. A project checks those hashes before reading embedded banks. Keep the renderer revision with long-term archives. A different bank release should preserve the old index for old tracks.

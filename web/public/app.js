@@ -226,7 +226,7 @@ async function openScore(id,prepared=null){
   $('tone').parentElement.title=studyOpen()?'Instrument for both versions':'Instrument for My melody'
   $('recordingHelp').hidden=!score.bytes
   $('partsHelp').hidden=!hasParts()
-  orchestra.load(hasParts()?score.orchestra:[])
+  orchestra.load(hasParts()?score.orchestra:[],score.original?.production)
   if(v)orchestra.restore(v.inspected)
   text('mixLabel',referenceLabel())
   $('speedHelp').hidden=!score.bytes
