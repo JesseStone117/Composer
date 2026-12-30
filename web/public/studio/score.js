@@ -42,7 +42,8 @@ export const fields={
 export const lanes={
   stage:{mid:[-24,18,0],side:[-24,18,0],balance:[-18,18,0]},
   bus:{ride:[-30,12,0],colour:[-9,9,0],move:[-1,1,0],depth:[0,2,1],spread:[0,2,1]},
-  part:{ride:[-30,12,0], colour:[-9,9,0], move:[-1,1,0], depth:[0,2,1], priority:[0,1,.5], intensity:[0,1,.5]},
+  part:{ride:[-30,12,0], colour:[-9,9,0], move:[-1,1,0], depth:[0,2,1], priority:[0,1,.5], intensity:[0,1,.5],
+    vibratoDepth:[0,38,0],vibratoRate:[2,9,5.4]},
   master:{ride:[-96,12,0], colour:[-9,9,0], spread:[0,2,1], move:[-1,1,0]}
 }
 export function check(ok,error){if(!ok)throw Error(error)}

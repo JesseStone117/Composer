@@ -131,8 +131,9 @@ def validate_production(score):
         check(isinstance(obj,dict) and set(obj)<=names|keys|set(extras.split()),'Unexpected Studio field')
         check(all(number(obj[k],-200,65536) for k in names.intersection(obj)),'Invalid setting')
         for key in keys.intersection(obj):
-            if key=='intensity':
-                curve(obj[key],duration,0,1)
+            if key in ('intensity','vibratoDepth','vibratoRate'):
+                limits={'intensity':(0,1),'vibratoDepth':(0,38),'vibratoRate':(2,9)}
+                curve(obj[key],duration,*limits[key])
             else:
                 curve(obj[key],duration,-96 if key=='ride' and obj is master else -30,18)
     def dynamics(obj, voice):
@@ -204,7 +205,7 @@ def validate_production(score):
         controls(p,'db pan width send focus warmth air pitch calibration levelMatch anchor soften join vibrato rate delay attack release breath '
                  'seed singers maxShift stability bow shift detune stagger contact scatter attackMatch support roster align register '
                  'slur bowLink variation crest dynamicSpan breathCycle',
-                 'ride colour move depth priority intensity','name voice notes mute solo bus singer')
+                 'ride colour move depth priority intensity vibratoDepth vibratoRate','name voice notes mute solo bus singer')
         vocal=p.get('voice') in ('choir','choirshort','choirflow','choirrise')
         dynamics(p,p.get('voice'))
         if 'singer' in p:

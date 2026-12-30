@@ -5,7 +5,8 @@ import {blank,validate,RATE,at} from './public/studio/score.js'
 import {readScore} from './public/studio/manuscript.js'
 import {perform,unpack,needed} from './public/studio/performance.js'
 import {dynamicLayers} from './public/studio/dynamic-index.js'
-import {dynamicSet,weight,slurCents,breathing} from './public/studio/dynamics.js'
+import {dynamicSet,weight,slurCents,breathing,vibratoClock,phraseVibrato} from './public/studio/dynamics.js'
+import {phraseRange} from './public/studio/curves.js'
 import {rehearse} from './public/studio/rehearsal.js'
 import {hasTiers} from './public/studio/sections.js'
 
@@ -99,6 +100,65 @@ test('phrase curves follow the conductor, validate and survive excerpt rendering
     assert.throws(()=>score('violins',bad))
   }
   assert.throws(()=>score('violins',{},[{p:69,t:0,d:1,intensity:[.1,2]}]))
+})
+test('vibrato integrates changing speed and stays continuous across a handoff',()=>{
+  const p=score('solviolin',{vibratoRate:[[.5,4],[1.5,8],[3.5,5]],vibratoDepth:[[0,0],[1,11],[2,3]]}).parts[0]
+  const clock=vibratoClock(p)
+  assert.deepEqual([0,.5,1,1.5,3.5,4].map(clock),[0,2,4.5,8,21,23.5])
+  const a=phraseVibrato(clock,p,{},.1,1.8,.76),b=phraseVibrato(clock,p,{},1.5,2,.76)
+  for(let i=0;i<40;i++)assert(Math.abs(a.at(1.4+i*.01)-b.at(i*.01))<1e-10)
+  assert.deepEqual(a.log.rate,[4,8])
+  assert.deepEqual(b.log.depth,[3,7])
+  assert.equal(phraseVibrato(clock,p,{vibrato:0},0,1,0).at(.55),0)
+  assert.equal(vibratoClock({}),null)
+  assert.equal(vibratoClock({vibratoDepth:[[0,5]],rate:6})(2),12)
+  assert.equal(vibratoClock({vibratoRate:[[.25,7]]})(2),14)
+  for(const bad of [{vibratoDepth:[[0,39]]},{vibratoDepth:[[0,-1]]},{vibratoRate:[[0,1.9]]},
+    {vibratoRate:[[0,9.1]]},{vibratoRate:[[0,5],[0,4]]}])assert.throws(()=>score('solviolin',bad))
+})
+test('vibrato survives beat conversion and a rehearsal beginning inside a slur',()=>{
+  const s=readScore({format:'composer-manuscript-1',title:'Legato test',tempo:[[0,120]],beats:20,tail:1,
+    parts:[{voice:'solviolin',vibratoDepth:[[0,0],[6,9],[9,6],[16,3]],vibratoRate:[[0,4],[12,6],[20,5]],
+      phrases:[[0,.7,'D5/6 E5/5 F5/9']]}]})
+  assert.deepEqual(s.parts[0].vibratoRate,[[0,4],[6,6],[10,5]])
+  const {project,context}=rehearse(s,6,3),start=context[0].origin
+  const take=perform(project.parts[0],Math.round(project.duration*RATE),load('solviolin'),{context:context[0]})
+  const all=play(s)
+  for(const side of [0,1])assert.deepEqual(take.audio[side],all.audio[side].subarray(start,start+take.audio[side].length))
+  assert.equal(all.log[0].vibratoMotion.depth[1],9)
+  const still=play(score('solviolin')).audio[0]
+  assert(play(score('solviolin',{vibratoDepth:[[0,8]]})).audio[0].some((v,i)=>v!==still[i]))
+})
+test('the calibration display follows the strongest take without moving the timing anchor',()=>{
+  const phrase=score('solviolin',{intensity:[[0,.92],[3,1],[4,.47]]},[{p:86,t:0,d:4,g:.6}])
+  const {log}=play(phrase),n=log[0]
+  assert(n.players.length>1)
+  for(const player of n.players)assert(Number.isFinite(player.peak)&&player.peak>=player.rms)
+  const strongest=n.players.reduce((a,b)=>a.rms>=b.rms?a:b)
+  assert.equal(n.calibrationTake.source,strongest.source)
+  assert.equal(n.calibrationTake.correction,strongest.correction)
+  assert.equal(strongest.dynamics.tier,1)
+  assert.equal(n.startFrame,n.players[0].startFrame)
+  assert.notEqual(n.calibrationTake.source,n.players[0].source)
+})
+test('editing a phrase preserves adjacent curves and pins both boundaries',()=>{
+  const raw=[[1,4],[3,8],[5,2],[7,5],[11,3]]
+  const copy=structuredClone(raw)
+  const span=phraseRange(raw,2,2,7)
+  assert.deepEqual(span.points,[[2,6],[3,8],[5,2],[7,5]])
+  span.points[0][1]=0
+  span.points[2][1]=9
+  for(const values of [span.points,span.preset([2,4,6]),[]]){
+    const edited=span.merge(values)
+    for(let i=0;i<=120;i++){
+      const t=i/10
+      if(t<=2||t>=7)assert(Math.abs(at(edited,t,0)-at(raw,t,0))<1e-9)
+    }
+    assert(edited.every(([t],i)=>!i||t>edited[i-1][0]))
+  }
+  assert.deepEqual(raw,copy)
+  const empty=phraseRange(undefined,5.4,3,5)
+  assert.deepEqual(empty.merge([]),[[3,5.4],[5,5.4]])
 })
 test('slurs meet at the same pitch on either side and honor gaps and overrides',()=>{
   for(const step of [-2,-1,1,2])for(let i=0;i<=100;i++){

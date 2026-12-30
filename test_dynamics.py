@@ -13,32 +13,51 @@ ROOT = Path(__file__).resolve().parent
 
 
 class Dynamics(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
+    @staticmethod
+    def load_score(stem):
         cmd = """
             import {readFileSync} from 'node:fs'
             import {createHash} from 'node:crypto'
             import {dynamicLayers} from './web/public/studio/dynamic-index.js'
             import {readScore} from './web/public/studio/manuscript.js'
             import {toScore} from './web/public/studio/score.js'
-            const raw=JSON.parse(readFileSync('scores/the-first-thaw.json'))
+            const raw=JSON.parse(readFileSync(process.argv[1]))
             const score=readScore(raw)
             const hash=createHash('sha256').update(JSON.stringify(score)).digest('hex')
             process.stdout.write(JSON.stringify([toScore(score),hash,Object.keys(dynamicLayers)]))
         """
-        cls.doc, cls.digest, cls.voices = json.loads(subprocess.check_output(
-            ['node', '--input-type=module', '-e', cmd], cwd=ROOT))
+        return json.loads(subprocess.check_output(
+            ['node', '--input-type=module', '-e', cmd, f'scores/{stem}.json'], cwd=ROOT))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.doc, cls.digest, cls.voices = cls.load_score('the-first-thaw')
+
+    def check_receipt(self, stem, doc, digest, seconds):
+        validate_production(doc)
+        receipt = json.loads((ROOT/f'scores/{stem}.proof.json').read_bytes())
+        text = (ROOT/f'scores/{stem}.json').read_text('utf-8-sig')
+        self.assertTrue(receipt['matchesMaster'])
+        self.assertEqual(receipt['inputFormat'], doc['production']['format'])
+        self.assertEqual(receipt['scoreSha256'], sha256(text.encode()).hexdigest())
+        self.assertEqual(receipt['expandedScoreSha256'], digest)
+        self.assertEqual(receipt['frames'], seconds * 44100)
+        self.assertEqual(receipt['stagesProcessed'], 0)
+        self.assertEqual(receipt['warnings'], [])
 
     def test_public_score_and_isolated_receipt_agree(self):
-        validate_production(self.doc)
-        receipt = json.loads((ROOT/'scores/the-first-thaw.proof.json').read_bytes())
-        text = (ROOT/'scores/the-first-thaw.json').read_text('utf-8-sig')
-        self.assertTrue(receipt['matchesMaster'])
-        self.assertEqual(receipt['inputFormat'], self.doc['production']['format'])
-        self.assertEqual(receipt['scoreSha256'], sha256(text.encode()).hexdigest())
-        self.assertEqual(receipt['expandedScoreSha256'], self.digest)
-        self.assertEqual(receipt['frames'], 15 * 44100)
-        self.assertEqual(receipt['stagesProcessed'], 0)
+        self.check_receipt('the-first-thaw', self.doc, self.digest, 15)
+
+    def test_full_score_keeps_the_opening_and_phrase_automation(self):
+        stem = 'the-first-thaw-full'
+        doc, digest, _ = self.load_score(stem)
+        self.check_receipt(stem, doc, digest, 60)
+        solo = doc['production']['parts'][0]
+        study = self.doc['production']['parts'][0]
+        self.assertEqual([n['p'] for n in solo['notes'][:8]],
+                         [n['p'] for n in study['notes'][:8]])
+        self.assertGreater(len(solo['vibratoDepth']), 1)
+        self.assertGreater(len(solo['vibratoRate']), 1)
 
     def test_instruments_can_publish_and_export(self):
         self.assertGreaterEqual(len(self.voices), 18)
@@ -51,10 +70,21 @@ class Dynamics(unittest.TestCase):
                 part['notes'][0]['intensity'] = [.2, 1, .1]
                 validate_production(doc)
 
+    def test_phrase_vibrato_can_publish(self):
+        doc = deepcopy(self.doc)
+        part = doc['production']['parts'][0]
+        part.update(vibratoDepth=[[0, 0], [3, 12], [12, 2]],
+                    vibratoRate=[[1, 5], [2, 6.3]])
+        validate_production(doc)
+
     def test_reject_impossible_dynamics_before_publication(self):
         for idx, note, values in [
             (0, False, {'intensity': [[0, 0], [3, 1.1]]}),
             (0, False, {'dynamicSpan': 37}),
+            (0, False, {'vibratoRate': [[0, 1.5]]}),
+            (0, False, {'vibratoRate': [[0, 5], [0, 6]]}),
+            (0, False, {'vibratoDepth': [[0, 39]]}),
+            (0, True, {'vibratoDepth': [[0, 4]]}),
             (0, False, {'variation': -.1}),
             (0, True, {'slur': 1.1}),
             (0, True, {'intensity': [.3]}),

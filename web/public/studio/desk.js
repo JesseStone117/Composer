@@ -115,7 +115,7 @@ function arm(project,id,restore=false,desk=null,savedWave=null,matrices=new Map(
   original=existing?.original||history?.original||validate(project)
   const score=existing?.score??validate(project)
   Object.assign(s,{pi:0,ni:score.parts[0].notes.length?0:-1,tab:score.parts[0].notes.length?'Note':'Player',
-    score,t:0,left:0,span:score.duration,index:0,expanded:{},group:null,processor:0,mapTime:0,mapHz:0})
+    score,t:0,left:0,span:score.duration,index:0,phraseAt:null,expanded:{},group:null,processor:0,mapTime:0,mapHz:0})
   $('arrange').scrollTop=0
   $('arrange').classList.toggle('dense',score.parts.length>8)
   $('density').setAttribute('aria-pressed',score.parts.length>8)
@@ -187,7 +187,7 @@ on('undo',()=>recall(back,ahead))
 on('redo',()=>recall(ahead,back))
 on('revert',()=>change(()=>{
   s.score=structuredClone(original)
-  s.pi=0;s.ni=0;s.t=0;s.left=0;s.span=original.duration
+  s.pi=0;s.ni=0;s.t=0;s.left=0;s.span=original.duration;s.phraseAt=null
 }))
 
 function stopWorker(){

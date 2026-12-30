@@ -93,6 +93,55 @@ export function slurCents(x,interval,amount,incoming){
   return amount*clamp(interval*100,-235,235)*(incoming?fraction-1:fraction)
 }
 
+// Integrate the changing rate in cycles on the score clock. A held bow,
+// its next note and any overlapping dynamic layers share the same phase.
+// Absolute time also lets a rehearsal enter a phrase without a reset.
+export function vibratoClock(p){
+  const points=p.vibratoRate
+  if(!points)return p.vibratoDepth?t=>t*p.rate:null
+  const area=new Float64Array(points.length)
+  area[0]=points[0][0]*points[0][1]
+  for(let i=1;i<points.length;i++){
+    const [before,a]=points[i-1],[now,b]=points[i]
+    area[i]=area[i-1]+(now-before)*(a+b)*.5
+  }
+  return t=>{
+    if(t<=points[0][0])return points[0][1]*t
+    let i=0,j=points.length
+    while(j-i>1){
+      const k=(i+j)>>1
+      if(points[k][0]<=t)i=k
+      else j=k
+    }
+    const [start,hz]=points[i],elapsed=t-start
+    if(j===points.length)return area[i]+elapsed*hz
+    const slope=(points[j][1]-hz)/(points[j][0]-start)
+    return area[i]+elapsed*(hz+.5*elapsed*slope)
+  }
+}
+
+function spanOf(curve,start,end,fixed){
+  if(!curve)return [fixed,fixed]
+  let lo=at(curve,start,fixed),hi=lo
+  const add=v=>{lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  add(at(curve,end,fixed))
+  for(const [t,v] of curve)if(t>start&&t<end)add(v)
+  return [lo,hi]
+}
+
+export function phraseVibrato(clock,p,n,start,duration,phase){
+  if(!clock)return null
+  const depth=n.vibrato==null?p.vibratoDepth:null
+  const amount=n.vibrato??p.vibrato
+  const log={depth:spanOf(depth,start,start+duration,amount),
+    rate:spanOf(p.vibratoRate,start,start+duration,p.rate),override:n.vibrato!=null}
+  return {log,at:time=>{
+    const t=start+time
+    const cents=depth?at(depth,t,0):amount*clamp((time-p.delay)/.23,0,1)
+    return cents*Math.sin(clock(t)*(2*Math.PI)+phase)
+  }}
+}
+
 export function breathing(p,member,random){
   if(!p.breathCycle)return null
   const cycle=Math.max(1.2,p.breathCycle)

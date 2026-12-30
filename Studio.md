@@ -1,5 +1,7 @@
 # Composer Studio
 
+[Listen to The First Thaw · Full Version](https://composer.jessestone.dev/#piece=6e2793e6790a2e46373dfef7263705b4) or [open the ten parts in Studio](https://composer.jessestone.dev/studio.html?piece=6e2793e6790a2e46373dfef7263705b4). The [guide to the full minute](Dynamics.md#the-full-minute) walks through the solo violin's return, phrase editing and continuous vibrato.
+
 [Shape dynamics and recorded legato](Dynamics.md) with **The First Thaw**, a 15-second violin and chamber choir study. The guide covers the intensity editor, individual singers and swells, playable ranges of the recorded transitions and the independent render check.
 
 [Listen to The Names We Carried](https://composer.jessestone.dev/#piece=9296f592a6c24b4932754ce16bf13daf) or [open the 44-part score](https://composer.jessestone.dev/studio.html?piece=9296f592a6c24b4932754ce16bf13daf). The [orchestral guide](Orchestra.md) covers the players, beat notation, section mixer, timed processors and independent render check. Use the library to listen immediately. Studio builds a fresh performance from the score.

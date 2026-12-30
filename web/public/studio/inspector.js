@@ -2,9 +2,10 @@ import {sectionPanel,stagePanel} from './mixer.js'
 import {groupOf,groups,isBow,isShort,layerNames,layerSpec,isChoir,singersOf,hasPair,hasTiers,naturalSpan,isViolin} from './sections.js'
 import {pitch} from '../model.js'
 import {fields,lanes,instruments,roots,clamp,at} from './score.js'
-import {element,button,picker,editNumber,curveEditor,unwatch} from './curves.js'
+import {element,button,picker,editNumber,curveEditor,phraseRange,unwatch} from './curves.js'
 
 const labels={
+  vibratoDepth:'Vibrato depth',vibratoRate:'Vibrato rate',
   intensity:'Playing intensity',dynamicSpan:'Dynamic range',slur:'Slur',bowLink:'Recorded legato',variation:'Take variation',
   crest:'Swell peak',breathCycle:'Breath interval',
   db:'Fader',pan:'Seat',width:'Stereo width',send:'Hall send',focus:'Priority',warmth:'Body',
@@ -23,9 +24,9 @@ const unit=k=>{
   if(k==='maxShift')return 'semitones'
   if(['db','warmth','air','accent','ceiling','drive','ride','colour','tone','mid','side','balance','dynamicSpan'].includes(k))return 'dB'
   if(['attack','join','preDelay','release','breath','scatter','shift','handoff'].includes(k))return 'ms'
-  if(['pitch','vibrato','slide','cents','detune'].includes(k))return 'ct'
+  if(['pitch','vibrato','slide','cents','detune','vibratoDepth'].includes(k))return 'ct'
   if(['delay','offset','t','d','breathCycle'].includes(k))return 's'
-  return k==='rate'?'Hz':k==='target'?'LUFS':''
+  return k==='rate'||k==='vibratoRate'?'Hz':k==='target'?'LUFS':''
 }
 const strings=Object.entries(instruments).map(([id,i])=>[id,i.label])
 const row=(...items)=>{const el=element('div','bar');el.append(...items);return el}
@@ -85,9 +86,9 @@ export function inspector(state){
       caption.append(readout);label.append(caption,control);grid.append(label)
     }
   }
-  function showCurve(owner,key,range,label,even=false){
+  function showCurve(owner,key,range,label,even=false,segment=null){
     curveEditor(dst,{owner,key,range,unit:even?{bend:'ct',tone:'dB'}[key]||'':unit(key),
-      change,state,even,seconds:even?note.d:score.duration,label})
+      change,state,even,seconds:even?note.d:score.duration,label,segment})
   }
   function option(key,name,rows){
     return picker(name,rows,state[key],value=>{state[key]=value;state.index=0;refresh()})
@@ -106,7 +107,37 @@ export function inspector(state){
     if(hasPair(p.voice)&&(!n||(n.layer<2&&n.second===undefined)))return 'A curve connects matching soft and strong sustains. A pinned recording, manual blend or missing pitch pair keeps its own timbre.'
     return 'This selection follows the curve in level. Choose Chamber choir, Iowa or IRCAM for recorded changes of tone.'
   }
-  function markings(owner,even){
+  function setGesture(owner,key,values,segment){
+    state.index=0
+    if(segment){
+      owner[key]=segment.merge(segment.preset(values))
+      state.index=1
+      return
+    }
+    const start=p.notes[0]?.t??0
+    const end=p.notes.length?Math.min(score.duration,Math.max(...p.notes.map(q=>q.t+q.d))):score.duration
+    owner[key]=values.map((v,j)=>[j===values.length-1?end:start+(end-start)*j/(values.length-1),v])
+  }
+  function focusPhrase(owner,key,base){
+    const markers=score.sections.slice()
+    if(!markers.length)return null
+    if(markers[0].t>0)markers.unshift({t:0,name:'Opening'})
+    const spans=markers.map(({t,name},i)=>({t,name,end:markers[i+1]?.t??score.duration}))
+      .filter(q=>q.end-q.t>=.04)
+    if(spans.length<2)return null
+    const choice=spans.find(q=>q.t===state.phraseAt)
+    const span=picker('Edit range',[['','Full piece'],...spans.map(q=>[q.t,q.t.toFixed(2)+'s · '+q.name])],
+      choice?.t??'',k=>{
+        state.phraseAt=k===''?null:+k
+        state.index=0
+        if(k!=='')state.seek(+k)
+        refresh()
+      })
+    dst.append(row(element('span','hint','Edit range'),spacer(),span))
+    if(!choice)return null
+    return phraseRange(owner[key],base,choice.t,choice.end)
+  }
+  function markings(owner,even,segment=null){
     const actions=element('div','dynamics')
     const samples=[['pp',[0,0]],['mf',[.5,.5]],['ff',[1,1]],['Rise',[0,.18,.62,1]],
       ['Swell',[0,.18,.64,1,.79,.3,0]],['Fall',[1,.62,.18,0]]]
@@ -114,11 +145,7 @@ export function inspector(state){
       const action=button(label,()=>change(()=>{
         state.index=0
         if(even)owner.intensity=values
-        else{
-          const start=p.notes[0]?.t??0
-          const end=p.notes.length?Math.min(score.duration,Math.max(...p.notes.map(q=>q.t+q.d))):score.duration
-          owner.intensity=values.map((v,j)=>[j===values.length-1?end:start+(end-start)*j/(values.length-1),v])
-        }
+        else setGesture(owner,'intensity',values,segment)
       }),'slim outline')
       action.title='Set '+(even?'note':'phrase')+' intensity to '+label
       actions.append(action)
@@ -130,11 +157,27 @@ export function inspector(state){
     const items=Object.keys(curves).map(k=>[k,labels[k]])
     const limit=curves[key].slice()
     if(key==='priority')limit[2]=p.focus
+    if(key==='vibratoDepth')limit[2]=p.vibrato
+    if(key==='vibratoRate')limit[2]=p.rate
     dst.append(row(element('h3','','Automation'),spacer(),option(mode,'Automation lane',items)))
-    showCurve(owner,key,limit,labels[key])
+    const segment=kind==='part'?focusPhrase(owner,key,limit[2]):null
+    showCurve(owner,key,limit,labels[key],false,segment)
+    if(segment)dst.append(info('Square points hold the values at '+fixed(segment.from)+'s and '+fixed(segment.to)+'s. Straighten connects them. Choose Full piece to move them.'))
     if(key==='intensity'){
-      markings(owner,false)
-      dst.append(info('0 is pianissimo, 0.5 is mezzo forte and 1 is fortissimo. Note curves override the phrase. Reset to follow the chosen articulation.'))
+      markings(owner,false,segment)
+      dst.append(info('0 is pianissimo, 0.5 is mezzo forte and 1 is fortissimo. Note curves override the phrase.'+
+        (segment?'':' Reset to follow the chosen articulation.')))
+      return
+    }
+    if(key==='vibratoDepth'||key==='vibratoRate'){
+      const depth=key==='vibratoDepth'
+      const actions=depth?[['Still',[0,0]],['Bloom',[0,1,5,9,11,7,2]],['Release',[9,8,4,1,0]]]:
+        [['Broaden',[5.9,5.6,5.1,4.6]],['Quicken',[4.7,5,5.5,5.9,6.2]]]
+      dst.append(row(...actions.map(([name,values])=>button(name,
+        ()=>change(()=>setGesture(owner,key,values,segment)),'slim outline'))))
+      dst.append(info(depth?'Depth adds pitch movement in cents over the recorded performance. This curve replaces the player’s vibrato depth and delay. A note with its own setting keeps it.':
+        'Rate sets cycles per second. The motion continues through connected notes. Raise the vibrato depth to hear it.'))
+      if(!owner[key]&&segment)dst.append(info('The first edit turns on this lane for the part. Other phrases start from the player setting.'))
       return
     }
     dst.append(info(key==='priority'?'Higher priority gives this part more room only where the parts compete.':
@@ -212,6 +255,10 @@ export function inspector(state){
     else showCurve(note,key,{blend:[0,1,0],shape:[0,Math.max(1.6,...(note.shape||[])),1],bend:[-span,span,0],tone:[-12,12,0]}[key],key,true)
     const more=details('Timing, tuning and articulation','note')
     sliders(note,'note','attack release join vibrato accent slide cents',more)
+    if(p.vibratoDepth){
+      more.append(info(note.vibrato==null?'Vibrato follows the phrase. Adjust Added vibrato to override it here.':'This note has its own vibrato depth.'))
+      if(note.vibrato!=null)more.append(button('Use phrase vibrato',()=>change(()=>{delete note.vibrato}),'outline slim'))
+    }
     if(isShort(p.voice,note.layer)||note.second!==undefined&&isShort(p.voice,note.second))
       sliders(note,'note','align',more)
     if(!isShort(p.voice,note.layer)){
@@ -246,6 +293,9 @@ export function inspector(state){
     dst.append(row(element('h3','','Musical dynamics'),spacer(),
       button('Draw intensity',()=>{state.partLane='intensity';select(pi,ni,'Phrases')},'slim outline')))
     sliders(p,'part','dynamicSpan variation')
+    dst.append(row(...['vibratoDepth','vibratoRate'].map(key=>button(labels[key],()=>{
+      state.partLane=key;select(pi,ni,'Phrases')
+    },'slim outline'))))
     dst.append(info(dynamicsHelp()))
     if(p.voice==='choirrise'){
       sliders(p,'part','crest')
@@ -369,10 +419,12 @@ export function inspector(state){
   if(item.ring)tip(item.ring.t,'Reduced a narrow peak at '+Math.round(item.ring.hz)+' Hz by '+fixed(item.ring.db)+' dB.')
   if(!item.mask&&!item.ring)dst.append(info('No significant masking or narrow resonances detected for this part.'))
   if(!item.notes.length)return
-  const j=clamp(report.origin===undefined?ni:item.notes.findIndex(n=>n.originalIndex===ni),0,item.notes.length-1),take=item.notes[j]
+  const j=clamp(report.origin===undefined?ni:item.notes.findIndex(n=>n.originalIndex===ni),0,item.notes.length-1),event=item.notes[j]
+  const take=event.calibrationTake?{...event,...event.calibrationTake}:event
   dst.append(row(element('h3','','Calibration'),spacer(),picker('Inspect note',item.notes.map((n,i)=>[i,noteLabel(n)]),j,i=>{
     select(pi,item.notes[+i].originalIndex??+i,'Inspect');state.seek(item.notes[+i].t)
   })))
+  if(take.calibrationTake)dst.append(info('Calibration uses the strongest recording by average level · '+take.source))
   dst.append(info('Recorded '+pitch(take.root)+' · played '+pitch(take.p)+' · '+fixed(take.correction)+
     ' cents correction · '+fixed(take.spread)+' cents of measured pitch movement.'),
     info('Microphone bias '+fixed(take.micBalance)+' dB right minus left · side trim '+fixed(take.sideTrim)+' dB.'),
@@ -391,6 +443,11 @@ export function inspector(state){
       fixed(link.amount*100)+'% · '+fixed(link.dbAdjust)+' dB at centre · '+link.source))
   }
   if(take.slur)dst.append(info('Connected pitch · '+fixed(100*take.slur)+'% slur.'))
+  if(take.vibratoMotion){
+    const {depth,rate,override}=take.vibratoMotion
+    const range=([lo,hi])=>fixed(lo)===fixed(hi)?fixed(lo):fixed(lo)+'–'+fixed(hi)
+    dst.append(info((override?'Note vibrato':'Phrase vibrato')+' · '+range(depth)+' ct · '+range(rate)+' Hz'))
+  }
   if(take.alignment){
     const a=take.alignment,ms=frames=>fixed(frames/44.1)+' ms'
     dst.append(element('h3','','Attack alignment'),
@@ -406,11 +463,13 @@ export function inspector(state){
   if(take.attackTrim)dst.append(info('Attack matching reduced this take by '+fixed(take.attackTrim)+' dB.'))
   if(take.players?.length){
     dst.append(element('h3','','Recorded performances'))
+    if(take.players.some(w=>w.rms!=null))dst.append(info('RMS and peak levels are measured before the part fader, room and master.'))
     for(const w of take.players){
       const seat=w.singer?' · '+(w.seat===0?'centre':Math.round(Math.abs(w.seat)*100)+'% '+(w.seat<0?'left':'right')):''
       dst.append(info(w.source+' · '+(w.startFrame/44100+(report.origin||0)).toFixed(3)+' s · '+fixed(w.correction)+' ct'+seat+
         (w.dynamics?.tier!=null?' · '+({0:'pp',0.5:'mf',1:'ff'}[w.dynamics.tier]):'')+
-        (w.crest?' · peak '+fixed(100*w.crest)+'%':'')))
+        (w.crest?' · swell at '+fixed(100*w.crest)+'%':'')+
+        (w.rms!=null?' · '+fixed(w.rms)+' dBFS RMS · '+fixed(w.peak)+' dBFS peak':'')))
     }
   }
   let warnings=0

@@ -1,5 +1,6 @@
 import {RATE,at,shape,gain,db,clamp,check,instruments} from './score.js'
 import {playEvent,phraseCast} from './players.js'
+import {vibratoClock} from './dynamics.js'
 import {bowLinks,usesLinks} from './bow-links.js'
 import {sections,groupFor,isShort} from './sections.js'
 import {stereo} from './dsp.js'
@@ -290,7 +291,8 @@ export function perform(p,frames,bank,{offset=0,first=0,last=p.notes.length,cont
   if(context&&first<last)return audition(frames,bank,first,last,offset,context,links)
   const custom=p.notes.some(n=>n.send!==undefined)
   const wet=custom?stereo(frames):null
-  const extended=Object.hasOwn(sections,p.voice)||custom||p.attackMatch>0||p.align>0||p.bow!=null||p.contact!=null||p.shift!=null||
+  const clock=vibratoClock(p)
+  const extended=!!clock||Object.hasOwn(sections,p.voice)||custom||p.attackMatch>0||p.align>0||p.bow!=null||p.contact!=null||p.shift!=null||
     !!p.intensity||usesLinks(p)||p.slur>0||p.variation>0||p.notes.some(n=>n.align>0||
     ['pan','sample','second','bow','contact','handoff','shift','fader','intensity','slur'].some(k=>n[k]!=null))
   const audio=stereo(frames),log=[]
@@ -308,7 +310,7 @@ export function perform(p,frames,bank,{offset=0,first=0,last=p.notes.length,cont
   }
   for(let i=first;i<last;i++){
     const n=p.notes[i]
-    if(extended)log.push(playEvent(audio,wet,p,n,i,bank,offset,damp[i],roster?.get(i)))
+    if(extended)log.push(playEvent(audio,wet,p,n,i,bank,offset,damp[i],roster?.get(i),clock))
     else sound(audio,p,n,i,bank,log,damp[i],offset)
   }
   bowLinks(audio,wet,p,log,first,offset,links)

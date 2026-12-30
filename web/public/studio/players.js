@@ -2,7 +2,7 @@
 // There is no sample lookup outside the instrument's verified bank.
 import {RATE,at,shape,gain,db,clamp,check} from './score.js'
 import {isBow,isShort,isChoir,layerSpec,layerNames,hasTiers} from './sections.js'
-import {dynamicSet,dynamics,calibration,alignedLoop,breathing,gesture,slurCents} from './dynamics.js'
+import {dynamicSet,dynamics,calibration,alignedLoop,breathing,gesture,slurCents,phraseVibrato} from './dynamics.js'
 import {microphone,cubic} from './performance.js'
 
 function random(k){
@@ -244,6 +244,7 @@ function instrument(audio,wet,p,n,memberTake,layer,second,voice,voices,ordinal,l
   const reset=boundary-overlap
   check(shot||swell||pos0<boundary-overlap,'Move the sample offset before the sustaining loop in '+p.name+'.')
   const vib=n.vibrato??p.vibrato
+  const motion=phraseVibrato(links.clock,p,n,(start+offset)/RATE,dur,Math.PI*random(member+619))
   let pos=pos0,loL=0,loR=0,peak=0,sum=0,looped=false,level=0,hi=1,dlevel=0,dhi=0,speed=speed0
   const strengthAt=u=>{
     const t=u*dur
@@ -266,7 +267,7 @@ function instrument(audio,wet,p,n,memberTake,layer,second,voice,voices,ordinal,l
     if((frame&31)===0){
       const u=frame/(end-start),time=frame/RATE,next=Math.min(1,(frame+32)/(end-start))
       const slide=n.slide*(1-clamp(time/Math.min(.16,.46*dur),0,1))**2
-      const buzz=vib*clamp((time-p.delay)/.23,0,1)*Math.sin(time*p.rate*Math.PI*2+.35*Math.sin(9*time)+voice)
+      const buzz=motion?motion.at(time):vib*clamp((time-p.delay)/.23,0,1)*Math.sin(time*p.rate*Math.PI*2+.35*Math.sin(9*time)+voice)
       const contour=s.trace?shape(s.trace,(swell?swell.position:pos)/s.frames,0):0
       const entry=links.inSlur?slurCents(time/before,links.inInterval,links.inSlur,true):
         before&&control?control*links.slide*(1-clamp(time/(before+.036),0,1))**2:0
@@ -305,17 +306,17 @@ function instrument(audio,wet,p,n,memberTake,layer,second,voice,voices,ordinal,l
   const flags=[]
   if(!s.unpitched&&Math.abs(n.p-s.root)>(choir?6:4))flags.push('Large pitch shift')
   if(looped&&!choir)flags.push('Extended sustain')
-  if(vib>12&&s.spread>6)flags.push('Two vibratos')
+  if((motion?.log.depth[1]??vib)>12&&s.spread>6)flags.push('Two vibratos')
   return {...(alignment?{alignment}:{}),...(seat?{singer:s.singer,seat:seat.pan}:{}),root:s.root,layer:s.layer??layer,source:s.source??p.voice+' '+s.root,offset:pos0/RATE,
     ...(dynamic?{dynamics:dynamic.log}:{}),...(swell?{crest:n.crest??p.crest??s.apex,recordedCrest:s.apex}:{}),
-    ...(links.inSlur?{slur:links.inSlur}:{}),
+    ...(links.inSlur?{slur:links.inSlur}:{}),...(motion?{vibratoMotion:motion.log}:{}),
     startFrame:start+offset,frames:end-start,attack,release,join:before,
     correction:-s.cents*p.calibration+drift,spread:s.spread,match:strength,attackTrim:trim,soften,looped,treble:s.treble,
     fundamental:s.fundamental,pickup:s.attack,micBalance:mic.balance,sideTrim:db(mic.scale),projection:mic.slope,
     peak:db(peak),rms:db(Math.sqrt(sum/Math.max(1,2*(end-start)))),flags}
 }
 
-export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=null){
+export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=null,clock=null){
   const prev=p.notes[i-1],next=p.notes[i+1]
   const left=edge(p,prev,n),right=edge(p,n,next)
   const before=left?.length??0,after=right?.length??0
@@ -324,7 +325,7 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=nul
   const slide=prev?clamp((prev.p-n.p)*8,-28,28):0
   const startAt=n.t+lag-before/2+(left?.change??0)
   const ordinaryEnd=Math.min(damp,n.t+n.d+lag+after/2+(right?.change??0)-gap)
-  const links={before,after,startAt,ordinaryEnd,offset,slide,
+  const links={before,after,startAt,ordinaryEnd,offset,slide,clock,
     inSlur:before?(n.slur??p.slur??0):0,outSlur:after?(next.slur??p.slur??0):0,
     inInterval:before?n.p-prev.p:0,outInterval:after?next.p-n.p:0}
   const played=[]
@@ -344,7 +345,13 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=nul
   if(damp<n.t+n.d+lag-.00001)flags.push(p.voice==='harpsichord'?'Key released for repeated note':'Harp string damped before the next pluck')
   if(Math.max(...played.map(x=>x.peak))<-115&&n.g>0)flags.push('Silent take')
   if(!isShort(p.voice,n.layer)&&prev&&prev.t+prev.d>n.t+.012)flags.push('Overlapping players')
-  return {...main,p:n.p,t:n.t,d:n.d,flags,players:played.map(({source,root,startFrame,frames,correction,offset,singer,seat,layer,dynamics,crest})=>
-    ({source,root,startFrame,frames,correction,offset,...(singer?{singer,seat,layer}:{}),
+  // Leave the original timing anchor untouched for supportJoins. The first
+  // sample can be nearly silent when a bow reaches the strongest layer.
+  const strongest=played.reduce((a,b)=>b.rms>a.rms?b:a)
+  const {source,root,correction,spread,match,micBalance,sideTrim,fundamental,treble,projection}=strongest
+  const calibrationTake=played.length>1?{source,root,correction,spread,match,micBalance,sideTrim,fundamental,treble,projection}:null
+  return {...main,p:n.p,t:n.t,d:n.d,flags,...(calibrationTake?{calibrationTake}:{}),
+    players:played.map(({source,root,startFrame,frames,correction,offset,singer,seat,layer,dynamics,crest,rms,peak})=>
+    ({source,root,startFrame,frames,correction,offset,rms,peak,...(singer?{singer,seat,layer}:{}),
       ...(dynamics?{dynamics}:{}),...(crest?{crest}:{})}))}
 }

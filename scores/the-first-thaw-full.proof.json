@@ -1,0 +1,101 @@
+{
+  "format": "composer-render-check-1",
+  "title": "The First Thaw · Full Version",
+  "inputFormat": "composer-studio-score-1",
+  "source": "score and instrument banks",
+  "scoreSha256": "f6ddf8be4d71b716975b16c211d64938973c7e1537888695d68e8a34f48eb0be",
+  "expandedScoreSha256": "3e917d14d807ac9412ccd74e7c08a4a3dcba58b7c480a7a924b14597ece1fa81",
+  "node": "v26.12.1",
+  "permissions": {
+    "read": "verifier, package metadata, engine, input score, bank index and listed banks",
+    "write": false,
+    "network": false,
+    "children": false,
+    "workers": false,
+    "addons": false
+  },
+  "rate": 44100,
+  "frames": 2646000,
+  "parts": 10,
+  "notes": 189,
+  "choirEntries": 74,
+  "singerPerformances": 589,
+  "stagesProcessed": 0,
+  "mapCells": 0,
+  "targetCells": 0,
+  "generatedSettings": 0,
+  "measuredChanges": 0,
+  "stages": [],
+  "level": {
+    "lufs": -19.662233940204334,
+    "peakDbfs": -1.8377099789286013,
+    "limiterDb": 0
+  },
+  "warnings": [],
+  "wavBytes": 15876714,
+  "wavSha256": "a0abc074729b180ec90af232b3537c3ca0c645c847c642f4d9f4ea01d82bac8e",
+  "engine": {
+    "manuscript.js": "16483428f91fd823c18f08cf3cc63ad42f7c2810b29536c7ffd585bf46445f04",
+    "score.js": "4a7b9de0569f39915995aa93d5bc3568e941d56e1f43b8424dadd3481142035b",
+    "sections.js": "b18d87a86cdaca3b5672e29aa6568f3cad5f20dffd1e802ac754968eb4d1b6ac",
+    "takes.js": "3f3b6c5691c6b0baf88c13270262b0b30a0231ef90dfe00a82a78905e6dbd684",
+    "dynamic-index.js": "b4c7529c23e92d6823ff7914f7fbf360a8b27086885c3992615ed0bbc6fb725b",
+    "dynamics.js": "aca1f22ab02c71d58f540bb7b69fe6c8909069c4e8fcd0eb0884c8a6e445abdf",
+    "bow-links.js": "9790713e0b8fc5d03cdba5c95bc84c20c9e06912359c496e719abe4f22f44aef",
+    "performance.js": "b890543dbb48a97e9dba90ac81d294526a46bfca147542d9ff87ce13c45d1b6e",
+    "players.js": "824bc590d9bfd559b9618d69a1fe6e3412dc743d35dad56080d28ff55563fb57",
+    "ensemble.js": "9f821f5c0b66a4bcf13dd1523d3fc76b7d27df9463352bbe74c4fd9ca1bb79f8",
+    "balance.js": "e0cb887d19416c289aebe4de4d0623350a4e0eeda669f996df4b24ccc5fb3b72",
+    "matrix.js": "1199ba65d913123f1e2b88f954349cb00e949bd6d63e184c197e11d1ebac93c8",
+    "follow.js": "f6cfbac3008265189eaef862fa47dc2607c07ff70915e7d4c95d96851610209d",
+    "transform.js": "a299b770a78338a7d618263cf366c1dd37dc125e486ff918b74275b984671e37",
+    "precision.js": "f70ec3fdee8f02153ebece8e1faf883c8865853142440dfd8080c03520ec8176",
+    "console.js": "83185749d1c872c648284e5f4b387c84e68c7f4719db6978120ac67bb7c148e8",
+    "dsp.js": "56b9402511b159e256ab56534cb2acd287bbb2b58aaf8dca254ec9d809de306f",
+    "rehearsal.js": "b16d313ca4c8de0adfa452d9b3536555a87607c54c57297d9f6ae1cdb53c5b5a",
+    "render.js": "285072d4c86a2588a3506fec23c983a28c85765d37ba9fee29f44a74754a1f53"
+  },
+  "banks": {
+    "bowlinks": {
+      "sha256": "4a7638c2b7635fddc9c3056921a841511c7dc864c53baa46b5ba4b03cf83fbd9",
+      "bytes": 1810015,
+      "takes": 60
+    },
+    "choirflow": {
+      "sha256": "b53cfabd0c8acc573ba009085e8787d66824d37dd0bced9fdbe40e68502e7fa3",
+      "bytes": 63665735,
+      "takes": 300
+    },
+    "choirrise": {
+      "sha256": "9370edc56a9f1517e932113c8fbdd056685efb29e0d12b447e87aa6a91d5c49f",
+      "bytes": 50009591,
+      "takes": 150
+    },
+    "hall": {
+      "sha256": "33c7e155f5032108f19b02f58db2f46a046ce152efffbfbf1d3f6d85bc89bddd",
+      "bytes": 705767,
+      "takes": 2
+    },
+    "iowacello": {
+      "sha256": "ce948daa4593b84bc5e3885f38ad03d903cc96366db7ff214194698c1d3b2c47",
+      "bytes": 24613211,
+      "takes": 93
+    },
+    "solcello": {
+      "sha256": "8da8e7bdd48a280bc2f11b6749ea85abe24576bb0b664d0b2e75467541261009",
+      "bytes": 29764527,
+      "takes": 81
+    },
+    "solviolin": {
+      "sha256": "5ad133220fdb7ffc088e141bcb368e7936cbc3b7f44aac65683b57f467ef1497",
+      "bytes": 28655217,
+      "takes": 78
+    },
+    "violins": {
+      "sha256": "dd638451bc1f0b657b0ee0f85ba0ac4609a21491e716f00239575c584fb4b6a6",
+      "bytes": 26289049,
+      "takes": 59
+    }
+  },
+  "matchesMaster": true
+}

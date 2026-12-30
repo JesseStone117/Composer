@@ -2,6 +2,16 @@
 
 [The First Thaw](scores/the-first-thaw.json) is a 15-second study for a solo violin, a violin section and five choir lines. Start with the solo. The choir holds back the third of the chord until 5.74 s. At 7.59 s the violin rises a semitone and the singers open their vowels underneath it. The solo settles back to D as the voices fade.
 
+## The full minute
+
+[Listen to the full version](https://composer.jessestone.dev/#piece=6e2793e6790a2e46373dfef7263705b4) or [open it in Studio](https://composer.jessestone.dev/studio.html?piece=6e2793e6790a2e46373dfef7263705b4). The solo violin keeps the opening eight notes of the study. Two cellos enter the conversation. Follow **One voice** at 31.37 s, where a single singer brings the melody back. The violin climbs an octave above its opening register. Listen for the F♯ in the choir near 50 s that turns D minor into D major.
+
+1. Pick **Solo violin → Player → Vibrato depth**. Under **Edit range**, choose **Daylight** at 49.32 s. The playhead moves to the start of the section. The two square points hold the curve steady at the edges. Try **Bloom**, then **Undo**.
+2. Choose **Vibrato rate** in the lane menu. Try **Quicken**. Depth controls the added pitch movement, while rate controls how fast it moves. The player keeps its place in the vibrato cycle across connected bows and rehearsal starts. Use a light touch on takes that already have vibrato.
+3. Use **Straighten** to connect the two boundary values directly. For an existing lane, edits retain its points outside the range. Creating a new lane activates it for the part. Choose **Full piece** to move boundary values or reset the lane.
+4. On a single note, **Added vibrato** takes priority over the depth curve and uses the player's delay. **Use phrase vibrato** restores the curve. A depth curve sets the timing directly, so draw zero where a phrase should begin without extra vibrato.
+5. In **Inspect**, compare the recordings under the high D. The calibration readout uses the strongest take by RMS. Each recording lists its own RMS and peak before the part fader, room and master.
+
 ## Shape a phrase
 
 1. Choose **Violin · IRCAM** under **Player**. Add two connected notes a semitone apart. Use a legato overlap near 100 ms and raise **Recorded legato** to 0.6. Listen again with the control at zero.
@@ -30,6 +40,8 @@
 | --- | --- | --- |
 | `intensity` | Part | Increasing `[seconds, value]` points with values from 0 to 1 |
 | `intensity` | Note | 2–64 evenly spaced values from 0 to 1 over this note |
+| `vibratoDepth` | Part | Increasing `[seconds, cents]` points, 0–38 cents of added movement |
+| `vibratoRate` | Part | Increasing `[seconds, Hz]` points, 2–9 cycles per second |
 | `dynamicSpan` | Part | Level difference in dB between endpoints, 0–36 |
 | `variation` | Part | Seeded variation in timing, tuning and strength, 0–1 |
 | `slur` | Part or note | Connected pitch movement, 0–1 |
@@ -47,6 +59,15 @@ node verify_render.mjs scores/the-first-thaw.json "private/The First Thaw.wav"
 ```
 
 The [receipt](scores/the-first-thaw.proof.json) lists the engine and bank hashes. The verifier renders with read access limited to the score, engine and named assets, then the parent compares the result to the master. No reference audio, external mix or custom processor is needed. Studio can open the JSON or the self-contained `.composer` project. The WAV includes the full 15 seconds at 44.1 kHz and 24 bits.
+
+## Reproduce the full version
+
+The [minute-long score](scores/the-first-thaw-full.json) contains every part and automation curve. The [verification receipt](scores/the-first-thaw-full.proof.json) covers the 2,646,000-frame stereo master. Both commands use the same engine as the browser.
+
+```sh
+node render_studio.mjs scores/the-first-thaw-full.json "private/The First Thaw - Full Version" --bundle
+node verify_render.mjs scores/the-first-thaw-full.json "private/The First Thaw - Full Version.wav"
+```
 
 ## Rebuild the banks
 

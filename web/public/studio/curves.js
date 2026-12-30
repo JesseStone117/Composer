@@ -35,14 +35,29 @@ const round=t=>Math.round(10000*t)/10000
 let watcher
 export function unwatch(){watcher?.disconnect()}
 
+// Preserve the original line on both sides of an edited phrase. Boundary
+// values are interpolated and only written once an edit is committed.
+export function phraseRange(points,base,from,to){
+  const source=points??[]
+  const start=[from,at(points,from,base)],end=[to,at(points,to,base)]
+  const before=source.filter(([t])=>t<from),after=source.filter(([t])=>t>to)
+  const inner=source.filter(([t])=>t>from&&t<to).map(pt=>pt.slice())
+  return {
+    from,to,points:[start.slice(),...inner,end.slice()],
+    merge:rows=>[...before,start,...rows.filter(([t])=>t>from&&t<to),end,...after],
+    preset:values=>values.map((v,i)=>[from+(to-from)*(i+1)/(values.length+1),v])
+  }
+}
+
 // Time automation uses movable knots. Note articulation is sampled at
 // evenly spaced points and can be drawn continuously with a pointer.
-export function curveEditor(parent,{owner,key,range,unit,change,state,even=false,seconds=1,label,reset,preview}){
+export function curveEditor(parent,{owner,key,range,unit,change,state,even=false,seconds=1,label,reset,preview,segment=null}){
   const [lo,hi,base]=range
   const div=element('div','editor')
   parent.append(div)
   const count=even?(owner[key]?.length??7):0
-  const series=even?Array.from({length:count},(_,i)=>[seconds*i/(count-1),owner[key]?.[i]??preview?.[i]??base]):
+  const from=segment?.from??0,to=segment?.to??seconds
+  const series=segment?segment.points:even?Array.from({length:count},(_,i)=>[seconds*i/(count-1),owner[key]?.[i]??preview?.[i]??base]):
     (owner[key]??[[0,base],[seconds,base]]).map(pair=>pair.slice())
   const canvas=element('canvas','chart')
   canvas.setAttribute('aria-label',label+' curve')
@@ -50,14 +65,17 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
   div.append(canvas,bar)
   let active=clamp(state.index,0,series.length-1),drag=null
   const inset=key==='intensity'?39:12
-  const X=t=>inset+t/seconds*(canvas.clientWidth-inset-12)
-  if(key==='intensity'){
+  const X=t=>inset+(t-from)/(to-from)*(canvas.clientWidth-inset-12)
+  const locked=i=>segment&&(i===0||i===series.length-1)
+  if(segment&&active===0&&series.length>2)active=1
+  const tracked=key==='intensity'||key==='vibratoDepth'||key==='vibratoRate'||segment
+  if(tracked){
     const cursor=element('div','intensityHead')
     cursor.setAttribute('aria-hidden','true')
     div.append(cursor)
     state.curveTick=t=>{
       const time=t-(even?owner.t:0)
-      cursor.hidden=time<0||time>seconds
+      cursor.hidden=time<from||time>to
       if(!cursor.hidden){
         cursor.style.transform='translateX('+X(time)+'px)'
         cursor.style.setProperty('--height',Y(at(series,time,base))+'px')
@@ -74,7 +92,7 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
     const c=canvas.getContext('2d')
     c.scale(scale,scale)
     c.strokeStyle='#ffffff12';c.lineWidth=1
-    for(let i=1;i<=9;i++){c.beginPath();c.moveTo(X(i/10*seconds),0);c.lineTo(X(i/10*seconds),h);c.stroke()}
+    for(let i=1;i<=9;i++){c.beginPath();c.moveTo(X(from+i/10*(to-from)),0);c.lineTo(X(from+i/10*(to-from)),h);c.stroke()}
     c.strokeStyle='#ffffff35';c.setLineDash([3,3])
     const origin=key==='intensity'?inset-7:0
     c.beginPath();c.moveTo(origin,Y(base));c.lineTo(w,Y(base));c.stroke();c.setLineDash([])
@@ -89,11 +107,13 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
       }
     }
     series.forEach(([t,v],i)=>{
-      c.beginPath();c.arc(X(t),Y(v),i===active?5:3.5,0,2*Math.PI)
+      c.beginPath()
+      if(locked(i))c.rect(X(t)-3.5,Y(v)-3.5,7,7)
+      else c.arc(X(t),Y(v),i===active?5:3.5,0,2*Math.PI)
       c.fillStyle=i===active?'#fff':colour;c.fill()
       c.lineWidth=1.4;c.strokeStyle='#14151a';c.stroke()
     })
-    if(key==='intensity')state.curveTick?.(state.t)
+    if(tracked)state.curveTick?.(state.t)
     if(drag!==null){
       const [t,v]=series[active]
       c.fillStyle='#fff';c.font='12px system-ui'
@@ -102,9 +122,10 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
   }
   function save(){
     state.index=active
-    change(()=>{owner[key]=even?series.map(pt=>pt[1]):series})
+    change(()=>{owner[key]=segment?segment.merge(series):even?series.map(pt=>pt[1]):series})
   }
   function place(i,t,v){
+    if(locked(i))return
     if(!even)series[i][0]=clamp(t,i===0?0:series[i-1][0]+.00001,
       i===series.length-1?seconds:series[i+1][0]-.00001)
     series[i][1]=v
@@ -117,11 +138,15 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
     bar.append(group)
     if(!even){
       const when=element('label','','Time')
-      when.append(editNumber('Time in seconds',t,0,seconds,.01,x=>{place(i,x,v);save()}))
+      const input=editNumber('Time in seconds',t,from,to,.01,x=>{place(i,x,v);save()})
+      input.disabled=!!locked(i)
+      when.append(input)
       bar.append(when)
     }
     const value=element('label','',unit||'Value')
-    value.append(editNumber(label+' value',v,lo,hi,.01,x=>{series[i][1]=x;save()}))
+    const entry=editNumber(label+' value',v,lo,hi,.01,x=>{series[i][1]=x;save()})
+    entry.disabled=!!locked(i)
+    value.append(entry)
     bar.append(value)
     if(even){
       const size=picker('Number of expression points',Array.from(new Set([count,...Array.from({length:63},(_,i)=>i+2)])).sort((a,b)=>a-b)
@@ -132,7 +157,7 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
       bar.append(size)
     }else{
       const add=button('At cursor',()=>{
-        const time=clamp(round(state.t-(key==='fader'?owner.t:0)),0,seconds)
+        const time=clamp(round(state.t-(key==='fader'?owner.t:0)),from,to)
         const other=series.findIndex(s=>Math.abs(s[0]-time)<1e-4)
         if(other>=0)return pick(other)
         series.push([time,at(series,time,base)])
@@ -141,15 +166,19 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
         save()
       },'slim outline','plus')
       const erase=button('Remove',()=>{series.splice(i,1);active=Math.min(i,series.length-1);save()},'slim')
-      erase.disabled=series.length<2
+      erase.disabled=series.length<2||!!locked(i)
       bar.append(add,erase)
     }
-    bar.append(button('Reset',()=>change(()=>{delete owner[key];reset?.()}),'slim'))
+    if(segment){
+      const line=button('Straighten',()=>change(()=>{state.index=0;owner[key]=segment.merge([])}),'slim')
+      line.disabled=series.length<=2
+      bar.append(line)
+    }else bar.append(button('Reset',()=>change(()=>{delete owner[key];reset?.()}),'slim'))
   }
   function point(e){
     const rect=canvas.getBoundingClientRect()
     const x=e.clientX-rect.left-1,y=e.clientY-rect.top-1
-    const t=clamp(round((x-inset)/(canvas.clientWidth-inset-12)*seconds),0,seconds)
+    const t=clamp(round(from+(x-inset)/(canvas.clientWidth-inset-12)*(to-from)),from,to)
     const v=clamp(round(hi-(y-10)/(canvas.clientHeight-20)*(hi-lo)),lo,hi)
     return {t,v,x,y}
   }
@@ -158,7 +187,11 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
     e.preventDefault()
     canvas.setPointerCapture(e.pointerId)
     const {t,v,x,y}=point(e)
-    let i=series.findIndex(([time,value])=>Math.hypot(X(time)-x,Y(value)-y)<11)
+    let i=-1,nearest=11
+    series.forEach(([time,value],j)=>{
+      const distance=Math.hypot(X(time)-x,Y(value)-y)
+      if(distance<nearest){nearest=distance;i=j}
+    })
     drag={changed:false}
     if(even)i=Math.round(t/seconds*(series.length-1))
     if(i<0){
@@ -170,6 +203,7 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
       }
     }
     active=i
+    if(locked(i)){drag=null;pick(i);return}
     if(even&&Math.abs(Y(series[i][1])-y)>6){series[i][1]=v;drag.changed=true}
     draw()
   }
