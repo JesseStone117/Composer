@@ -278,7 +278,16 @@ export function toScore(raw){
   const line=marked.length?marked:orchestra[0]?.notes??[]
   const notes=[]
   for(const {t,d,p,part} of line){
-    if(p<36||p>93||d<.08||t<(notes.at(-1)?.t??0)+(notes.at(-1)?.d??0)-.00001)continue
+    if(p<36||p>93||d<.08)continue
+    const previous=notes.at(-1)
+    if(previous&&t<previous.t+previous.d-.00001){
+      // A marked entrance takes precedence over the ringing tail of a
+      // previous lead. Shorten only the independent melody copy. Keep
+      // the first playable voice of a chord or unmarked accompaniment.
+      const gap=t-previous.t
+      if(!marked.length||gap<.08-1e-10)continue
+      previous.d=Math.max(.08,gap)
+    }
     notes.push({t,d,p,part:(part??orchestra[0].name).slice(0,40)})
   }
   return {title,duration,sections,notes,production,...(orchestra.length?{orchestra}:{})}

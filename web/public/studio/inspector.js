@@ -122,7 +122,7 @@ export function inspector(state){
     head(p.name,switchNote,inherit)
     const lead=button('Mark as lead',()=>change(()=>{if(note.lead)delete note.lead;else note.lead=true}),'slim outline switch')
     lead.setAttribute('aria-pressed',!!note.lead)
-    lead.title='The melody view follows marked notes across players. With no marks it uses the first part.'
+    lead.title='The melody view follows marked entrances across players. Overlapping tails are shortened only in that view. With no marks it uses the first part.'
     lead.disabled=note.p<36||note.p>93||note.d<.08
     dst.append(lead)
     const grid=group(dst,'compact')

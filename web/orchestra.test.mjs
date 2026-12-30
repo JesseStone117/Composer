@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {validate,blank,stage,RATE,instruments} from './public/studio/score.js'
+import {validate,blank,stage,RATE,instruments,toScore} from './public/studio/score.js'
 import {roots} from './public/studio/score.js'
 import {layers} from './public/studio/takes.js'
 import {render,wave} from './public/studio/render.js'
@@ -26,6 +26,24 @@ const rms=a=>Math.sqrt(a.reduce((sum,s)=>sum+s*s,0)/a.length)
 const input=(parts,master={},length=1)=>validate({...blank('Capacity',length),parts,master})
 const block=(voice,notes,extras={})=>({voice,notes,...extras})
 const note=(p,extra={})=>({p,t:.04,d:.74,...extra})
+
+test('marked legato entrances survive melody extraction without changing the orchestra',()=>{
+  const lead=(t,d,p)=>note(p,{t,d,lead:true})
+  const score=input([block('violins',[lead(.12,.54,67),lead(.40,.19,72)]),
+                     block('horns',[lead(.20,.62,60),lead(.40,.25,61),lead(.47,.13,65),lead(.60,.2,66)])])
+  const original=structuredClone(score)
+  const out=toScore(score)
+  assert.deepEqual(out.notes.map(n=>[n.t,n.p]),[[.12,67],[.2,60],[.4,72],[.6,66]])
+  assert(out.notes.every(n=>n.d>=.08))
+  assert.equal(out.notes[1].d,.2)
+  assert.equal(out.notes[2].d,.19)
+  assert.equal(out.orchestra[0].notes[0].d,.54)
+  assert.equal(out.orchestra[1].notes.length,4)
+  assert.deepEqual(out.production,original)
+  assert.deepEqual(score,original)
+  const plain=input([block('harp',[note(60,{t:.1,d:.65}),note(65,{t:.2,d:.3})])])
+  assert.deepEqual(toScore(plain).notes.map(n=>[n.p,n.d]),[[60,.65]])
+})
 
 test('peak reduction reports distinct triggering samples and follows rehearsal time',()=>{
   const audio=stereo(RATE+7)
