@@ -1,5 +1,7 @@
 # Composer Studio
 
+[Shape dynamics and recorded legato](Dynamics.md) with **The First Thaw**, a 15-second violin and chamber choir study. The guide covers the intensity editor, individual singers and swells, playable ranges of the recorded transitions and the independent render check.
+
 [Listen to The Names We Carried](https://composer.jessestone.dev/#piece=9296f592a6c24b4932754ce16bf13daf) or [open the 44-part score](https://composer.jessestone.dev/studio.html?piece=9296f592a6c24b4932754ce16bf13daf). The [orchestral guide](Orchestra.md) covers the players, beat notation, section mixer, timed processors and independent render check. Use the library to listen immediately. Studio builds a fresh performance from the score.
 
 [Listen to The Light You Left On](https://composer.jessestone.dev/#piece=1c0abf20e4b7f177d4ce998eaa283320) or [open its editable performance](https://composer.jessestone.dev/studio.html?piece=1c0abf20e4b7f177d4ce998eaa283320). The [score](scores/the-light-you-left-on.json) is the complete production recipe for this original 20-second flute and harp duet. No finished recording, external mastering plug-in or track-specific fitting script enters the renderer.

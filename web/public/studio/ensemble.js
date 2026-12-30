@@ -102,7 +102,10 @@ export function ensemble(score,banks,stems,progress,maps,chain,assets){
     const key=groupFor(p),b=m.buses?.[key]
     if(p.mute||solo&&!p.solo||b?.mute||sectionSolo&&!b?.solo)continue
     const spans=whole?[{offset:0,end:n}]:slices(p,n)
-    if(assets?.context)for(const span of spans)span.context=assets.context[index]
+    for(const span of spans){
+      if(assets?.context)span.context=assets.context[index]
+      if(banks?.bowlinks)span.links=banks.bowlinks
+    }
     tracks.push({key,p,b,index,spans})
   }
   const dry=stereo(n),send=stereo(n),direct=stereo(n)

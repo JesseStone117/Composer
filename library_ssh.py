@@ -115,7 +115,9 @@ def validate_production(score):
     groups={'strings','winds','brass','choir','percussion','harp','solo','other'}
     instruments=('violin harp cello flute oboe horn principal violins violas celli bass '
                  'clarinet bassoon piccolo transverse oboes horns trumpet trombone tuba choir choirshort '
-                 'timpani bassdrum snare cymbal gong glock shortbass harpsichord toms metals').split()
+                 'timpani bassdrum snare cymbal gong glock shortbass harpsichord toms metals '
+                 'choirflow choirrise iowaviolin iowacello solviolin solviola solcello solbass '
+                 'solhorn soltrumpet soltrombone soltuba soloboe solclarinet solbassoon solflute solsax solaccordion').split()
     def curve(path,limit,lo,hi):
         check(isinstance(path,list) and 1<=len(path)<=4096,'Invalid curve')
         last=-1
@@ -129,7 +131,19 @@ def validate_production(score):
         check(isinstance(obj,dict) and set(obj)<=names|keys|set(extras.split()),'Unexpected Studio field')
         check(all(number(obj[k],-200,65536) for k in names.intersection(obj)),'Invalid setting')
         for key in keys.intersection(obj):
-            curve(obj[key],duration,-96 if key=='ride' and obj is master else -30,18)
+            if key=='intensity':
+                curve(obj[key],duration,0,1)
+            else:
+                curve(obj[key],duration,-96 if key=='ride' and obj is master else -30,18)
+    def dynamics(obj, voice):
+        check(all(number(obj.get(k,0),0,1) for k in ('slur','variation','bowLink'))
+              and number(obj.get('dynamicSpan',0),0,36)
+              and number(obj.get('breathCycle',0),0,24)
+              and number(obj.get('crest',.5),.12,.88),'Invalid performance dynamics')
+        check('crest' not in obj or voice=='choirrise','Choose a recorded swell')
+        check('breathCycle' not in obj or voice in ('choir','choirflow','choirrise'),'Choose a sustained choir')
+        check('bowLink' not in obj or voice in ('violin','principal','violins','solviolin','iowaviolin'),
+              'Choose a violin for recorded legato')
     master=doc['master']
     controls(master,'space decay preDelay clarity tame compression bassMono width tone ceiling drive target',
              'ride colour spread move','eq buses chain')
@@ -188,9 +202,11 @@ def validate_production(score):
     seconds=0
     for i,p in enumerate(doc['parts']):
         controls(p,'db pan width send focus warmth air pitch calibration levelMatch anchor soften join vibrato rate delay attack release breath '
-                 'seed singers maxShift stability bow shift detune stagger contact scatter attackMatch support roster align register',
-                 'ride colour move depth priority','name voice notes mute solo bus singer')
-        vocal=p.get('voice') in ('choir','choirshort')
+                 'seed singers maxShift stability bow shift detune stagger contact scatter attackMatch support roster align register '
+                 'slur bowLink variation crest dynamicSpan breathCycle',
+                 'ride colour move depth priority intensity','name voice notes mute solo bus singer')
+        vocal=p.get('voice') in ('choir','choirshort','choirflow','choirrise')
+        dynamics(p,p.get('voice'))
         if 'singer' in p:
             check(vocal and isinstance(p['singer'],str) and re.fullmatch(r'[mf][1-9][0-9]?', p['singer'])
                   and (not p.get('register') or (p.get('register')==1 and p['singer'].startswith('m'))
@@ -208,18 +224,21 @@ def validate_production(score):
         notes=[]
         for note in p['notes']:
             controls(note,'p t d g cents take layer offset accent attack release join vibrato '
-                     'sample second pan send shift bow contact singers stability handoff support align','','bend shape tone slide blend fader lead')
+                     'sample second pan send shift bow contact singers stability handoff support align slur crest bowLink',
+                     '','bend shape tone slide blend intensity fader lead')
+            dynamics(note,p['voice'])
             check(all(k in note for k in ('p','t','d','g')) and number(note.get('slide',0),-200,200),
                   'Incomplete note')
             check(number(note.get('support',0),0,1) and number(note.get('align',0),0,1),'Invalid note timing support')
             check(type(note.get('lead',False)) is bool,'Invalid melody flag')
             if 'fader' in note:
                 curve(note['fader'],note['d'],-72,18)
-            for key in ('shape','tone','bend','blend'):
+            for key in ('shape','tone','bend','blend','intensity'):
                 if key in note:
                     a=note[key]
-                    limit = 1200 if key == 'bend' else 200
-                    check(isinstance(a,list) and 2<=len(a)<=64 and all(number(v,-limit,limit) for v in a),
+                    lo,hi={'shape':(0,3),'tone':(-12,12),'bend':(-1200,1200),
+                           'blend':(0,1),'intensity':(0,1)}[key]
+                    check(isinstance(a,list) and 2<=len(a)<=64 and all(number(v,lo,hi) for v in a),
                           'Invalid expression')
             notes.append({k:note[k] for k in ('p','t','d','g')})
             count+=1

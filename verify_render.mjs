@@ -15,7 +15,7 @@ import {render,wave} from './web/public/studio/render.js'
 const [source,expected,receipt,...extra]=process.argv.slice(2)
 assert(source&&expected&&!extra.length,
   'Use node verify_render.mjs score.json expected.wav [receipt.json]')
-const files=['manuscript','score','sections','takes','performance','players','ensemble','balance','matrix','follow','transform','precision','console','dsp','rehearsal','render']
+const files=['manuscript','score','sections','takes','dynamic-index','dynamics','bow-links','performance','players','ensemble','balance','matrix','follow','transform','precision','console','dsp','rehearsal','render']
   .map(key=>key+'.js')
 const base=fileURLToPath(new URL('./web/public/studio/',import.meta.url))
 const verifier=fileURLToPath(import.meta.url)

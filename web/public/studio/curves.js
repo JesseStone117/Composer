@@ -37,19 +37,33 @@ export function unwatch(){watcher?.disconnect()}
 
 // Time automation uses movable knots. Note articulation is sampled at
 // evenly spaced points and can be drawn continuously with a pointer.
-export function curveEditor(parent,{owner,key,range,unit,change,state,even=false,seconds=1,label,reset}){
+export function curveEditor(parent,{owner,key,range,unit,change,state,even=false,seconds=1,label,reset,preview}){
   const [lo,hi,base]=range
   const div=element('div','editor')
   parent.append(div)
   const count=even?(owner[key]?.length??7):0
-  const series=even?Array.from({length:count},(_,i)=>[seconds*i/(count-1),owner[key]?.[i]??base]):
+  const series=even?Array.from({length:count},(_,i)=>[seconds*i/(count-1),owner[key]?.[i]??preview?.[i]??base]):
     (owner[key]??[[0,base],[seconds,base]]).map(pair=>pair.slice())
   const canvas=element('canvas','chart')
   canvas.setAttribute('aria-label',label+' curve')
   const bar=element('div','bar')
   div.append(canvas,bar)
   let active=clamp(state.index,0,series.length-1),drag=null
-  const X=t=>12+t/seconds*(canvas.clientWidth-24)
+  const inset=key==='intensity'?39:12
+  const X=t=>inset+t/seconds*(canvas.clientWidth-inset-12)
+  if(key==='intensity'){
+    const cursor=element('div','intensityHead')
+    cursor.setAttribute('aria-hidden','true')
+    div.append(cursor)
+    state.curveTick=t=>{
+      const time=t-(even?owner.t:0)
+      cursor.hidden=time<0||time>seconds
+      if(!cursor.hidden){
+        cursor.style.transform='translateX('+X(time)+'px)'
+        cursor.style.setProperty('--height',Y(at(series,time,base))+'px')
+      }
+    }
+  }
   const Y=v=>10+(hi-v)/(hi-lo)*(canvas.clientHeight-20)
   const colour=getComputedStyle(document.documentElement).getPropertyValue('--part')
   function draw(){
@@ -62,16 +76,24 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
     c.strokeStyle='#ffffff12';c.lineWidth=1
     for(let i=1;i<=9;i++){c.beginPath();c.moveTo(X(i/10*seconds),0);c.lineTo(X(i/10*seconds),h);c.stroke()}
     c.strokeStyle='#ffffff35';c.setLineDash([3,3])
-    c.beginPath();c.moveTo(0,Y(base));c.lineTo(w,Y(base));c.stroke();c.setLineDash([])
-    c.beginPath();c.moveTo(0,Y(series[0][1]))
+    const origin=key==='intensity'?inset-7:0
+    c.beginPath();c.moveTo(origin,Y(base));c.lineTo(w,Y(base));c.stroke();c.setLineDash([])
+    c.beginPath();c.moveTo(origin,Y(series[0][1]))
     for(const [t,v] of series)c.lineTo(X(t),Y(v))
     c.lineTo(w,Y(series.at(-1)[1]));c.strokeStyle=colour;c.lineWidth=2;c.stroke()
-    c.lineTo(w,h);c.lineTo(0,h);c.closePath();c.fillStyle=colour;c.globalAlpha=.075;c.fill();c.globalAlpha=1
+    c.lineTo(w,h);c.lineTo(origin,h);c.closePath();c.fillStyle=colour;c.globalAlpha=.075;c.fill();c.globalAlpha=1
+    if(key==='intensity'){
+      c.font='italic bold 13px Georgia,serif'
+      for(const [mark,y] of [['ff',20],['mf',h/2+4],['pp',h-12]]){
+        c.fillStyle='#f4dfb7';c.fillText(mark,8,y)
+      }
+    }
     series.forEach(([t,v],i)=>{
       c.beginPath();c.arc(X(t),Y(v),i===active?5:3.5,0,2*Math.PI)
       c.fillStyle=i===active?'#fff':colour;c.fill()
       c.lineWidth=1.4;c.strokeStyle='#14151a';c.stroke()
     })
+    if(key==='intensity')state.curveTick?.(state.t)
     if(drag!==null){
       const [t,v]=series[active]
       c.fillStyle='#fff';c.font='12px system-ui'
@@ -127,7 +149,7 @@ export function curveEditor(parent,{owner,key,range,unit,change,state,even=false
   function point(e){
     const rect=canvas.getBoundingClientRect()
     const x=e.clientX-rect.left-1,y=e.clientY-rect.top-1
-    const t=clamp(round((x-12)/(canvas.clientWidth-24)*seconds),0,seconds)
+    const t=clamp(round((x-inset)/(canvas.clientWidth-inset-12)*seconds),0,seconds)
     const v=clamp(round(hi-(y-10)/(canvas.clientHeight-20)*(hi-lo)),lo,hi)
     return {t,v,x,y}
   }

@@ -12,6 +12,7 @@ import {readBanks} from './public/studio/banks.js'
 import {restoreTrack} from './public/session.js'
 import {parse} from './public/model.js'
 import {unpackTrack} from './public/bundle.js'
+import {hasTiers} from './public/studio/sections.js'
 
 globalThis.crypto??=webcrypto
 const raw=name=>readFileSync(new URL('./public/studio/'+name,import.meta.url))
@@ -39,7 +40,14 @@ test('every shipped bank has the expected samples, rate, sizes and hashes',()=>{
     assert.deepEqual([...new Set(takes.map(t=>t.root))],roots[k])
     for(const s of takes){
       assert(Math.abs(s.cents)<66&&s.spread>=0)
-      assert(s.frames>(s.oneShot?.35:s.singer?1:3)*RATE&&s.level<0&&s.onset>=0&&s.onset<s.frames-128)
+      // Compact dynamics use a phase-aligned loop. Some Iowa fortissimo
+      // bows decay in under a second. Original long banks retain their limit.
+      const minimum=s.oneShot?.35:s.singer?1:hasTiers(k)?.75:3
+      assert(s.frames>minimum*RATE&&s.level<0&&s.onset>=0&&s.onset<s.frames-128,s.source)
+      if(hasTiers(k)){
+        assert.ok(s.pair&&[0,.5,1].includes(s.tier))
+        assert.ok(s.frames-s.onset>(s.attack/1000+.5)*RATE)
+      }
       if(s.singer)assert(s.trace.length>90&&s.trace.every(Number.isFinite))
     }
     if(k==='violin')for(const v of takes.filter(t=>!t.layer))

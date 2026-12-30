@@ -28,7 +28,7 @@ export function rehearse(score,cursor,seconds){
       const note={...n,t:a-start,d:Math.min(b-a,duration-(a-start))}
       if(note.d<.04)return
       if(n.fader)note.fader=move(n.fader,a-n.t,a-n.t+note.d).map(([t,v])=>[Math.min(note.d,t),v])
-      if(a>n.t||b<n.t+n.d)for(const key of ['tone','shape','bend','blend']){
+      if(a>n.t||b<n.t+n.d)for(const key of ['tone','shape','bend','blend','intensity']){
         const values=n[key]
         if(values)note[key]=values.map((_,j)=>shape(values,(a-n.t+(b-a)*j/(values.length-1))/n.d,0))
       }

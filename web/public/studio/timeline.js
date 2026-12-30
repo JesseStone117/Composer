@@ -178,6 +178,7 @@ export function timeline(s){
   paintTime(s)
 }
 export function paintTime(s){
+  s.curveTick?.(s.t)
   const f=s.t/s.score.duration,x=(s.t-s.left)/s.span
   $('time').textContent=clock(s.t)
   $('seek').value=s.t

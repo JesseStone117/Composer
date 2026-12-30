@@ -1,7 +1,8 @@
 // Native performance of multiple recorded layers. The seed is score data.
 // There is no sample lookup outside the instrument's verified bank.
 import {RATE,at,shape,gain,db,clamp,check} from './score.js'
-import {isBow,isShort,isChoir,layerSpec,layerNames} from './sections.js'
+import {isBow,isShort,isChoir,layerSpec,layerNames,hasTiers} from './sections.js'
+import {dynamicSet,dynamics,calibration,alignedLoop,breathing,gesture,slurCents} from './dynamics.js'
 import {microphone,cubic} from './performance.js'
 
 function random(k){
@@ -29,7 +30,9 @@ export function cast(bank,p,n,index,layer=n.layer,primary=true,continuity=null){
     return [sample]
   }
   const choir=isChoir(p.voice)
-  const candidates=primary&&n.take?choices.filter(s=>s.root===n.take):choices
+  // Cast a player once. Their other dynamics travel with this same choice.
+  const entries=hasTiers(p.voice)?choices.filter(s=>s.tier===0):choices
+  const candidates=primary&&n.take?entries.filter(s=>s.root===n.take):entries
   check(candidates.length,'Check the recorded pitch.')
   const group=choir&&p.register?candidates.filter(s=>s.singer?.startsWith(p.register===1?'m':'f')):null
   // A manually pinned pitch remains available even when only another
@@ -168,21 +171,28 @@ export function onsetFrames(s,position){
   return hop*power.findIndex(x=>x>=.16*peak)
 }
 
-function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links,seat){
+function instrument(audio,wet,p,n,memberTake,layer,second,voice,voices,ordinal,links,seat,bank){
+  const s=memberTake.take
   const {startAt,before,after,offset,ordinaryEnd}=links
   const [l,r]=audio,choir=isChoir(p.voice),bow=isBow(p.voice)
   const shot=s.oneShot||p.voice==='harp'
   const member=(p.seed??0)*3863+(seat?.id??(voice*131+(second?7:0)))
   const seed=member+(ordinal+1)*899
-  const drift=choir?(p.detune??6)*random((seat?member:seed)+21):0
+  const variation=p.variation??0
+  const drift=(choir?(p.detune??6)*random((seat?member:seed)+21):0)+variation*random(seed+59)*3.8
+  const inhale=choir?breathing(p,member,random):null
   // Adjacent notes share the handoff. Jitter the starts of disconnected vowels
   // and stagger individual releases. Keep the section on the conductor's beat.
-  const delay=choir?Math.min(n.d*.16,(p.scatter??43)*.001):0
+  const delay=choir?Math.min(n.d*.16,(p.scatter??43)*.001):Math.min(.12*n.d,variation*.017)
   const nominal=Math.round((startAt+(before?0:random(seed+2)*delay))*RATE)
   const end=Math.min(l.length,Math.round((ordinaryEnd-(after?0:(p.stagger??.6)*delay*(1+random(seed+65))))*RATE)-offset)
   const speed0=2**((n.p-s.root)/12)
   const startBias=choir?.03+.048*(random(seed+13)+1):before?.35+(1+random(seed+92))*.154:0
-  const skip=n.offset||(shot?0:Math.max(0,startBias+s.attack*.001*(before?1.04:.48)-.026))
+  const expressive=memberTake.expressive
+  const bias=s.apex?0:startBias
+  const natural=Math.max(0,bias+s.attack*.001*(before?1.04:.48)-.026+
+    (s.apex?0:variation*(1+random(seed+173))*(before?.073:.015)))
+  const skip=n.offset||(shot?0:expressive?Math.min(natural,s.frames/RATE*.38):natural)
   let pos0=Math.max(1,s.onset+Math.round(skip*RATE))
   check(pos0<s.frames-128,'Choose an earlier take offset for '+p.name+'.')
   const cents=n.cents+p.pitch+drift-s.cents*p.calibration
@@ -201,6 +211,8 @@ function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links,seat
   const start=Math.max(0,nominal-lead-offset)
   const dur=(end-start)/RATE
   if(dur<.003)return
+  const dynamic=dynamics(p,n,memberTake,(start+offset)/RATE,dur)
+  if(dynamic&&!dynamic.active)return
   // Keep articulated shorts crisp on a desk whose default is a long bow.
   // Percussion and harp use the player's attack, including custom settings.
   const playerAttack=shot&&layerNames(p.voice).some((_,i)=>!isShort(p.voice,i))?1:p.attack
@@ -208,9 +220,11 @@ function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links,seat
   const release=after||Math.min((n.release??p.release)*.001,dur*(shot?.45:.65))
   const attack=Math.max(.00032,engage)
   const mic=microphone(s,pos0,dur*speed0,p.anchor)
-  const strength=clamp(-36-(shot?s.level:mic.level),-24,24)*p.levelMatch
+  // Measure whole swells once, even when a note compresses a long performance.
+  const strength=dynamic||s.apex?calibration(bank,p,s,s.apex||s.tier!==undefined?s.level:mic.level):
+    clamp(-36-(shot?s.level:mic.level),-24,24)*p.levelMatch
   const trim=shot?attackTrim(s,pos0,p.attackMatch):0
-  const amp=n.g*gain(9+strength-trim)/Math.sqrt(voices)
+  const amp=n.g*gain(9+strength-trim+variation*.92*random(seed+17))/Math.sqrt(voices)
   const arc=n.shape,control=bow?(n.bow??p.bow??0):0,contact=bow?(n.contact??p.contact??0):0
   const soften=bow?clamp(s.treble+14,0,11)*p.soften:0
   const jitter=seat?.pan??(voices>1?(voice/(voices-1)-.5)*.78:0)
@@ -219,10 +233,16 @@ function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links,seat
   const stability=n.stability??p.stability??.74
   const ext=Math.min(.18*RATE,Math.floor(s.frames*.08))
   const boundary=shot?s.frames-3:s.frames-Math.round(ext)
-  const period=Math.round(Math.min(RATE*(2.18+random(seed+83)*.22),boundary*.66))
-  const overlap=Math.round(Math.min(period*.38,(boundary-period)*.64,.37*RATE))
+  let period=Math.round(Math.min(RATE*(2.18+random(seed+83)*.22),boundary*.66))
+  let overlap=Math.round(Math.min(period*.38,(boundary-period)*.64,.37*RATE))
+  let rho=0
+  if(!shot&&!s.apex&&(dynamic||variation||links.inSlur||links.outSlur)){
+    const loop=alignedLoop(s,boundary,period,overlap)
+    period=loop.period;overlap=loop.overlap;rho=loop.rho
+  }
+  const swell=s.apex?gesture(s,pos0,end-start,n.crest??p.crest,speed0):null
   const reset=boundary-overlap
-  check(shot||pos0<boundary-overlap,'Move the sample offset before the sustaining loop in '+p.name+'.')
+  check(shot||swell||pos0<boundary-overlap,'Move the sample offset before the sustaining loop in '+p.name+'.')
   const vib=n.vibrato??p.vibrato
   let pos=pos0,loL=0,loR=0,peak=0,sum=0,looped=false,level=0,hi=1,dlevel=0,dhi=0,speed=speed0
   const strengthAt=u=>{
@@ -232,7 +252,9 @@ function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links,seat
     const bowPressure=1+control*(.14*Math.sin(Math.PI*u)-.09*(2*u-1))
     const colour=shape(n.blend,u,u)
     const layerGain=n.second===undefined?1:second?swing(colour):swing(1-colour)
-    return amp*pressure*bowPressure*touch*layerGain*gain(n.accent*Math.exp(-t/.092)+at(n.fader,t,0))
+    const lifecycle=inhale?inhale((start+offset)/RATE+t):1
+    return amp*pressure*bowPressure*touch*layerGain*gain(n.accent*Math.exp(-t/.092)+at(n.fader,t,0))*
+      (dynamic?dynamic.scale(u):1)*lifecycle
   }
   const shine=u=>gain(shape(n.tone,u,0)-soften+
     (bow?(2.8+control*3)*(shape(arc,u,1)-1)+contact*5*Math.exp(-u*dur/.052):0)+
@@ -245,18 +267,24 @@ function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links,seat
       const u=frame/(end-start),time=frame/RATE,next=Math.min(1,(frame+32)/(end-start))
       const slide=n.slide*(1-clamp(time/Math.min(.16,.46*dur),0,1))**2
       const buzz=vib*clamp((time-p.delay)/.23,0,1)*Math.sin(time*p.rate*Math.PI*2+.35*Math.sin(9*time)+voice)
-      const contour=s.trace?shape(s.trace,pos/s.frames,0):0
-      const transition=before&&control?control*links.slide*(1-clamp(time/(before+.036),0,1))**2:0
+      const contour=s.trace?shape(s.trace,(swell?swell.position:pos)/s.frames,0):0
+      const entry=links.inSlur?slurCents(time/before,links.inInterval,links.inSlur,true):
+        before&&control?control*links.slide*(1-clamp(time/(before+.036),0,1))**2:0
+      const exit=links.outSlur?slurCents(1-(dur-time)/after,links.outInterval,links.outSlur,false):0
+      const transition=entry+exit
       speed=speed0*2**((cents+slide+transition+shape(n.bend,u,0)+buzz-stability*contour)/1200)
       dlevel=(strengthAt(next)-level)/32;dhi=(shine(next)-hi)/32
     }
     const j=Math.floor(pos),f=pos-j
     const cross=!shot&&pos>=reset
     let left,right
-    if(cross){
+    if(swell){
+      left=right=swell.read(frame,speed)
+    }else if(cross){
       const amount=quarter*(pos-reset)/overlap
-      left=read(s.left,j,amount,j-period,f)
-      right=read(s.right,j,amount,j-period,f)
+      const norm=rho?1/Math.sqrt(1+rho*Math.sin(2*amount)):1
+      left=read(s.left,j,amount,j-period,f)*norm
+      right=read(s.right,j,amount,j-period,f)*norm
       looped=true
     }else{
       left=cubic(s.left,j,f);right=cubic(s.right,j,f)
@@ -278,7 +306,9 @@ function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links,seat
   if(!s.unpitched&&Math.abs(n.p-s.root)>(choir?6:4))flags.push('Large pitch shift')
   if(looped&&!choir)flags.push('Extended sustain')
   if(vib>12&&s.spread>6)flags.push('Two vibratos')
-  return {...(alignment?{alignment}:{}),...(seat?{singer:s.singer,seat:seat.pan}:{}),root:s.root,layer,source:s.source??p.voice+' '+s.root,offset:pos0/RATE,
+  return {...(alignment?{alignment}:{}),...(seat?{singer:s.singer,seat:seat.pan}:{}),root:s.root,layer:s.layer??layer,source:s.source??p.voice+' '+s.root,offset:pos0/RATE,
+    ...(dynamic?{dynamics:dynamic.log}:{}),...(swell?{crest:n.crest??p.crest??s.apex,recordedCrest:s.apex}:{}),
+    ...(links.inSlur?{slur:links.inSlur}:{}),
     startFrame:start+offset,frames:end-start,attack,release,join:before,
     correction:-s.cents*p.calibration+drift,spread:s.spread,match:strength,attackTrim:trim,soften,looped,treble:s.treble,
     fundamental:s.fundamental,pickup:s.attack,micBalance:mic.balance,sideTrim:db(mic.scale),projection:mic.slope,
@@ -294,13 +324,18 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=nul
   const slide=prev?clamp((prev.p-n.p)*8,-28,28):0
   const startAt=n.t+lag-before/2+(left?.change??0)
   const ordinaryEnd=Math.min(damp,n.t+n.d+lag+after/2+(right?.change??0)-gap)
-  const links={before,after,startAt,ordinaryEnd,offset,slide}
+  const links={before,after,startAt,ordinaryEnd,offset,slide,
+    inSlur:before?(n.slur??p.slur??0):0,outSlur:after?(next.slur??p.slur??0):0,
+    inInterval:before?n.p-prev.p:0,outInterval:after?next.p-n.p:0}
   const played=[]
   for(const layer of n.second===undefined?[n.layer]:[n.layer,n.second]){
     const voices=roster?.layers.get(layer)??cast(bank,p,n,i,layer,layer===n.layer)
     for(let k=0;k<voices.length;k++){
-      const info=instrument(audio,wet,p,n,voices[k],layer,layer!==n.layer,k,voices.length,i,links,roster?.seats.get(voices[k].singer))
-      if(info)played.push(info)
+      const chair=roster?.seats.get(voices[k].singer)
+      for(const member of dynamicSet(bank,p,n,voices[k],layer)){
+        const info=instrument(audio,wet,p,n,member,layer,layer!==n.layer,k,voices.length,i,links,chair,bank)
+        if(info)played.push(info)
+      }
     }
   }
   const main=played[0]
@@ -309,6 +344,7 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=nul
   if(damp<n.t+n.d+lag-.00001)flags.push(p.voice==='harpsichord'?'Key released for repeated note':'Harp string damped before the next pluck')
   if(Math.max(...played.map(x=>x.peak))<-115&&n.g>0)flags.push('Silent take')
   if(!isShort(p.voice,n.layer)&&prev&&prev.t+prev.d>n.t+.012)flags.push('Overlapping players')
-  return {...main,p:n.p,t:n.t,d:n.d,flags,players:played.map(({source,root,startFrame,frames,correction,offset,singer,seat,layer})=>
-    ({source,root,startFrame,frames,correction,offset,...(singer?{singer,seat,layer}:{})}))}
+  return {...main,p:n.p,t:n.t,d:n.d,flags,players:played.map(({source,root,startFrame,frames,correction,offset,singer,seat,layer,dynamics,crest})=>
+    ({source,root,startFrame,frames,correction,offset,...(singer?{singer,seat,layer}:{}),
+      ...(dynamics?{dynamics}:{}),...(crest?{crest}:{})}))}
 }

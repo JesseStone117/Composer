@@ -1,0 +1,187 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {blank,validate,RATE,at} from './public/studio/score.js'
+import {readScore} from './public/studio/manuscript.js'
+import {perform,unpack,needed} from './public/studio/performance.js'
+import {dynamicLayers} from './public/studio/dynamic-index.js'
+import {dynamicSet,weight,slurCents,breathing} from './public/studio/dynamics.js'
+import {rehearse} from './public/studio/rehearsal.js'
+import {hasTiers} from './public/studio/sections.js'
+
+const banks=new Map()
+function load(id){
+  if(!banks.has(id)){
+    const b=readFileSync(new URL('public/studio/'+id+'.bin',import.meta.url))
+    banks.set(id,unpack(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),id))
+  }
+  return banks.get(id)
+}
+function score(voice,part={},notes=[{p:72,t:.1,d:3.55}]){
+  return validate({...blank('Breath',4),parts:[{voice,levelMatch:1,...part,notes}]})
+}
+const play=s=>perform(s.parts[0],Math.round(s.duration*RATE),load(s.parts[0].voice))
+const power=(a,start=.45,end=1.67)=>{
+  let sum=0,count=0
+  for(const c of a)for(let i=Math.round(start*RATE);i<Math.round(end*RATE);i++){sum+=c[i]**2;count++}
+  return 10*Math.log10(sum/count)
+}
+test('all added recordings have matched players and playable dynamic endpoints',()=>{
+  assert.equal(Object.keys(dynamicLayers).length,18)
+  for(const [id,arts] of Object.entries(dynamicLayers)){
+    const bank=load(id)
+    const names=new Set(bank.map(t=>t.source))
+    assert.equal(names.size,bank.length)
+    for(const [layer,art] of arts.entries()){
+      assert.deepEqual(art.takes,bank.filter(t=>t.layer===layer).map(t=>t.source))
+      const p=art.roots[art.roots.length>>1]
+      const item=score(id,{intensity:[[0,0],[1,.5],[2,1]]},[{p,layer,t:0,d:3.8}])
+      const {audio,log}=play(item)
+      assert(audio.every(c=>c.every(Number.isFinite)),id)
+      assert(power(audio,0,3.7)>-65,id)
+      assert.ok(log[0].players.length>=2)
+      for(const take of bank.filter(t=>t.layer===layer)){
+        if(hasTiers(id)){
+          const rows=dynamicSet(bank,item.parts[0],item.parts[0].notes[0],take,layer)
+          assert.deepEqual(rows.map(r=>r.take.tier),take.singer?[0,1]:[0,.5,1])
+          for(const x of rows){
+            assert.equal(x.take.singer,take.singer)
+            assert.equal(x.take.root,take.root)
+            assert.equal(x.take.layer,layer)
+          }
+        }else{
+          assert.ok(take.apex>0&&take.apex<1&&take.rise>=3&&take.fall>=3)
+        }
+      }
+    }
+    banks.delete(id)
+  }
+})
+test('intensity is independent of volume, articulation and within-layer matching',()=>{
+  for(const [voice,p] of [['violins',72],['violas',64],['celli',55],['horns',60],['iowaviolin',69],['solviolin',72],['choirflow',60]]){
+    const print=(u,extra={},note={})=>play(score(voice,{dynamicSpan:14,intensity:[[0,u]],...extra},[{p,t:.1,d:2.2,...note}]))
+    const quiet=print(0),strong=print(1)
+    const delta=power(strong.audio)-power(quiet.audio)
+    assert(Math.abs(delta-14)<4,voice+' delta '+delta)
+    if(voice==='horns')continue
+    assert.notEqual(quiet.log[0].source,strong.log[0].source,voice)
+    const flat=print(1,{dynamicSpan:0})
+    assert(Math.abs(power(strong.audio)-power(flat.audio)-7)<.001)
+    assert.deepEqual(print(0,{}, {intensity:[1,1]}).audio,strong.audio)
+    assert.deepEqual(print(1,{}, {intensity:[0,0]}).audio,quiet.audio)
+  }
+  const fixed=play(score('choirflow',{intensity:[[0,0],[3,1]]},[{p:48,t:.1,d:3.6,sample:2}]))
+  assert.equal(fixed.log[0].players.length,1)
+  assert.equal(fixed.log[0].source,dynamicLayers.choirflow[0].takes[1])
+  const pin=play(score('violins',{intensity:[[0,0],[3,1]]},[{p:59,t:.1,d:3.6,take:59}]))
+  assert.equal(pin.log[0].players.length,1)
+  assert.equal(pin.log[0].root,59)
+})
+test('crossfade power, including exact silences at boundaries',()=>{
+  for(const count of [2,3])for(let j=0;j<=100;j++){
+    const w=Array.from({length:count},(_,i)=>weight(j/100,i,count))
+    assert(Math.abs(w.reduce((a,v)=>a+v*v,0)-1)<1e-12)
+    if(j===0||j===100)assert.equal(w.filter(v=>v>0).length,1)
+  }
+})
+test('phrase curves follow the conductor, validate and survive excerpt rendering',()=>{
+  const s=readScore({format:'composer-manuscript-1',title:'Phrase test',tempo:[[0,120]],beats:20,tail:1,
+    parts:[{voice:'violins',intensity:[[0,.1],[8,1],[20,.1]],variation:.5,slur:.61,phrases:[[0,.7,'A4/8 B4/4 A4/8']]}]})
+  assert.deepEqual(s.parts[0].intensity,[[0,.1],[4,1],[10,.1]])
+  assert.deepEqual(s,validate(JSON.parse(JSON.stringify(s))))
+  const {project,context}=rehearse(s,5,3)
+  const start=context[0].origin
+  assert.equal(at(project.parts[0].intensity,0,0),at(s.parts[0].intensity,start/RATE,0))
+  const a=perform(project.parts[0],Math.round(project.duration*RATE),load('violins'),{context:context[0]})
+  const full=play(s)
+  assert.deepEqual(a.audio[0],full.audio[0].subarray(start,start+a.audio[0].length))
+  for(const bad of [{intensity:[[0,1.1]]},{variation:-.2},{dynamicSpan:40},{crest:0},{slur:2},{breathCycle:40}]){
+    assert.throws(()=>score('violins',bad))
+  }
+  assert.throws(()=>score('violins',{},[{p:69,t:0,d:1,intensity:[.1,2]}]))
+})
+test('slurs meet at the same pitch on either side and honor gaps and overrides',()=>{
+  for(const step of [-2,-1,1,2])for(let i=0;i<=100;i++){
+    assert(Math.abs(slurCents(i/100,step,1,false)-(100*step+slurCents(i/100,step,1,true)))<1e-10)
+  }
+  const run=(extra,gap=0)=>play(score('iowaviolin',{slur:1,join:100},
+    [{p:69,t:0,d:.8},{p:71,t:.8+gap,d:.8,...extra}]))
+  assert.equal(run({}).log[1].slur,1)
+  assert.equal(run({slur:0}).log[1].slur,undefined)
+  assert.equal(run({},.1).log[1].slur,undefined)
+  assert.deepEqual(run({},.1).audio,run({slur:0},.1).audio)
+})
+test('independent repeated takes and breaths are deterministic and keep singer pairs together',()=>{
+  const pp={singers:3,roster:1,register:1,intensity:[[0,0],[2,1],[4,.2]],
+    variation:.4,breathCycle:2.5,stagger:1,seed:72}
+  const run=part=>play(score('choirflow',part,[{t:.1,d:3.7,p:60,layer:2,second:0,blend:[0,.35,1]}]))
+  const a=run(pp)
+  assert.deepEqual(a.audio,run(pp).audio)
+  assert.notDeepEqual(a.audio,run({...pp,seed:23}).audio)
+  assert.notDeepEqual(a.audio,run({...pp,breathCycle:0}).audio)
+  for(const layer of [0,2]){
+    const seats=a.log[0].players.filter(x=>x.layer===layer)
+    assert.equal(seats.length,6)
+    for(let i=0;i<seats.length;i+=2){
+      assert.equal(seats[i].singer,seats[i+1].singer)
+      assert.equal(seats[i].startFrame,seats[i+1].startFrame)
+      assert.equal(seats[i].seat,seats[i+1].seat)
+    }
+  }
+  assert.equal(breathing({},0,()=>0),null)
+})
+test('recorded legato is explicit, directional and available to solo violin prints and excerpts',()=>{
+  const solo={bowLink:.8,slur:.53,join:122,support:.5,levelMatch:1,intensity:[[0,.32],[4,.8]]}
+  const notes=[{p:76,t:0,d:1.5},{p:77,t:1.5,d:1.4},{p:76,t:2.9,d:1}]
+  const s=score('solviolin',solo,notes)
+  const links=load('bowlinks'),bow=load('solviolin')
+  assert(links.length>=50)
+  assert.deepEqual(needed(s),['solviolin','bowlinks','hall'])
+  assert.throws(()=>perform(s.parts[0],4*RATE,bow),/transitions/)
+  const run=part=>perform(part,4*RATE,bow,{links})
+  const {audio,log}=run(s.parts[0])
+  assert.equal(log[1].bowChange.root,76)
+  assert.equal(log[1].bowChange.to,77)
+  assert.equal(log[2].bowChange.to,76)
+  assert(Math.abs(log[1].connection.residual)<3)
+  assert(audio.every(c=>c.every(Number.isFinite)))
+  const direct={...s.parts[0],bowLink:0}
+  assert.deepEqual(needed({...s,parts:[direct]}),['solviolin','hall'])
+  const normal=run(direct)
+  assert.deepEqual(normal.audio[0].subarray(0,RATE),audio[0].subarray(0,RATE))
+  assert.notDeepEqual(normal.audio[0],audio[0])
+  const {project,context}=rehearse(s,2.7,1.2)
+  const clip=perform(project.parts[0],Math.round(project.duration*RATE),bow,{links,context:context[0]})
+  const begin=context[0].origin
+  assert.deepEqual(clip.audio[0],audio[0].subarray(begin,begin+clip.audio[0].length))
+  for(const change of [{t:1.6,d:1.3},{p:69},{bowLink:0},{g:0},{join:0}]){
+    const adjusted=notes.map((n,i)=>i===1?{...n,...change}:n)
+    const item=run(score('solviolin',solo,adjusted).parts[0])
+    assert.equal(item.log[1].bowChange,undefined)
+  }
+  const held=run(score('solviolin',solo,[{p:67,t:0,d:3.75},...notes]).parts[0])
+  assert(held.log.every(x=>!x.bowChange))
+  const stereo=run(score('solviolin',solo,notes.map(n=>({...n,send:.5}))).parts[0])
+  for(let i=0;i<4*RATE;i+=5)assert(Math.abs(stereo.wet[0][i] - stereo.audio[0][i]*.5)<1e-6)
+})
+
+test('recorded swells follow the requested apex and keep a stable fundamental',()=>{
+  function check(crest){
+    const result=play(score('choirrise',{singers:1,crest,stability:.87,scatter:0},
+      [{t:0,p:72,d:4,layer:2,sample:dynamicLayers.choirrise[2].takes.findIndex(x=>x==='f7_long_messa_u_72')+1}]))
+    const a=result.audio
+    const loud=Array.from({length:40},(_,i)=>power(a,i*.1,(i+1)*.1))
+    const centre=loud.indexOf(Math.max(...loud))/10
+    assert(a[0].every(Number.isFinite))
+    assert.equal(result.log[0].crest,crest)
+    let best=0,period
+    for(let lag=75;lag<=95;lag++){
+      let corr=0
+      for(let j=0;j<16000;j++)corr+=a[0][Math.round(centre*RATE)+j]*a[0][Math.round(centre*RATE)+j+lag]
+      if(corr>best){best=corr;period=lag}
+    }
+    assert(Math.abs(period-84)<3,'C5 moved while shaping a swell')
+    return centre
+  }
+  assert(check(.72)-check(.28)>1,'crescendo must move across the note')
+})

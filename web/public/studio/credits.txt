@@ -18,6 +18,43 @@ Alison Wahl and Bryan Pardo, trimmed, tuned and combined in Composer.
 https://zenodo.org/records/1442513
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
+Chamber choir
+VocalSet long tones, from the VocalSet11 archive in the release credited above.
+Isolated five vowels from pianissimo, forte and messa di voce exercises. Trimmed,
+filtered and pitch-tracked. Paired by singer and pitch for dynamic playback.
+Individual swell timing is adjustable. CC BY 4.0, with the same attribution.
+
+Iowa strings
+University of Iowa Musical Instrument Samples, Lawrence Fritts.
+Leonid Iogansen (violin) and Yoo-Jung Chang (cello).
+Shane Hoose, Zach Zubow and Brian Penkrot, engineers.
+https://theremin.music.uiowa.edu/mis.html
+https://theremin.music.uiowa.edu/MISviolin2012.html
+https://theremin.music.uiowa.edu/MIScello2012.html
+Free for any project without restrictions per the archive. Notes segmented,
+subsonic noise filtered and pitches measured from the mono arco recordings.
+
+IRCAM instruments
+TinySOL 6.0, recorded at Ircam in Paris. Carmine-Emanuele Cella, Daniele Ghisi,
+Vincent Lostanlen, Fabien Lévy, Joshua Fineberg and Yan Maresz.
+https://zenodo.org/records/3685367
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Selected ordinary notes converted to mono, filtered, trimmed, pitch-tracked
+and grouped by instrument, register, string or instance, and playing intensity.
+
+Violin transitions
+Excerpts from individually published violin technique exercises by MTG,
+Music Technology Group, Universitat Pompeu Fabra, Barcelona. Good-sounds.org.
+Violin scales, Freesound. CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+https://freesound.org/people/MTG/sounds/356410/
+https://freesound.org/people/MTG/sounds/356426/
+https://freesound.org/people/MTG/sounds/356430/
+https://freesound.org/people/MTG/sounds/356431/
+https://freesound.org/people/MTG/sounds/356434/
+https://freesound.org/people/MTG/sounds/356437/
+Public high-quality previews resampled, filtered and segmented to isolate
+single steps. The Studio player aligns them with the adjoining sustained notes.
+
 Measured acoustics
 
 Usina del Arte Symphony Hall, www.untref.edu.ar, Leandro Rodiño,

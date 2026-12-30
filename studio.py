@@ -122,25 +122,27 @@ def archive(base, piece_id, *, manuscript=None, proof=None):
         # manuscript would make the listening example impossible to reproduce.
         text = Path(manuscript).read_text(encoding='utf-8-sig')
         data = json.loads(text)
-        if data.get('format') != 'composer-manuscript-1':
-            raise ValueError('Use a Composer manuscript')
+        names = {'composer-manuscript-1': 'Manuscript.json', 'composer-studio-score-1': 'StudioScore.json'}
+        source_name = names.get(data.get('format'))
+        if source_name is None:
+            raise ValueError('Use a Composer manuscript or native Studio score')
         expand = ("import {readScore} from './web/public/studio/manuscript.js';"
                   "import {readFileSync} from 'node:fs';"
                   "process.stdout.write(JSON.stringify(readScore(JSON.parse(readFileSync(0,'utf8')))))")
         expanded = subprocess.check_output(['node', '--input-type=module', '-e', expand],
                                            input=text.encode('utf-8'), cwd=ROOT)
         if json.loads(expanded) != project:
-            raise ValueError('The manuscript and the published performance differ')
-        extras['Manuscript.json'] = text.encode('utf-8')
+            raise ValueError('The submitted score and the published performance differ')
+        extras[source_name] = text.encode('utf-8')
     if proof is not None:
         receipt = json.loads(Path(proof).read_bytes())
         if (receipt.get('format') != 'composer-render-check-1' or not receipt.get('matchesMaster')
                 or receipt.get('wavSha256') != sha256(file('.wav').read_bytes()).hexdigest()
                 or receipt.get('source') != 'score and instrument banks'
-                or 'Manuscript.json' not in extras
-                or receipt['scoreSha256'] != sha256(extras['Manuscript.json']).hexdigest()
+                or manuscript is None or receipt.get('inputFormat') != data['format']
+                or receipt['scoreSha256'] != sha256(extras[source_name]).hexdigest()
                 or receipt['expandedScoreSha256'] != sha256(expanded).hexdigest()):
-            raise ValueError('The receipt must match the master and the manuscript')
+            raise ValueError('The receipt must match the master and the submitted score')
         extras['Verification.json'] = json.dumps(receipt, indent=2).encode()
     target = file('-Studio.zip')
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, compresslevel=7) as z:

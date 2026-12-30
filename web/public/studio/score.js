@@ -1,5 +1,5 @@
 // Portable, data-only performance. All times are seconds, gain is dB unless marked.
-import {sections as desks,allRoots,layerNames,layerSpec,groups,LIMIT,isChoir,singersOf} from './sections.js'
+import {sections as desks,allRoots,layerNames,layerSpec,groups,LIMIT,isChoir,singersOf,isViolin} from './sections.js'
 import {matrixSpec,MIX_LIMIT} from './matrix.js'
 export const RATE=44100
 export const roots={
@@ -24,12 +24,13 @@ export const fields={
     levelMatch:[0,1,.86], anchor:[0,1,.81], soften:[0,1,.4], join:[0,240], vibrato:[0,38,0],
     rate:[2,9,5.4], delay:[0,2,.28], attack:[0,1250], release:[0,2500], breath:[0,350,0],
     singers:[1,8],maxShift:[0,12],scatter:[0,95],detune:[0,27],stability:[0,1],stagger:[0,1],seed:[0,65535],
-    bow:[0,1],contact:[0,1],shift:[-120,120],attackMatch:[0,1],support:[0,1],roster:[0,1],register:[0,2],align:[0,1]},
+    bow:[0,1],contact:[0,1],shift:[-120,120],attackMatch:[0,1],support:[0,1],roster:[0,1],register:[0,2],align:[0,1],
+    dynamicSpan:[0,36],bowLink:[0,1],slur:[0,1],variation:[0,1],breathCycle:[0,24],crest:[.12,.88]},
   note:{p:[24,100], t:[0,360], d:[.04,360], g:[0,2,.65], cents:[-100,100,0],
     take:[0,100,0], layer:[0,15,0],sample:[0,256],second:[0,15],pan:[-1,1],send:[0,2],shift:[-120,120],
     bow:[0,1],contact:[0,1],singers:[1,8],stability:[0,1],handoff:[-160,160],support:[0,1],align:[0,1],
      offset:[0,4,0], slide:[-200,200,0], accent:[-9,9,0],
-    attack:[0,1250], release:[0,2500], join:[0,240], vibrato:[0,38]},
+    attack:[0,1250], release:[0,2500], join:[0,240], vibrato:[0,38],bowLink:[0,1],slur:[0,1],crest:[.12,.88]},
   bus:{db:[-48,15,0],pan:[-1,1,0],width:[0,2,1],send:[0,2,1],air:[-12,12,0],warmth:[-12,12,0]},
   stage:{hz:[25,19000,1400],q:[.05,24,.8],window:[256,65536,4096],amount:[0,2,1],
     threshold:[-96,0,-30],start:[0,360,0],end:[0,360],fade:[0,10,.12]},
@@ -41,7 +42,7 @@ export const fields={
 export const lanes={
   stage:{mid:[-24,18,0],side:[-24,18,0],balance:[-18,18,0]},
   bus:{ride:[-30,12,0],colour:[-9,9,0],move:[-1,1,0],depth:[0,2,1],spread:[0,2,1]},
-  part:{ride:[-30,12,0], colour:[-9,9,0], move:[-1,1,0], depth:[0,2,1], priority:[0,1,.5]},
+  part:{ride:[-30,12,0], colour:[-9,9,0], move:[-1,1,0], depth:[0,2,1], priority:[0,1,.5], intensity:[0,1,.5]},
   master:{ride:[-96,12,0], colour:[-9,9,0], spread:[0,2,1], move:[-1,1,0]}
 }
 export function check(ok,error){if(!ok)throw Error(error)}
@@ -84,7 +85,7 @@ function automation(kind,x,duration){
   return result
 }
 function note(e,duration){
-  const n=settings('note',e,['shape','bend','tone','blend','fader','lead'])
+  const n=settings('note',e,['shape','bend','tone','blend','intensity','fader','lead'])
   check(Number.isInteger(n.p)&&Number.isInteger(n.take)&&Number.isInteger(n.layer)&&Number.isFinite(n.t+n.d)&&
     n.t+n.d<=duration+1e-5,'Keep each note inside the piece and use a whole MIDI pitch.')
   if(e.lead!==undefined){
@@ -92,12 +93,17 @@ function note(e,duration){
     n.lead=e.lead
   }
   if(e.fader!==undefined)n.fader=curve(e.fader,-72,18,n.d,'Note fader')
-  for(const [name,lo,hi] of [['blend',0,1],['shape',0,3],['bend',-1200,1200],['tone',-12,12]]){
+  for(const [name,lo,hi] of [['blend',0,1],['intensity',0,1],['shape',0,3],['bend',-1200,1200],['tone',-12,12]]){
     if(e[name]===undefined)continue
     check(Array.isArray(e[name])&&e[name].length>=2&&e[name].length<=64,'Use 2–64 values for '+name+'.')
     n[name]=e[name].map(v=>number(v,lo,hi,name))
   }
   return n
+}
+function performanceFields(obj,v){
+  check(obj.crest==null||v==='choirrise','Choose the recorded swells choir to move a peak.')
+  check(obj.breathCycle==null||(isChoir(v)&&v!=='choirshort'),'Choose a sustained choir for staggered breaths.')
+  check(obj.bowLink==null||isViolin(v),'Choose a violin for recorded legato.')
 }
 export function part(x,duration){
   check(x&&Object.hasOwn(instruments,x.voice),'Choose an instrument from the Studio bank.')
@@ -107,6 +113,7 @@ export function part(x,duration){
     check(typeof x.bus==='string'&&Object.hasOwn(groups,x.bus),'Choose a section bus.')
     p.bus=x.bus
   }
+  performanceFields(p,x.voice)
   if(p.register!==undefined)check(isChoir(x.voice)&&Number.isInteger(p.register),'Select a choir register.')
   if(p.roster!==undefined)check(isChoir(x.voice)&&Number.isInteger(p.roster),'Use phrase casting for the choir only.')
   if(x.singer!==undefined){
@@ -119,6 +126,7 @@ export function part(x,duration){
   const notes=x.notes.map(e=>note(e,duration)).sort((a,b)=>a.t-b.t)
   const layers=layerNames(x.voice)
   for(const n of notes){
+    performanceFields(n,x.voice)
     const spec=layerSpec(x.voice,n.layer)
     check(n.layer<layers.length,'Select an available articulation.')
     check(!n.take||(spec?.roots??roots[x.voice]).includes(n.take),'Select an available recorded pitch.')

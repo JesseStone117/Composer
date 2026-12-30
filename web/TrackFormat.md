@@ -25,7 +25,7 @@ The archive uses uncompressed entries in this order. Omit absent attachments.
 | `sampler.bin` | 32 MiB | Playback instrument data required by the editor |
 | `studio.zip` | 750 MiB | Optional production archive |
 | `mix.wav` | 100 MiB | Studio's 24-bit master, mutually exclusive with `mix.mp3` |
-| `studio.bin` | 384 MiB | Verified instrument and room banks for a Studio performance |
+| `studio.bin` | 768 MiB | Verified instrument, recorded transition and room banks for a Studio performance |
 
 Studio performances embed the validated recipe under `score.production`. The optional `desk` field carries Studio's original score and undo and redo stacks. The bank blob concatenates the required banks in sorted key order, with byte counts and SHA-256 values fixed by the installed bank manifest. These entries are optional for legacy tracks.
 

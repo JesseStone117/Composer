@@ -9,13 +9,13 @@ const schema = [
   ['sampler', 'sampler.bin', 32 * MiB, 'application/octet-stream'],
   ['studio',  'studio.zip', 750 * MiB, 'application/zip'],
   ['wave',    'mix.wav',    100 * MiB, 'audio/wav'],
-  ['banks',   'studio.bin', 384 * MiB, 'application/octet-stream'],
+  ['banks',   'studio.bin', 768 * MiB, 'application/octet-stream'],
   ['maps',    'maps.bin',   ARCHIVE_LIMIT, 'application/octet-stream'],
 ]
 const MAX_MANIFEST = 16384
 // Keep the existing overall file limit. Dense maps share the project
 // budget with the other assets. A WAV replaces the MP3.
-const MAX_CONTENT = schema.reduce((n,[key,,limit])=>n+(['wave','maps'].includes(key)?0:limit),0)
+const MAX_CONTENT = 1330 * MiB
 const MAX_TRACK = MAX_CONTENT+MAX_MANIFEST+2048
 const VERSION = 'composer-track-1'
 const encoder = new TextEncoder()

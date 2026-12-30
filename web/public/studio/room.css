@@ -114,7 +114,9 @@ details{border-top:1px solid var(--line);margin-top:13px;padding-top:12px}
 summary{cursor:pointer;font-size:13px;color:var(--muted)}
 .gridMap{min-height:139px;margin-top:12px}
 .chart{display:block;border:1px solid var(--line);border-radius:8px;background:var(--deep);width:100%;height:108px;cursor:crosshair;touch-action:none}
-.editor{margin:13px 0 4px}
+.editor{position:relative;margin:13px 0 4px}
+.intensityHead{position:absolute;top:1px;left:1px;width:1px;height:106px;background:#fff7;pointer-events:none}
+.intensityHead:after{content:'';position:absolute;top:var(--height);left:0;width:7px;height:7px;background:white;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 3px #0006,0 0 10px var(--part)}
 .editor .bar{margin:9px 0}
 .editor .bar button,.slim{font-size:12px;min-height:28px;padding:4px 8px}
 .editor .bar input:not([type=range]){width:99px;min-height:29px;padding:3px 5px}
@@ -225,6 +227,9 @@ form label{margin:14px 0}
  #compare:has(#before:not([hidden])){flex-basis:100%}
  #compare:has(#before:not([hidden])) button{font-size:12px;padding-inline:3px}
 }
+.dynamics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:10px 0 8px}
+.dynamics button{padding:4px 1px;min-width:0}
+.dynamics button:nth-child(-n+3){font:italic bold 17px Georgia,serif}
 @media(max-width:360px){
  .brand{font-size:0;gap:0}#tabs button{padding:0 4px}
  .toolbar button svg{display:none}.toolbar .square svg{display:block}

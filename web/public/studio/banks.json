@@ -130,5 +130,81 @@
   "choirshort": {
     "bytes": 3937470,
     "sha256": "c0495ac28db5f111744b342e99f72a8b32bea146de646e35658756dcf44fdefa"
+  },
+  "choirflow": {
+    "bytes": 63665735,
+    "sha256": "b53cfabd0c8acc573ba009085e8787d66824d37dd0bced9fdbe40e68502e7fa3"
+  },
+  "choirrise": {
+    "bytes": 50009591,
+    "sha256": "9370edc56a9f1517e932113c8fbdd056685efb29e0d12b447e87aa6a91d5c49f"
+  },
+  "iowaviolin": {
+    "bytes": 15384720,
+    "sha256": "62e95673fe915731f68541821bb02557817b4f53045bb569f17028d85a51e52d"
+  },
+  "iowacello": {
+    "bytes": 24613211,
+    "sha256": "ce948daa4593b84bc5e3885f38ad03d903cc96366db7ff214194698c1d3b2c47"
+  },
+  "solviolin": {
+    "bytes": 28655217,
+    "sha256": "5ad133220fdb7ffc088e141bcb368e7936cbc3b7f44aac65683b57f467ef1497"
+  },
+  "solviola": {
+    "bytes": 29760063,
+    "sha256": "3ff8beee4b0a8b5cd4f017e2b1fb94ebedcb366d2ac49ded47aa4d8605a4abe6"
+  },
+  "solcello": {
+    "bytes": 29764527,
+    "sha256": "8da8e7bdd48a280bc2f11b6749ea85abe24576bb0b664d0b2e75467541261009"
+  },
+  "solbass": {
+    "bytes": 25025856,
+    "sha256": "83f612f136b26f3e66fce6da168e689a39d28bbb6bceed677fc1c10adb8bf523"
+  },
+  "solhorn": {
+    "bytes": 16530468,
+    "sha256": "aa3e943c82e0a6eb5e61bd230a7d7ee9bf8af15a51b5cee54819ad2665856fc3"
+  },
+  "soltrombone": {
+    "bytes": 14934850,
+    "sha256": "99b1d1cc848e73b7b93937d785aab2e08523cf1c2639413a6fc2c66420db0fe5"
+  },
+  "soltrumpet": {
+    "bytes": 12122343,
+    "sha256": "cdb214760435e0140eb78a03fdea564dc71f79e6f0ca5bf2ecda23e105ee0b41"
+  },
+  "soltuba": {
+    "bytes": 7678344,
+    "sha256": "63dfac005f4dc6885767bb3893d280c736ef72de360af6a7ffb25265165e74a5"
+  },
+  "solbassoon": {
+    "bytes": 16529304,
+    "sha256": "09dcffc8a6b1ce5be98e792a411ecef5d6f21a9ccb18ae9713c8fd970db3a7a7"
+  },
+  "solflute": {
+    "bytes": 14291586,
+    "sha256": "2aa8c24b93c1e4eed7860c714cb16bd54553d3d6bdd27edbee590f54c4ec99de"
+  },
+  "soloboe": {
+    "bytes": 13223177,
+    "sha256": "12f233af485e6f84ac69cbbbbf131aac53a102bcf0092a7c3e31e5c416cbf04f"
+  },
+  "solclarinet": {
+    "bytes": 16530545,
+    "sha256": "bb133c60c36853b6a8d240c0e84b5c7b1e458b0f4aefd8db8604a1dbbdd85c6b"
+  },
+  "solsax": {
+    "bytes": 12120517,
+    "sha256": "6adc93991e36a9942c3948189e905990be8f876a67af5253f5c1c0a1b102e1f3"
+  },
+  "solaccordion": {
+    "bytes": 17037609,
+    "sha256": "18051f981aaf0fab2526bba7796c2f5fccc8be46c5f90f0f49f9cc8076bbff14"
+  },
+  "bowlinks": {
+    "bytes": 1810015,
+    "sha256": "4a7638c2b7635fddc9c3056921a841511c7dc864c53baa46b5ba4b03cf83fbd9"
   }
 }

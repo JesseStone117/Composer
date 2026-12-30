@@ -233,6 +233,10 @@ async function build(id,freeze){
     pending={...excerpt,rehearsal:excerpt.selection?{cursor:segmentAt,seconds:region}:null}
     origin=start;stopAt=start+project.duration
     const required=playingBanks(project)
+    // Rehearsal keeps original boundary notes, including a transition just
+    // outside the crop that can reach into it from the previous note.
+    if(excerpt.selection&&!required.includes('bowlinks')&&playingBanks(s.score).includes('bowlinks'))
+      required.push('bowlinks')
     // Stop queuing distant desks when the user switches to a short audition.
     // Simultaneous requests for one bank share the same verified download.
     let ready=0,head=0
