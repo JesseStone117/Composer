@@ -5,11 +5,11 @@ import {createHash} from 'node:crypto'
 import {readScore} from './web/public/studio/manuscript.js'
 import {check,toScore,RATE} from './web/public/studio/score.js'
 import {unpack,needed} from './web/public/studio/performance.js'
-import {render,wave} from './web/public/studio/render.js'
+import {render,wave,stagesOff,listeningGains,matchedWave} from './web/public/studio/render.js'
 import {exportProject,openMappedScore} from './web/public/studio/project.js'
 
 const [input,output,...args]=process.argv.slice(2)
-check(input&&output,'node render_studio.mjs score.json output-prefix [--compare] [--maps] [--bundle] [--stems]')
+check(input&&output,'node render_studio.mjs score.json output-prefix [--compare] [--ab] [--maps] [--bundle] [--stems]')
 check(!args.includes('--stems')||!args.includes('--bundle'),'A recipe cannot replace audio from an external stem.')
 const mapped=/\.cscore$/i.test(input)
 const {score,matrices}=mapped?
@@ -42,6 +42,18 @@ save('.wav',new Uint8Array(wave(master,score.title,score)))
 if(dry){
   save('-Dry.wav',new Uint8Array(wave(dry,score.title+' · Players',score)))
   save('-Room.wav',new Uint8Array(wave(hall,score.title+' · Room',score)))
+}
+if(args.includes('--ab')){
+  const other=render(stagesOff(score),banks,{comparisons:false,stems:opts.stems})
+  const levels=listeningGains(report,other.report.final)
+  const on=new Uint8Array(matchedWave(master,score,'master',levels))
+  const off=new Uint8Array(matchedWave(other.master,score,'before',levels))
+  save('-Stages-on.wav',on)
+  save('-Stages-off.wav',off)
+  const sha=data=>createHash('sha256').update(data).digest('hex')
+  report.comparison={lufs:levels.target,masterGain:levels.master,on:sha(on),off:sha(off),
+    score:sha(JSON.stringify(score)),master:sha(readFileSync(output+'.wav'))}
+  console.log('Matched takes',levels.target.toFixed(2),'LUFS')
 }
 const doc=toScore(score)
 if(opts.stems)delete doc.production

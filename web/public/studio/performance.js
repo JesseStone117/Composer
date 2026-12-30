@@ -62,6 +62,25 @@ function join(a,b,part){
   if(!a||!b||part.voice==='harp'||Math.abs(a.t+a.d-b.t)>.012)return 0
   return Math.max(0,Math.min((b.join??part.join)/1000,a.d*.41,b.d*.41))
 }
+// The measured microphone level sets the gain for a whole take. Native
+// log10 can differ by one bit between engines and flip a Float32 sample.
+// Reduce x to [1/sqrt(2), sqrt(2)], then evaluate log(x) from the first
+// twelve odd powers of (x-1)/(x+1). The omitted terms are below 2e-20.
+// Called once per take, never on the sample loop.
+export function takeLevel(amplitude){
+  let x=Math.max(1e-6,amplitude),exponent=0
+  if(!Number.isFinite(x))return x
+  while(x<Math.SQRT1_2){x*=2;exponent--}
+  while(x>Math.SQRT2){x*=.5;exponent++}
+  const t=(x-1)/(x+1),s=t*t
+  let terms=1/23
+  for(let k=21;k>=3;k-=2)terms=1/k+s*terms
+  const remainder=2*t*(1+s*terms)
+  // Split log10(2) so adding the fraction loses only one rounding.
+  const high=.3010299955494702,low=1.1451100898021839e-10
+  return 20*(exponent*high+(exponent*low+remainder*Math.LOG10E))
+}
+
 export function microphone(take,offset,length,anchor){
   // Remove the component of Side that is a scaled copy of Mid. This is
   // microphone bias, distinct from the desired pan and the diffuse field.
@@ -77,7 +96,7 @@ export function microphone(take,offset,length,anchor){
   const diffuse=Math.sqrt(Math.max(1e-20,side-2*cross*slope+power*slope*slope))
   const scale=1-anchor*Math.max(0,1-.68*Math.sqrt(power)/diffuse)
   const balance=db(Math.sqrt(Math.max(0,power+side-2*cross)))-db(Math.sqrt(Math.max(0,power+side+2*cross)))
-  return {level:db(Math.sqrt(power/Math.max(n,1))),slope,scale,balance}
+  return {level:takeLevel(Math.sqrt(power/Math.max(n,1))),slope,scale,balance}
 }
 const sin=Math.sin
 const pi=Math.PI

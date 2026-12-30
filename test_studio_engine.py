@@ -90,6 +90,43 @@ class Engine(unittest.TestCase):
         with self.assertRaises(SystemExit):
             validate_score(bad)
 
+    def test_stage_comparison_is_bound_to_one_public_render(self):
+        import subprocess
+        from library_ssh import public_upload
+        from studio import encode_comparison
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)/'Trial'
+            src = base.with_suffix('.json')
+            data = recipe()
+            data['master']['chain'] = [dict(mode='follow', follow=dict(kind='attack'))]
+            src.write_text(json.dumps(data))
+            report = render(src, base, ab=True)
+            ident = '12'*16
+            dest = Path(folder)/'library'
+            args = ['node', 'publish.mjs', str(Path(folder)/'Trial-Score.json'), str(base)+'.mp3',
+                    '--id', ident, '--local', str(dest), '--public', '--ab']
+            root = Path(__file__).resolve().parent
+            subprocess.run(args, cwd=root, check=True, capture_output=True)
+            piece = (dest/(ident+'.json')).read_bytes()
+            index = (dest/'public.json').read_bytes()
+            audio = (dest/(ident+'.stages.mp3')).read_bytes()
+            self.assertEqual(public_upload(ident, piece, index, audio)[0]['id'], ident)
+            self.assertNotIn('comparison', json.loads(piece)['production'])
+            self.assertEqual((Path(folder)/'Trial-Stages-off.mp3').read_bytes(), audio)
+            for missing in [None, audio[:-1], bytes(len(audio))]:
+                with self.assertRaises(SystemExit):
+                    public_upload(ident, piece, index, missing)
+            bad = json.loads(piece)
+            bad['comparison']['masterGain'] = 100
+            with self.assertRaises(SystemExit):
+                validate_score(bad)
+            (Path(folder)/'Trial-Stages-off.wav').write_bytes(b'wrong')
+            with self.assertRaises(ValueError):
+                encode_comparison(base, 'Trial', report)
+            base.with_suffix('.mp3').write_bytes(b'ID3'+bytes(1024))
+            self.assertIn(b'Mismatched listening comparison', subprocess.run(
+                args, cwd=root, capture_output=True).stderr)
+
     def test_portable_render_has_no_reference_input(self):
         with tempfile.TemporaryDirectory() as d:
             folder = Path(d)

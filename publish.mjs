@@ -8,12 +8,13 @@ import {parse} from './web/public/model.js'
 
 const {values:v,positionals:[notes,mp3,...extra]}=parseArgs({
   options:{...Object.fromEntries(['key','local','ssh','description','id','log'].map(k=>[k,{type:'string'}])),
-    public:{type:'boolean'},study:{type:'boolean'}},
+    public:{type:'boolean'},study:{type:'boolean'},ab:{type:'boolean'}},
   allowPositionals:true})
 function requireThat(condition,message){if(!condition)throw Error(message)}
 requireThat(Boolean(v.key)!==Boolean(v.public) && (v.local||v.ssh) && !(v.local&&v.ssh) &&
  notes && (v.study ? v.public&&!mp3&&!v.id : mp3) && !extra.length,
- 'Use node publish.mjs score.json mix.mp3 --public (--ssh user@host | --local directory) [--description text]')
+ 'Use node publish.mjs score.json mix.mp3 --public (--ssh user@host | --local directory) [--description text] [--ab]')
+requireThat(!v.ab||(v.public&&!v.study&&/\.mp3$/i.test(mp3)),'Use --ab on a complete public Studio release.')
 const key=v.key?Buffer.from(read(v.key,'utf8').trim(),'base64url'):null
 if(key)requireThat(key.length===32,'Provide your private Composer key file.')
 const sha=b=>createHash('sha256').update(b).digest('hex')
@@ -79,6 +80,21 @@ if(v.study){
 const mix=read(mp3)
 requireThat(mix.length>256 && (mix.toString('ascii',0,3)==='ID3' ||
   (mix[0]===255 && (mix[1]&224)===224)),'Supply the rendered MP3.')
+let comparison
+if(v.ab){
+  requireThat(score.production?.master.chain?.some(s=>s.amount&&!s.bypass),
+    'Use a Studio score with active stages for a listening comparison.')
+  const file=suffix=>read(mp3.replace(/\.mp3$/i,suffix))
+  const meta=JSON.parse(file('-Comparison.json'))
+  comparison=file('-Stages-off.mp3')
+  requireThat(meta.format==='composer-comparison-1'&&meta.master===sha(mix)&&
+    meta.score===sha(JSON.stringify(score.production))&&meta.sha256===sha(comparison)&&
+    meta.bytes===comparison.length&&meta.bytes>256&&meta.bytes<=24*1024*1024&&
+    (comparison.toString('ascii',0,3)==='ID3'||(comparison[0]===255&&(comparison[1]&224)===224))&&
+    Number.isFinite(meta.masterGain)&&meta.masterGain>0&&meta.masterGain<=1&&
+    Number.isFinite(meta.lufs)&&meta.lufs>=-120&&meta.lufs<=6,'Mismatched listening comparison. Render with studio.py --ab again.')
+  score.comparison={sha256:meta.sha256,bytes:meta.bytes,masterGain:meta.masterGain,lufs:meta.lufs}
+}
 const description=v.description||''
 requireThat(description.length<=1024,'Description too long.')
 const data=encode({...score,description,format:'composer-piece-1',mix:mix.toString('base64')})
@@ -99,10 +115,13 @@ catalog.pieces.unshift({id,title:score.title,duration:score.duration,description
 const index=encode(catalog)
 requireThat(index.length<=2*1024**2,'Catalog exceeds 2 MiB')
 if(v.ssh){
-  const response=ssh([v.public?'public-put':'put',id,sha(old),String(data.length),sha(data),sha(index)],Buffer.concat([data,index]))
+  const args=[v.public?'public-put':'put',id,sha(old),String(data.length),sha(data),sha(index)]
+  if(comparison)args.push(String(comparison.length))
+  const response=ssh(args,Buffer.concat(comparison?[data,comparison,index]:[data,index]))
   requireThat(response.toString().trim()==='Stored '+id+' '+sha(data),'Unexpected upload response.')
 } else {
   mkdirSync(v.local,{recursive:true})
+  if(comparison)write(join(v.local,id+'.stages.mp3'),comparison,{flag:'wx',mode:0o600})
   write(join(v.local,id+(v.public?'.json':'.bin')),data,{flag:'wx',mode:0o600})
   write(dest+'.'+id,index,{flag:'wx',mode:0o600})
   requireThat(sha(previous())===sha(old),'Local catalog changed. Retry.')
@@ -111,3 +130,4 @@ if(v.ssh){
 console.log('Published',score.title,score.duration+'s',score.notes.length+' lead notes,',
   (score.orchestra?.length||0)+' orchestra parts,',catalog.pieces.length+' pieces')
 console.log('Open #piece='+id)
+if(comparison)console.log('Blind comparison blind.html?piece='+id)

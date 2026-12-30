@@ -22,25 +22,50 @@ def _run(score, base, flags):
     subprocess.run(['node', str(ROOT/'render_studio.mjs'), str(score), str(base), *flags], check=True)
 
 
-def render(score, base, *, compare=False, maps=False, bundle=False, encode=True):
+def render(score, base, *, compare=False, maps=False, bundle=False, encode=True, ab=False):
     """Render the same 24-bit print as the web editor. No second mastering step."""
     dest = Path(base)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    flags = [key for key, active in [('--compare', compare), ('--maps', maps),
+    flags = [key for key, active in [('--compare', compare), ('--ab', ab), ('--maps', maps),
                                     ('--bundle', bundle)] if active]
     _run(score, dest, flags)
     doc = json.loads(Path(str(dest)+'-Score.json').read_bytes())
     if doc.get('orchestra'):
         export_parts(doc, dest)
     wav = Path(str(dest)+'.wav')
+    report = json.loads(Path(str(dest)+'-Report.json').read_bytes())
     if encode:
         mp3 = Path(str(dest)+'.mp3')
-        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', '-y', '-i', str(wav),
-                        '-map', '0:a:0', '-map_metadata', '0', '-metadata', 'title='+doc['title'],
-                        '-b:a', '320k', str(mp3)], check=True)
+        encode_print(wav, mp3, doc['title'])
         for path in (wav, mp3):
             print(path.name, measure_file(path))
-    return json.loads(Path(str(dest)+'-Report.json').read_bytes())
+        if ab and doc.get('production'):
+            print('Listening comparison', encode_comparison(dest, doc['title'], report))
+    return report
+
+
+def encode_print(wav, mp3, title):
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', '-y', '-i', str(wav),
+                    '-map', '0:a:0', '-map_metadata', '0', '-metadata', 'title='+title,
+                    '-b:a', '320k', str(mp3)], check=True)
+
+
+def encode_comparison(base, title, report):
+    """Prepare a separate listening copy. No alternate audio enters the production score."""
+    file = lambda suffix: Path(str(base)+suffix)
+    digest = lambda suffix: sha256(file(suffix).read_bytes()).hexdigest()
+    levels = report['comparison']
+    if any(digest(suffix) != levels[key] for key, suffix in
+           [('master', '.wav'), ('on', '-Stages-on.wav'), ('off', '-Stages-off.wav')]):
+        raise ValueError('The matched WAVs must come from the same render')
+    encode_print(file('-Stages-off.wav'), file('-Stages-off.mp3'), title+' · Stages off')
+    info = dict(format='composer-comparison-1', score=levels['score'],
+                master=digest('.mp3'), sha256=digest('-Stages-off.mp3'),
+                bytes=file('-Stages-off.mp3').stat().st_size,
+                masterGain=levels['masterGain'], lufs=levels['lufs'])
+    path = file('-Comparison.json')
+    path.write_text(json.dumps(info, allow_nan=False, indent=2), encoding='utf-8')
+    return path
 
 
 def linked_maps(report):
@@ -134,10 +159,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('score', type=Path)
     parser.add_argument('base', type=Path)
+    parser.add_argument('--ab', action='store_true', help='Print two loudness-matched WAVs with the stages on and off')
     for name in ('compare', 'maps', 'bundle'):
         parser.add_argument('--'+name, action='store_true')
     parser.add_argument('--archive', metavar='PIECE_ID')
     args = parser.parse_args()
-    render(args.score, args.base, compare=args.compare, maps=args.maps, bundle=args.bundle)
+    render(args.score, args.base, compare=args.compare, maps=args.maps, bundle=args.bundle, ab=args.ab)
     if args.archive:
         print(archive(args.base, args.archive))

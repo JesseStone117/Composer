@@ -98,8 +98,8 @@ function save(){
   $('saved').innerHTML=ok?icon('check')+'Saved locally':'Export to save'
   if(!ok)toast('This browser could not save your edit. Use Export to keep it.')
 }
-function register(id,raw,bytes,original=raw){
-  const track={...parse(raw),id,origin:id,original,bytes,undo:[],redo:[],instrument:original.instrument}
+function register(id,raw,bytes,original=raw,hasComparison=false){
+  const track={...parse(raw),id,origin:id,original,bytes,hasComparison,undo:[],redo:[],instrument:original.instrument}
   if(typeof original.description==='string')track.description=original.description
   try{
     const stored=read('notes.'+id)
@@ -115,6 +115,13 @@ function sourceHelp(){
   return 'This draft plays a single editable lead line. Blank scores and imported notes use the sampled instruments.'
 }
 function updateShortcut(){
+  if(pieceOpen()&&score.hasComparison){
+    $('other').hidden=false
+    text('other','Blind test · Stages on or off ')
+    $('other').insertAdjacentHTML('beforeend',icon('arrow'))
+    $('other').onclick=()=>location.assign('./blind.html?piece='+score.id)
+    return
+  }
   if(pieceOpen()&&Number.isFinite(score.duration)&&score.title.includes(' · ')){
     const family=score.title.split(' · ')[0]+' · '
     const takes=[...catalog.values()].filter(t=>isPieceId(t.id)&&t.duration===score.duration&&t.title.startsWith(family))
@@ -174,7 +181,7 @@ async function openScore(id,prepared=null){
       const loaded=await entry.load()
       if(rid!==recordingId)return
       if(entry.imported)catalog.set(id,loaded)
-      else register(id,loaded.score,loaded.bytes,loaded.original)
+      else register(id,loaded.score,loaded.bytes,loaded.original,!!loaded.comparison)
     }catch{
       if(rid!==recordingId)return
       if(!entry.title)catalog.delete(id)

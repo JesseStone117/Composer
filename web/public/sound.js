@@ -57,7 +57,11 @@ export async function loadPiece(id){
   // Web Audio takes ownership of the input buffer. Retain the compressed
   // performance in memory for MP3 export and reopening the score.
   delete payload.mix
-  return {score,original:payload,bytes:()=>mix.slice().buffer}
+  // The comparison is listening material only. Keep it out of the editor,
+  // Studio projects, full-track exports and the renderer.
+  const comparison=payload.comparison
+  delete payload.comparison
+  return {score,original:payload,bytes:()=>mix.slice().buffer,comparison}
 }
 
 // The editor, reference and offline renders share one note scheduler.

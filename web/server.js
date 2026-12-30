@@ -38,17 +38,17 @@ async function piece(name,req,res){
   let handle
   try {
     const studio=name.includes('.studio.')
-    const zip=name.endsWith('.zip')
+    const zip=name.endsWith('.zip'),audio=name.endsWith('.stages.mp3')
     handle=await libraryFile(studio?name.replace(/\.json$/,'.zip'):name)
     const st=await handle.stat()
-    const max=studio?750*1024*1024:name==='study.json'?4096:(['public.json','index.bin'].includes(name)?2:100)*1024*1024
+    const max=audio?24*1024*1024:studio?750*1024*1024:name==='study.json'?4096:(['public.json','index.bin'].includes(name)?2:100)*1024*1024
     if(!st.isFile() || st.size<29 || st.size>max) {
       res.writeHead(404).end()
       return
     }
     const info=studio && await studioInfo(name,st.size)
     if(studio && !info)return res.writeHead(404).end()
-    res.setHeader('Content-Type',zip?'application/zip':name.endsWith('.json')?'application/json; charset=utf-8':'application/octet-stream')
+    res.setHeader('Content-Type',audio?'audio/mpeg':zip?'application/zip':name.endsWith('.json')?'application/json; charset=utf-8':'application/octet-stream')
     res.setHeader('Content-Length',studio && !zip?info.length:st.size)
     if(req.method==='HEAD'||res.destroyed)return res.end()
     if(studio && !zip)return res.end(info)
@@ -86,7 +86,7 @@ const server = createServer((req,res)=>{
   if (path === '/health') return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({service:'composer-melody-editor',ok:true}))
   if(path.startsWith('/library/')){
     res.setHeader('Cache-Control',path.endsWith('.json')?'no-store':'private,no-store')
-    if(!/^\/library\/(?:(?:public|study|[a-f0-9]{32})\.json|(?:index|[a-f0-9]{32})\.bin|[a-f0-9]{32}\.studio\.(?:zip|json))$/.test(path))return res.writeHead(404).end()
+    if(!/^\/library\/(?:(?:public|study|[a-f0-9]{32})\.json|(?:index|[a-f0-9]{32})\.bin|[a-f0-9]{32}\.(?:studio\.(?:zip|json)|stages\.mp3))$/.test(path))return res.writeHead(404).end()
     return void piece(path.slice(9),req,res).catch(()=>res.destroy())
   }
   const file = files.get(path)

@@ -71,7 +71,7 @@ test('a running Composer sees encrypted files published and replaced locally', {
       const {status, headers, body} = await read(port, '/library/' + name, method)
       assert.equal(status, 200)
       assert.match(headers['cache-control'], /\bno-store\b/)
-      assert.equal(headers['content-type'], name.endsWith('.json')?'application/json; charset=utf-8':'application/octet-stream')
+      assert.equal(headers['content-type'], name.endsWith('.mp3')?'audio/mpeg':name.endsWith('.json')?'application/json; charset=utf-8':'application/octet-stream')
       assert.equal(Number(headers['content-length']), bytes.length)
       assert.deepEqual(body, method === 'GET' ? bytes : Buffer.alloc(0))
     }
@@ -87,7 +87,10 @@ test('a running Composer sees encrypted files published and replaced locally', {
     await replace(name,bytes)
     await check(name,bytes)
   }
-  for(const name of ['hidden.json',id+'.json.tmp','study.json.tmp',id.slice(1)+'.json']){
+  const preview = Buffer.concat([Buffer.from('ID3'),Buffer.alloc(316)])
+  await replace(id+'.stages.mp3',preview)
+  await check(id+'.stages.mp3',preview)
+  for(const name of [id+'.mp3',id+'.stages.mp3.tmp',id.slice(1)+'.stages.mp3','hidden.json',id+'.json.tmp','study.json.tmp',id.slice(1)+'.json']){
     await replace(name, Buffer.alloc(128))
     assert.equal((await read(port, '/library/'+name)).status,404)
   }

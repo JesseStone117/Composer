@@ -34,9 +34,11 @@ function timeline([{duration,sections},other]){
 let passages,round
 const params=new URLSearchParams(location.search)
 const pair=['a','b'].map(name=>params.get(name))
-const validPair=pair.every(id=>/^[a-f0-9]{32}$/.test(id))&&pair[0]!==pair[1]&&
+const piece=params.get('piece')
+const single=/^[a-f0-9]{32}$/.test(piece)&&params.getAll('piece').length===1&&pair.every(id=>id===null)
+const validPair=!params.has('piece')&&pair.every(id=>/^[a-f0-9]{32}$/.test(id))&&pair[0]!==pair[1]&&
   params.getAll('a').length===1&&params.getAll('b').length===1
-const key='composer.blind.'+pair.join('.')
+const key='composer.blind.'+(single?'stages.'+piece:pair.join('.'))
 const letters='AB'
 function fresh(){
   const first=crypto.getRandomValues(new Uint8Array(1))[0]&1
@@ -72,6 +74,35 @@ async function prepare(){
   master=ctx.createGain()
   master.gain.value=+$('gain').value
   master.connect(ctx.destination)
+  if(single){
+    const {score,bytes,comparison:info}=await loadPiece(piece)
+    if(!info||!Number.isInteger(info.bytes)||info.bytes<=256||info.bytes>24*1024**2||
+        !Number.isFinite(info.masterGain)||info.masterGain<=0||info.masterGain>1||
+        !Number.isFinite(info.lufs))throw Error('Missing matched comparison')
+    const response=await fetch('./library/'+piece+'.stages.mp3')
+    if(!response.ok||+response.headers.get('content-length')!==info.bytes)throw Error('Incomplete comparison')
+    const data=await response.arrayBuffer()
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),
+      v=>v.toString(16).padStart(2,'0')).join('')
+    if(data.byteLength!==info.bytes||hash!==info.sha256)throw Error('Mismatched comparison')
+    const audio=await Promise.all([bytes(),data].map(b=>ctx.decodeAudioData(b)))
+    if(audio[0].length!==audio[1].length||Math.abs(audio[0].duration-score.duration)>.08)
+      throw Error('Mismatched performances')
+    // A single fixed trim puts the public master at the comparison level.
+    // The no-insert print already carries its own trim from Studio.
+    if(info.masterGain!==1)for(let c=0;c<audio[0].numberOfChannels;c++){
+      const channel=audio[0].getChannelData(c)
+      for(let i=0;i<channel.length;i++)channel[i]*=info.masterGain
+    }
+    $('introTitle').textContent=score.title
+    $('introCopy').textContent='Same players, with the processing stages on or off. Both versions are matched to '+
+      info.lufs.toFixed(1)+' LUFS. Pick a passage and switch between A and B.'
+    document.title=score.title+' · Blind listening · Composer'
+    $('backToPiece').href='./#piece='+piece
+    $('backToPiece').hidden=false
+    return audio.map((buffer,i)=>({title:i?'Stages off':'Stages on',duration:score.duration,
+      sections:score.sections,buffer}))
+  }
   // Keep each title with its audio regardless of fetch order or the A/B shuffle.
   return Promise.all(pair.map(async id=>{
     const {score,bytes}=await loadPiece(id)
@@ -281,7 +312,9 @@ function results(){
     add(line,'b',displayVote(round.votes[i]))
     if(round.notes[i].trim())add(row,'p',round.notes[i])
   })
-  $('method').textContent='The full performance counts separately. Both takes share one volume control and play at their published levels.'
+  $('method').textContent=single?
+    'Both versions share the score, players, hall, faders and mastering controls. The ordered processing stages change. Each complete take has one loudness trim.':
+    'The full performance counts separately. Both takes share one volume control and play at their published levels.'
   $('results').showModal()
 }
 function buildMenu(){
@@ -341,14 +374,16 @@ function unavailable(){
   $('openingTitle').textContent='This comparison is unavailable'
   $('openingText').textContent='Open a comparison link with two different performances of the same length, or choose a piece in the library.'
 }
-if(!validPair)unavailable()
+if(!validPair&&!single)unavailable()
 else prepare().then(data=>{
   passages=timeline(data)
   takes=data
   round=read()
   buildMenu()
   save()
-  choose(0)
+  const at=Number(params.get('at'))
+  const first=single&&at>0?passages.findIndex(([,lo,hi],i)=>i>0&&at>=lo&&at<hi):0
+  choose(Math.max(0,first))
   volume()
   $('play').disabled=false
   decks.forEach(b=>b.disabled=false)

@@ -224,7 +224,7 @@ def validate_score(score, study=False):
     if study:
         check(set(score)<=fields,'Unexpected study fields')
     else:
-        check(set(score)-{'orchestra','production'}==fields|{'description','mix'},'Unexpected piece fields')
+        check(set(score)-{'orchestra','production','comparison'}==fields|{'description','mix'},'Unexpected piece fields')
     duration=score.get('duration')
     notes=score.get('notes')
     sections=score.get('sections',[])
@@ -235,6 +235,15 @@ def validate_score(score, study=False):
         validate_orchestra(score['orchestra'],duration)
     if 'production' in score:
         validate_production(score)
+    if 'comparison' in score:
+        info=score['comparison']
+        check(not study and 'production' in score
+              and any(not s.get('bypass') and s.get('amount',1)>0 for s in score['production']['master'].get('chain',[]))
+              and isinstance(info,dict) and set(info)=={'bytes','sha256','masterGain','lufs'}
+              and type(info['bytes']) is int and 256<info['bytes']<=24*1024**2
+              and isinstance(info['sha256'],str) and re.fullmatch('[0-9a-f]{64}',info['sha256'])
+              and number(info['masterGain'],0,1) and info['masterGain']>0
+              and number(info['lufs'],-120,6),'Invalid stage comparison')
     last=0
     for note in notes:
         check(isinstance(note,dict) and set(note)<={'p','t','d','part','dynamics'} and
@@ -267,9 +276,15 @@ def catalog(data):
         ids.add(item['id'])
     return items
 
-def public_upload(piece_id, data, index):
+def public_upload(piece_id, data, index, comparison=None):
     score=document(data,'composer-piece-1')
     validate_score(score)
+    check(('comparison' in score)==(comparison is not None),'Missing or unexpected comparison')
+    if comparison is not None:
+        info=score['comparison']
+        check(len(comparison)==info['bytes'] and sha(comparison)==info['sha256'] and
+              (comparison.startswith(b'ID3') or comparison[0]==255 and comparison[1]&224==224),
+              'Damaged comparison MP3')
     items=catalog(index)
     check(items and items[0]==dict(id=piece_id,title=score['title'],duration=score['duration'],
           description=score['description']),'Catalog does not match piece')
@@ -581,22 +596,34 @@ def main():
             os.fsync(directory)
         print('Stored study',sha(data))
         return
-    check(action in (['put'],['public-put']) and len(sys.argv)==7,'Usage error')
     public=action==['public-put']
-    piece_id,prior,size,checksum,indexsum=sys.argv[2:]
+    check((action in (['put'],['public-put']) and len(sys.argv)==7) or
+          (public and len(sys.argv)==8),'Usage error')
+    piece_id,prior,size,checksum,indexsum=sys.argv[2:7]
+    extra=sys.argv[7] if len(sys.argv)==8 else None
+    if extra is not None:
+        check(re.fullmatch('[0-9]{1,8}',extra) and 256<int(extra)<=24*1024**2,'Invalid comparison size')
     check(re.fullmatch('[a-f0-9]{32}',piece_id) and re.fullmatch('[0-9]{1,9}',size) and
           29<=int(size)<=100*1024**2,'Invalid package')
     data=sys.stdin.buffer.read(int(size))
+    comparison=sys.stdin.buffer.read(int(extra)) if extra is not None else None
     index=sys.stdin.buffer.read(2*1024**2+1)
     check(len(data)==int(size) and sha(data)==checksum and 29<=len(index)<=2*1024**2
           and sha(index)==indexsum,'Incomplete upload')
     if public:
-        items=public_upload(piece_id,data,index)
+        items=public_upload(piece_id,data,index,comparison)
     with locked_library() as directory:
         previous=current(public)
         check(sha(previous)==prior,'Catalog changed during transfer. Retry the upload.')
         if public:
             check(items[1:]==(catalog(previous) if previous else []),'Unexpected catalog changes')
+        if comparison is not None:
+            target=piece_id+'.stages.mp3'
+            check(not os.path.lexists(piece_id+'.json'),'Piece ID already in use')
+            existing=studio_file(target,24*1024**2,True)
+            check(existing is None or existing==comparison,'Different comparison already stored')
+            if existing is None:
+                install(target,comparison)
         install(piece_id+('.json' if public else '.bin'),data)
         os.fsync(directory)
         install('public.json' if public else 'index.bin',index,True)

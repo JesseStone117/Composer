@@ -18,6 +18,8 @@
       <div id="options" class="menu" hidden>
         <button id="full">Full track <small>.composer</small></button>
         <button id="print">Master <small>.wav · 24 bit</small></button>
+        <button id="stagesOnWav" hidden>Stages on <small>matched .wav</small></button>
+        <button id="stagesOffWav" hidden>Stages off <small>matched .wav</small></button>
         <button id="saveScore">Studio score <small>.json</small></button>
         <button id="saveReport">Mix report <small>.json</small></button>
       </div>
@@ -128,7 +130,7 @@
   <p>Pick a part, then double-click its lane or use <strong>Add note</strong>. Drag a note to move it. Select it to change pitch, timing, pressure and the recorded take. For a connected bow, start the next note where the previous one ends.</p>
   <p>Shape individual sounds under <strong>Note</strong>. Set tuning, articulation and seating under <strong>Player</strong>. In <strong>Phrases</strong>, place points on a curve to control the part across several notes. <strong>Mix</strong> sets the hall, balance and master.</p>
   <p>Use the part menu to jump between sections. To work on a few bars, seek to a passage and choose <strong>Rehearse 8 s</strong> or <strong>Rehearse 18 s</strong>. <strong>Hold edits</strong> lets you make several changes before pressing <strong>Render</strong>. Return to <strong>Full performance</strong> for the final print.</p>
-  <p>Under <strong>Mix</strong>, choose <strong>Section mixer</strong> for the instrument families or <strong>Processing stages</strong> for timed adjustments. Bypass a stage to hear its contribution after rendering. Select <strong>Stages off</strong> to prepare the same performance without the inserts. Switch between it and <strong>Master</strong> at matched loudness while listening. Exports always use the saved settings.</p>
+  <p>Under <strong>Mix</strong>, choose <strong>Section mixer</strong> for the instrument families or <strong>Processing stages</strong> for timed adjustments. Bypass a stage to hear its contribution after rendering. Select <strong>Stages off</strong> to prepare the same performance without the inserts. Switch between it and <strong>Master</strong> at matched loudness while listening. After preparing both versions of the full performance, you can export two matched WAVs. The master and full track always use the saved settings.</p>
   <p><strong>Adaptive map</strong> listens to a section, the hall, or the master. Choose which part of the sound to shape. Try a small negative depth to soften sharp entrances. <strong>Freeze map</strong> keeps the adjustments for hand editing. Undo brings back the live processor.</p>
   <p>Use <strong>New map</strong> to draw your own. <strong>Precision</strong> uses the exact window length. Import .cmap, numeric MixCurve .npz or JSON gain tables. A Studio score with dense maps saves as a single <strong>.cscore</strong> file.</p>
   <p>Listen to the players, the hall and the master at matched loudness. <strong>Inspect</strong> explains corrections and reveals the source take. Solo or mute any part. Press Space to play, L to loop or Home to rewind.</p>

@@ -34,6 +34,7 @@ header{border-bottom:1px solid #ffffff18}
 .tip{font-size:13px;color:var(--muted)}
 .tip svg{color:var(--green)}
 .intro{padding:clamp(23px,3.9vh,49px) 0 25px}
+.intro h1{overflow-wrap:anywhere}
 .intro p{margin-top:9px;color:#b5b8bc}
 .intro .tip{flex:none}
 .panel{border-radius:16px;border:1px solid #373d41;background:var(--card);box-shadow:0 8px 24px #0001;min-width:0}
@@ -156,7 +157,7 @@ dialog h2{font-size:27px}
   <p><a href="./" style="color:var(--gold)">Open the Composer library</a></p>
 </section>
 <main class="wrap" hidden>
-  <div class="intro row"><div><h1>Which take moves you?</h1><p>Hear the full performance or loop a passage. Switch between A and B without losing your place.</p></div>
+  <div class="intro row"><div><h1 id="introTitle">Which take moves you?</h1><p id="introCopy">Hear the full performance or loop a passage. Switch between A and B without losing your place.</p></div>
   <div class="tip"><svg viewBox="0 0 24 24"><path d="M3 16v-5a9 9 0 0 1 18 0v5M3 14h4v7H5a2 2 0 0 1-2-2zM21 14h-4v7h2a2 2 0 0 0 2-2z"/></svg>Headphones recommended</div></div>
   <div class="desk">
     <nav class="menu panel" aria-label="Listening passages">
@@ -199,6 +200,7 @@ dialog h2{font-size:27px}
   </div>
 </main>
 <footer class="wrap" hidden>
+  <a id="backToPiece" style="color:var(--gold)" hidden>Open the orchestra</a>
   <span id="privacy">A and B stay fixed for this round. Answers are saved in this browser.</span>
   <span class="keys"><kbd>A</kbd> <kbd>B</kbd> Switch &nbsp; <kbd>Space</kbd> Play or pause</span>
 </footer>

@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {transform} from './public/studio/transform.js'
+import {takeLevel,microphone} from './public/studio/performance.js'
+import {wave,matchedWave,listeningGains,stagesOff} from './public/studio/render.js'
 import {cast} from './public/studio/players.js'
 import {blank,toScore,stage,validate,RATE,followers} from './public/studio/score.js'
 import {mixStage} from './public/studio/console.js'
@@ -17,6 +19,52 @@ const source=(n=RATE)=>[0,1].map(c=>Float32Array.from({length:n},(_,i)=>
   (.15+.85*Math.exp(-(i%8119)/1356))*(.12*Math.sin(i*.084+c*.54)+.043*Math.cos(i*.4351+c))))
 const clone=x=>x.map(a=>a.slice())
 const linked={times:[0,.42,1],hz:[0,810,22050],values:[-1.5,-2,1, .2,.5,-.12, -2,.11,.15]}
+
+test('recording levels are independent of the runtime logarithm',t=>{
+  assert.equal(takeLevel(0),-120)
+  assert.equal(takeLevel(1),0)
+  for(let i=0;i<=2048;i++){
+    const amplitude=10**(-7+9*i/2048)
+    const db=20*Math.log10(Math.max(1e-6,amplitude))
+    assert.ok(Math.abs(takeLevel(amplitude)-db)<5e-14)
+  }
+  const take={frames:2706,left:new Float32Array(2706),right:new Float32Array(2706)}
+  for(let j=0;j<take.frames;j++)take.left[j]=take.right[j]=((j*23)%79-39)*.00043
+  const expected=microphone(take,0,.05,.65)
+  const native=Math.log10
+  t.mock.method(Math,'log10',x=>native(x)*(1+Number.EPSILON))
+  assert.equal(microphone(take,0,.05,.65).level,expected.level)
+})
+
+test('matched prints share headroom, roles and lengths without changing the score or the master',()=>{
+  const original=blank('Audition',1)
+  original.master.chain=[{mode:'follow',follow:{kind:'attack'}}]
+  const score=validate(original),other=stagesOff(score)
+  assert.deepEqual(other.master.chain,[])
+  assert.equal(score.master.chain.length,1)
+  assert.deepEqual(other.parts,score.parts)
+  const report={final:{lufs:-16},comparisonLevel:-18}
+  const levels=listeningGains(report,{lufs:-20,peak:-.75})
+  assert.equal(levels.target,-19.75)
+  const dry=source(),master=clone(dry)
+  const db=x=>20*Math.log10(x)
+  assert.ok(Math.abs(-16+db(levels.master)-levels.target)<1e-12)
+  assert.ok(Math.abs(-20+db(levels.before)-levels.target)<1e-12)
+  assert.equal(levels.dry,levels.hall)
+  assert.ok(Math.abs(-18+db(levels.hall)-levels.target)<1e-12)
+  const print=wave(master,score.title,score)
+  for(const key of ['master','before']){
+    const data=matchedWave(master,score,key,levels)
+    const length=new DataView(data).getUint32(40,true)
+    assert.equal(length,RATE*6)
+    const adjusted=master.map(ch=>ch.map(x=>x*levels[key]))
+    const expected=wave(adjusted,'Level match',score)
+    assert.deepEqual(new Uint8Array(data,44,length),new Uint8Array(expected,44,length))
+  }
+  assert.deepEqual(dry,master)
+  assert.deepEqual(wave(master,score.title,score),print)
+  assert.throws(()=>matchedWave(master,score,'before',listeningGains(report)))
+})
 
 test('exact spectrum includes mixed-radix and prime windows, DC and Nyquist',()=>{
   for(const n of [256,264,512,704,768,1536,2560,2944,3136,5184,5376,9216,9408,10368,10752,24576,32768,6152,65536]){

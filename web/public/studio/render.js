@@ -1,4 +1,4 @@
-import {RATE,validate,check,db,at} from './score.js'
+import {RATE,validate,check,db,at,gain} from './score.js'
 import {add,bands,hop,convolve,image} from './dsp.js'
 import {finish,measure,sameLevel} from './balance.js'
 import {ensemble} from './ensemble.js'
@@ -57,7 +57,28 @@ export const credits='VSCO 2 CE, Sam Gossner and Simon Dalzell, sample cutting b
   'CC BY 4.0 https://creativecommons.org/licenses/by/4.0/'
 export const vocalCredits=' Vocals from isolated long vowels in VocalSet, Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo, '+
   'https://zenodo.org/records/1442513 · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Cropped, retuned and layered.'
-export function wave(audio,title,score){
+// Keep the score and take choices fixed during the comparison. Only the
+// ordered processing stages change. Bypassed assets need not be loaded.
+export function stagesOff(score){
+  return {...score,master:{...score.master,chain:[]}}
+}
+
+// One gain for each complete take. The player and hall signals already
+// have the initial loudness trim, so only the shared safety trim applies.
+export function listeningGains(report,before){
+  const {comparisonLevel:initial,final}=report
+  const target=before?Math.min(initial,before.lufs-.5-before.peak):initial
+  return {target,master:gain(target-final.lufs),dry:gain(target-initial),hall:gain(target-initial),
+    before:before?gain(target-before.lufs):null}
+}
+
+export function matchedWave(signal,score,key,levels){
+  check((key==='master'||key==='before')&&levels.before!==null,'Prepare both versions first.')
+  const label=key==='before'?'Stages off':'Stages on'
+  return wave(signal,score.title+' · '+label+' · matched',score,levels[key])
+}
+
+export function wave(audio,title,score,level=1){
   const n=audio[0].length
   const enc=new TextEncoder()
   const text=(key,value)=>{
@@ -79,7 +100,8 @@ export function wave(audio,title,score){
   tag(36,'data');word(40,size)
   let pos=44
   for(let i=0;i<n;i++)for(let ch=0;ch<2;ch++){
-    const value=Math.min(8388607,Math.max(-8388608,Math.round(audio[ch][i]*8388608)))
+    const sample=level===1?audio[ch][i]:Math.fround(audio[ch][i]*level)
+    const value=Math.min(8388607,Math.max(-8388608,Math.round(sample*8388608)))
     bytes[pos++]=value;bytes[pos++]=value>>8;bytes[pos++]=value>>16
   }
   tag(pos,'LIST');word(pos+4,info);tag(pos+8,'INFO')

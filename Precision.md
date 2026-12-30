@@ -4,7 +4,7 @@
 
 ## At the Last Crossing
 
-[Listen to the original performance](https://composer.jessestone.dev/#piece=d81794f949ec8629b1839250a92d06b9) · [Edit the orchestra](https://composer.jessestone.dev/studio.html?piece=d81794f949ec8629b1839250a92d06b9) · [Manuscript](scores/at-the-last-crossing.json) · [Render receipt](scores/at-the-last-crossing.proof.json) · [Download the production ZIP](https://composer.jessestone.dev/library/d81794f949ec8629b1839250a92d06b9.studio.zip)
+[Listen to the original performance](https://composer.jessestone.dev/#piece=d81794f949ec8629b1839250a92d06b9) · [Blind test](https://composer.jessestone.dev/blind.html?piece=d81794f949ec8629b1839250a92d06b9) · [Start at the exposed choir](https://composer.jessestone.dev/blind.html?piece=d81794f949ec8629b1839250a92d06b9&at=80) · [Edit the orchestra](https://composer.jessestone.dev/studio.html?piece=d81794f949ec8629b1839250a92d06b9) · [Manuscript](scores/at-the-last-crossing.json) · [Render receipt](scores/at-the-last-crossing.proof.json) · [Download the production ZIP](https://composer.jessestone.dev/library/d81794f949ec8629b1839250a92d06b9.studio.zip)
 
 The clarinet hesitates on two close notes before reaching up a fifth. At 0:22 the solo violin takes over, an octave higher. Around 0:44 the voices and low brass start to widen the sound. A brighter chord breaks through at 1:03. The first violins climb above the rest of the orchestra, then the strings fall away and the voices are exposed around 1:20. The clarinet comes back at 1:27. Listen for the change from F to F♯ in the last chord.
 
@@ -12,14 +12,29 @@ The 101.9-second score has 24 parts, 885 written notes, 102 marked melody notes,
 
 The four choral lines contain 92 written entries and 468 singer performances including the blended vowels. Each run computes 12,941,038 gain settings from the current sound, along with 357 hand-authored values and eight percussion targets in the manuscript. All 37 inserts produced a measurable change. The master measured −17.6 LUFS, a 14.4 LU loudness range and −2.3 dB true peak. No peak limiting was needed.
 
+In the **blind test**, choose a passage and switch between A and B. The two performances share a clock. Select **Reveal results** to see which is which. Your choices and notes stay in this browser. Both MP3s measure −17.6 LUFS after encoding. The exposed choir from 1:19.9 to 1:26.5 has the largest relative change of the eleven sections. The difference between the matched WAVs in this passage measures −15.6 dB relative to the bypassed audio, compared with −25.8 dB in the opening. That measures the size of the change. Your preference is a separate judgment.
+
 Open **Mix → Processing stages**. Try **Rehearse 8 s** near 1:15 and choose **Stages off**. The first switch prepares the other version. Listen again with **Master**, then inspect the text and maps for the changes you hear. For the complete file, wait for **Full performance** and select **Check master WAV**. Rehearsals have their own cut points and loudness, so their hashes differ from the full print.
 
 ```powershell
-node render_studio.mjs scores/at-the-last-crossing.json private/Crossing --compare --bundle
+node render_studio.mjs scores/at-the-last-crossing.json private/Crossing --compare --bundle --ab
 node verify_render.mjs scores/at-the-last-crossing.json private/Crossing.wav
 ```
 
-The second command requires Node 26 or later. The child process can read only the verifier, package metadata, performance code, manuscript, bank index and necessary stock banks. It has no network, write, child process, worker or add-on permission. The parent compares every byte of the rendered WAV, including metadata, with the expected master. The public MP3 is a listening copy. The expected WAV SHA-256 is `325131ba9e40e596a6f4e96e83b734a3e34cf44c40df8660e3973c8db845cedd`.
+The `--ab` flag also writes `Crossing-Stages-on.wav` and `Crossing-Stages-off.wav`. They use the same instruments, notes, hall, balance, and final controls. The second render removes the processing stages. Both listening copies use one constant gain per file to reach the same loudness. In Studio, prepare **Stages off** on a **Full performance** to make the same two matched exports available. The untrimmed **Master** remains the file that the verification step checks.
+
+The second command requires Node 26 or later. The child process can read only the verifier, package metadata, performance code, manuscript, bank index and necessary stock banks. It has no network, write, child process, worker or add-on permission. The parent compares every byte of the rendered WAV, including metadata, with the expected master. The public MP3 is a listening copy. The expected WAV SHA-256 is `55dea1e2264e974c38e9627b6373b97dcba237347d1046fbf1102894daa391b9`.
+
+The recording level used to match each take now uses a fixed calculation. On the first cross-check, two implementations of the logarithm gave slightly different levels for a bass singer. One byte of the final print differed. The fix applies to every instrument, and the two earlier published Studio demonstrations still reproduce their original masters.
+
+### Publish a blind comparison with a new piece
+
+```powershell
+python -B studio.py scores/at-the-last-crossing.json private/Crossing --ab
+node publish.mjs private/Crossing-Score.json private/Crossing.mp3 --public --ab --local private/example-library
+```
+
+Use a new ID and your normal publisher destination when publishing a new track. The last command above creates a local example. The same `--ab` option works with the SSH publisher. The receiver checks the alternate MP3 against its declared digest before publishing the catalog entry. The public score carries a small comparison descriptor. The alternate MP3 loads only on the comparison page. Composer removes the descriptor before handing the score to the editors or exporting a project. Both matched WAVs, the comparison descriptor and public listening copies are optional outputs. None is needed to render the score. A link to `blind.html?piece=ID&at=80` opens the passage containing second 80.
 
 ## Shape a performance by ear
 

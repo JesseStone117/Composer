@@ -2,11 +2,11 @@ import {icon} from '../art.js'
 import {workingCopy,openCopy} from './history.js'
 import {loadPiece} from '../sound.js'
 import {loadLocal} from '../session.js'
-import {RATE,blank,validate,fromLead,instruments,clamp,check,gain} from './score.js'
+import {RATE,blank,validate,fromLead,instruments,clamp,check} from './score.js'
 import {playingBanks} from './performance.js'
 import {rehearse,positionReport} from './rehearsal.js'
 import {loadBank,readBanks} from './banks.js'
-import {wave} from './render.js'
+import {wave,stagesOff,listeningGains,matchedWave} from './render.js'
 import {recover,persist,register} from './mapstore.js'
 import {importProject,exportProject,exportScore} from './project.js'
 import {timeline,paintTime,clock,waveform} from './timeline.js'
@@ -207,6 +207,7 @@ function rebuild(force=false,freeze=null){
   reflectTake()
   $('before').hidden=!s.score.master.chain?.some(p=>!p.bypass&&p.amount)
   $('before').disabled=true
+  $('stagesOnWav').hidden=$('stagesOffWav').hidden=true
   s.t=clamp(s.t,0,s.score.duration);s.span=clamp(s.span,1,s.score.duration)
   s.left=clamp(s.left,0,s.score.duration-s.span)
   s.pi=clamp(s.pi,0,s.score.parts.length-1)
@@ -261,10 +262,9 @@ async function build(id,freeze){
         if(data.error)return fail(data.error)
         if(data.before){
           preparing=false;$('before').disabled=false
-          result.before=data.before;result.beforeLevel=data.level
-          // The hall and player buffers already contain the normal comparison
-          // trim. Lower all four only if the bypass print needs more headroom.
-          result.trim=Math.min(0,data.level-.5-data.peak-s.report.comparisonLevel)
+          result.before=data.before
+          result.levels=listeningGains(s.report,{lufs:data.level,peak:data.peak})
+          if(!pending.selection)$('stagesOnWav').hidden=$('stagesOffWav').hidden=false
           cache.clear()
           status('Matched · stages off')
           chooseTake('before')
@@ -329,8 +329,7 @@ function listen(switching=false){
   if(!cache.has(key)){
     const channels=result[take],length=channels[0].length
     const buf=context.createBuffer(mono?1:2,length,RATE)
-    const current=take==='master'?s.report.final.lufs:take==='before'?result.beforeLevel:s.report.comparisonLevel
-    const level=gain(s.report.comparisonLevel-current+(result.trim??0))
+    const level=(result.levels??listeningGains(s.report))[take]
     if(mono){
       const dst=buf.getChannelData(0)
       for(let i=0;i<length;i++)dst[i]=(channels[0][i]+channels[1][i])*level*.5
@@ -389,7 +388,7 @@ function chooseTake(name){
     const raw=pending.project
     preparing=true;$('before').disabled=true
     status('Rendering without stages…',true);showActivity()
-    worker.postMessage({request:serial,raw:{...raw,master:{...raw.master,chain:[]}},assets:{},before:true})
+    worker.postMessage({request:serial,raw:stagesOff(raw),assets:{},before:true})
     return
   }
   if(take===name)return
@@ -556,6 +555,12 @@ async function saveFile(suffix,work){
 }
 on('full',()=>saveFile('.composer',()=>exportProject(s.score,result.master,{desk:edits(),matrices:s.matrices})))
 on('print',()=>saveFile('.wav',()=>new Blob([wave(result.master,s.score.title,s.score)],{type:'audio/wav'})))
+for(const [button,key,label] of [['stagesOnWav','master','on'],['stagesOffWav','before','off']]){
+  on(button,()=>saveFile(' - Stages '+label+'.wav',()=>{
+    check(result?.before&&!pending.selection,'Prepare Stages off on the full performance first.')
+    return new Blob([matchedWave(result[key],s.score,key,result.levels)],{type:'audio/wav'})
+  }))
+}
 on('saveScore',()=>saveFile(s.score.master.chain?.some(stage=>stage.matrix)?'.cscore':'.json',async()=>{
   await mapReady
   return exportScore(s.score,s.matrices)

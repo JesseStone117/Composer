@@ -35,7 +35,7 @@
       "frames": 2927,
       "settings": 90,
       "peakAdjustmentDb": 2.599467120181406,
-      "changeRelativeToInputDb": -21.040382406895336
+      "changeRelativeToInputDb": -21.040382406895304
     },
     {
       "number": 2,
@@ -46,7 +46,7 @@
       "frames": 8779,
       "settings": 667204,
       "peakAdjustmentDb": 2.799296847105884,
-      "changeRelativeToInputDb": -26.47119976498128
+      "changeRelativeToInputDb": -26.47119976497986
     },
     {
       "number": 3,
@@ -57,7 +57,7 @@
       "frames": 2196,
       "settings": 60,
       "peakAdjustmentDb": 0.9499206349206348,
-      "changeRelativeToInputDb": -31.119037621638057
+      "changeRelativeToInputDb": -31.119037621634963
     },
     {
       "number": 4,
@@ -211,7 +211,7 @@
       "frames": 1730,
       "settings": 541548,
       "peakAdjustmentDb": 1.93,
-      "changeRelativeToInputDb": -20.125454169882673
+      "changeRelativeToInputDb": -20.125454169882797
     },
     {
       "number": 18,
@@ -233,7 +233,7 @@
       "frames": 5911,
       "settings": 441936,
       "peakAdjustmentDb": 2.23,
-      "changeRelativeToInputDb": -30.706120709847458
+      "changeRelativeToInputDb": -30.706120709847674
     },
     {
       "number": 20,
@@ -365,7 +365,7 @@
       "frames": 4731,
       "settings": 439983,
       "peakAdjustmentDb": 2.797246038410926,
-      "changeRelativeToInputDb": -29.45647957979702
+      "changeRelativeToInputDb": -29.456479579803325
     },
     {
       "number": 32,
@@ -376,7 +376,7 @@
       "frames": 18094,
       "settings": 217128,
       "peakAdjustmentDb": 0.48,
-      "changeRelativeToInputDb": -39.4142601790423
+      "changeRelativeToInputDb": -39.41426017904146
     },
     {
       "number": 33,
@@ -435,19 +435,19 @@
     }
   ],
   "level": {
-    "lufs": -17.56539912087582,
+    "lufs": -17.56539912087344,
     "peakDbfs": -2.3796106456736936,
     "limiterDb": 0
   },
   "warnings": [],
   "wavBytes": 26964278,
-  "wavSha256": "325131ba9e40e596a6f4e96e83b734a3e34cf44c40df8660e3973c8db845cedd",
+  "wavSha256": "55dea1e2264e974c38e9627b6373b97dcba237347d1046fbf1102894daa391b9",
   "engine": {
     "manuscript.js": "16483428f91fd823c18f08cf3cc63ad42f7c2810b29536c7ffd585bf46445f04",
     "score.js": "a08a5e105bc12ae00d3749604464c5e8b053da8fd5dc20927344fcaf6d4c880d",
     "sections.js": "1e4b242d755d7f15df9373e7464eeec8ccc1bf39f411310b9d52a99b7c111d70",
     "takes.js": "cf39743e71a847aad2818ba97e6ffa8cbe5226437cfb9d9f48f73d003bf50f76",
-    "performance.js": "c55fa537f451356f30775b6e93268cce6c0a8ff7acdb4318d25701589134f471",
+    "performance.js": "f13a1ebfb4c2ebb65bbffb740ae3455d3edecb58d13db1bb13548286156ac083",
     "players.js": "dd683a163c10f761646eca1dd5ae5f84e5771e975cf1f94e7a26d6e7912f31cd",
     "ensemble.js": "2d2c6007c9df0623f82374d07b25638d8ba870d8456fbb1c25a0e0d2e1374e42",
     "balance.js": "d0385d6921dacb443eb71b3839f49e89478273bed3aa7802f74b6641f198b29d",
@@ -457,7 +457,7 @@
     "precision.js": "f70ec3fdee8f02153ebece8e1faf883c8865853142440dfd8080c03520ec8176",
     "console.js": "83185749d1c872c648284e5f4b387c84e68c7f4719db6978120ac67bb7c148e8",
     "dsp.js": "56b9402511b159e256ab56534cb2acd287bbb2b58aaf8dca254ec9d809de306f",
-    "render.js": "7dafb72328f9e3e494ac7676b8fb4e98ef6623489f8a17743812e312873f9865"
+    "render.js": "aa32e83ecb958a2e58f738386e2008221c91e050ac3e149b21dd407ea215cd8f"
   },
   "banks": {
     "bass": {
