@@ -12,7 +12,7 @@
     <div class="spring"></div><span id="saved" class="muted"></span>
     <button id="new" data-icon="plus">New</button>
     <button id="open" data-icon="folder">Open</button>
-    <input id="file" type="file" accept=".composer,.json" hidden>
+    <input id="file" type="file" accept=".composer,.json,.cscore" hidden>
     <div class="anchor">
       <button id="export" class="primary" data-icon="download" aria-expanded="false" aria-controls="options">Export</button>
       <div id="options" class="menu" hidden>
@@ -50,6 +50,7 @@
       <div id="compare" class="seg bar" role="group" aria-label="Compare at matched loudness">
         <button data-take="dry" title="Players before masking control and hall">Players</button>
         <button data-take="hall" title="Balanced players in the hall, before mastering">Hall</button>
+        <button id="before" data-take="before" hidden title="Render once without the processing stages. Switch back and forth at matched loudness.">Stages off</button>
         <button data-take="master" aria-pressed="true" title="Finished mix">Master</button>
       </div>
       <button id="mono" class="outline" aria-pressed="false" title="Listen to the mono sum">Mono</button>
@@ -127,7 +128,9 @@
   <p>Pick a part, then double-click its lane or use <strong>Add note</strong>. Drag a note to move it. Select it to change pitch, timing, pressure and the recorded take. For a connected bow, start the next note where the previous one ends.</p>
   <p>Shape individual sounds under <strong>Note</strong>. Set tuning, articulation and seating under <strong>Player</strong>. In <strong>Phrases</strong>, place points on a curve to control the part across several notes. <strong>Mix</strong> sets the hall, balance and master.</p>
   <p>Use the part menu to jump between sections. To work on a few bars, seek to a passage and choose <strong>Rehearse 8 s</strong> or <strong>Rehearse 18 s</strong>. <strong>Hold edits</strong> lets you make several changes before pressing <strong>Render</strong>. Return to <strong>Full performance</strong> for the final print.</p>
-  <p>Under <strong>Mix</strong>, choose <strong>Section mixer</strong> for the instrument families or <strong>Processing stages</strong> for timed adjustments. Bypass a stage to hear its contribution after rendering.</p>
+  <p>Under <strong>Mix</strong>, choose <strong>Section mixer</strong> for the instrument families or <strong>Processing stages</strong> for timed adjustments. Bypass a stage to hear its contribution after rendering. Select <strong>Stages off</strong> to prepare the same performance without the inserts. Switch between it and <strong>Master</strong> at matched loudness while listening. Exports always use the saved settings.</p>
+  <p><strong>Adaptive map</strong> listens to a section, the hall, or the master. Choose which part of the sound to shape. Try a small negative depth to soften sharp entrances. <strong>Freeze map</strong> keeps the adjustments for hand editing. Undo brings back the live processor.</p>
+  <p>Use <strong>New map</strong> to draw your own. <strong>Precision</strong> uses the exact window length. Import .cmap, numeric MixCurve .npz or JSON gain tables. A Studio score with dense maps saves as a single <strong>.cscore</strong> file.</p>
   <p>Listen to the players, the hall and the master at matched loudness. <strong>Inspect</strong> explains corrections and reveals the source take. Solo or mute any part. Press Space to play, L to loop or Home to rewind.</p>
   <p>Your edits stay in this browser. Export <strong>Full track</strong> before switching projects. It includes the score, instrument banks and a 24-bit mix. The smaller Studio score needs the same version of the instruments.</p>
   <form method="dialog"><button class="primary">Got it</button></form>

@@ -1,5 +1,7 @@
 # Writing for the orchestra in Composer
 
+The newer [precision guide](Precision.md) includes [At the Last Crossing](https://composer.jessestone.dev/#piece=d81794f949ec8629b1839250a92d06b9), adaptive and dense maps, editing instructions and the 37-stage audit.
+
 [Listen to The Names We Carried](https://composer.jessestone.dev/#piece=9296f592a6c24b4932754ce16bf13daf) · [Edit all 44 parts](https://composer.jessestone.dev/studio.html?piece=9296f592a6c24b4932754ce16bf13daf) · [Manuscript](scores/the-names-we-carried.json) · [Render receipt](scores/the-names-we-carried.proof.json) · [Production ZIP](https://composer.jessestone.dev/library/9296f592a6c24b4932754ce16bf13daf.studio.zip)
 
 ## Listen for the handoffs
@@ -26,7 +28,7 @@ Each part is performed, seated and analysed. Competing notes and persistent reso
 
 **Mix → Processing stages** allows up to 64 stages. Start with one band, change its frequency and width, then draw the gain over time. A detector can follow attacks, sustained bodies, loud or quiet material, or a persistent resonance. Tone applies continuously. Set the time interval and edge fade, link stereo or set centre, sides and balance separately. Bypass and reorder stages to audition choices.
 
-**New map** starts a flat time-frequency surface. Select a cell to change gain. Adding a time or frequency interpolates the existing values. Unlink stereo to edit three channels. **Import map** and **Save map** exchange plain JSON with increasing `times` in seconds, `hz` in Hz and time-major `values` in dB. A cell has one linked gain or three interleaved values for centre, sides and right-minus-left balance. The graph spaces cells evenly for selection. The mixer interpolates at the actual coordinates. Windows run from 256 to 65,536 samples in multiples of eight. Non-power-of-two windows use zero padding for the transform. There is no reference-matching step.
+**New map** starts a flat time-frequency surface. Select a cell to change gain. Adding a time or frequency interpolates the existing values. Unlink stereo to edit three channels. **Import map** and **Save map** exchange plain JSON with increasing `times` in seconds, `hz` in Hz and time-major `values` in dB. A cell has one linked gain or three interleaved values for centre, sides and right-minus-left balance. The graph spaces cells evenly for selection. The mixer interpolates at the actual coordinates. Windows run from 256 to 65,536 samples in multiples of eight. The original fast mode pads non-power-of-two windows. Choose Precision for the exact transform length. Adaptive stages measure the current performance.
 
 ## Write a manuscript in beats
 

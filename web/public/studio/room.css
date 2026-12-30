@@ -198,13 +198,21 @@ form label{margin:14px 0}
  .staff{min-height:115px}#status{order:5;margin:0;width:100%;font-size:11px}
  .bottom{padding:6px 9px}footer{flex-wrap:wrap;gap:4px;font-size:11px}footer button{font-size:11px}
 }
+.staff .note.marked:not(.selected){box-shadow:inset 0 2px 0 #fff5d9,0 0 0 1px #23232b}
+.mapDetails{margin:14px 0 5px;padding:9px 12px;border:1px solid var(--line);border-radius:9px}
+.mapDetails summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--part)}
+.stageMeasure:not(:empty){margin:16px 0;border-top:1px solid var(--line);padding-top:10px}
+.stageMeasure h3{margin:3px 0}
+.stageMeasure .stageHeat{height:84px;cursor:default;margin:8px 0;background:#11161a}
+#controls .primary.slim{background:var(--gold);color:#291b12}
+#controls .fields.compact:has([aria-label="Dense gain"]){grid-template-columns:repeat(auto-fit,minmax(114px,1fr))}
 @media(max-width:510px){
  :root{--side:108px}
  .frame{width:95%}
  header button svg,.who small,#revert svg{display:none}
  .who{padding:0 7px}.partLabel{font-size:12px}.partLabel:before{display:none}
  .toolbar{gap:2px}.toolbar button{padding:3px 5px}.toolbar .square{width:26px}
- .transport{gap:7px}.transport .keys{gap:0}#compare{flex:1}#compare button{flex:1}
+ .transport{gap:7px}.transport .keys{gap:0}#compare{flex:1;flex-wrap:wrap}#compare button{flex:1;padding-inline:6px}
  #meters{grid-template-columns:1fr 1fr}
  #controls{padding:11px}.fields{grid-template-columns:1fr 1fr;gap:10px 15px}
  #tabs button{padding:0 6px;font-size:12px}
@@ -212,6 +220,10 @@ form label{margin:14px 0}
  #title{font-size:21px}#summary{font-size:12px}
  .editor .bar input:not([type=range]){width:74px}
  #options{min-width:223px}
+}
+@media(max-width:425px){
+ #compare:has(#before:not([hidden])){flex-basis:100%}
+ #compare:has(#before:not([hidden])) button{font-size:12px;padding-inline:3px}
 }
 @media(max-width:360px){
  .brand{font-size:0;gap:0}#tabs button{padding:0 4px}

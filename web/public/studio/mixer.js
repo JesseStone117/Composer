@@ -1,3 +1,7 @@
+import {adaptivePanel,stageReadout} from './adaptive.js'
+import {densePanel,expandPanel} from './dense.js'
+import {mapFile} from './mapfile.js'
+import {register} from './mapstore.js'
 import {emptyMap,mapEditor,breakLink} from './maps.js'
 import {bus,stage,modes,lanes,clamp} from './score.js'
 import {groups,groupFor} from './sections.js'
@@ -42,34 +46,44 @@ export function sectionPanel(s,ui){
 }
 export function stagePanel(s,ui){
   const {score,change}=s,{dst,row,sliders,group,showCurve,option,spacer}=ui
+  s.updateStage=null
   const m=score.master,list=m.chain??[]
   const append=raw=>change(()=>{
     const entry=stage(raw,score.duration)
     m.chain??=[]
-    s.processor=m.chain.length;m.chain.push(entry);s.index=0;s.stageLane='mid'
+    s.processor=m.chain.length;m.chain.push(entry);s.index=0;s.mapTime=s.mapHz=s.mapChannel=0;s.cellZoom=false;s.stageLane='mid'
   })
   const upload=element('input')
-  upload.type='file';upload.accept='.json';upload.hidden=true
+  upload.type='file';upload.accept='.json,.cmap,.npz';upload.hidden=true
   const alert=element('p','warn')
   upload.onchange=async()=>{
     try{
       const file=upload.files[0]
       if(!file)return
-      if(file.size>24*1024*1024)throw Error('Choose a map under 24 MiB.')
-      const map=JSON.parse(await file.text())
-      append({name:'Imported map',mode:'grid',map,linked:map.values?.length===map.hz?.length*map.times?.length})
+      const room=4000000-list.reduce((n,p)=>n+(p.map?.values.length??p.goals?.values.length??0),0)
+      const map=await mapFile(file,room)
+      if(!upload.isConnected)return
+      if(map instanceof ArrayBuffer){
+        const matrix=await register(s.matrices,map)
+        if(upload.isConnected)append({name:'Imported gains',mode:'grid',matrix,linked:matrix.channels===1,fade:0,precision:true})
+      }else{
+        append({name:'Imported map',mode:'grid',map,linked:map.values?.length===map.hz?.length*map.times?.length})
+      }
     }catch(err){alert.textContent=err.message}
   }
   const add=button('Add stage',()=>append({name:'Stage '+(list.length+1),mid:[[0,0],[score.duration,0]]}),'outline slim','plus')
   const create=button('New map',()=>append({mode:'grid',map:emptyMap(score.duration)}),'outline slim','plus')
-  add.disabled=create.disabled=list.length>=64
-  dst.append(row(element('h3','',list.length+' of 64 stages'),spacer(),add,create,button('Import map',()=>upload.click())),upload,alert)
+  const follow=button('Adaptive map',()=>append({name:'Adaptive '+(list.length+1),mode:'follow'}),'slim primary','plus')
+  add.disabled=create.disabled=follow.disabled=list.length>=64
+  const load=button('Import map',()=>upload.click())
+  load.disabled=list.length>=64
+  dst.append(row(element('h3','',list.length+' of 64 stages'),spacer(),follow),row(add,create,load),upload,alert)
   if(!list.length){
-    dst.append(msg('Add a timed processor to the master, a section, or the hall return. A JSON map contains only times, frequencies and gains.'))
+    dst.append(msg('Add a timed processor to the master, a section, or the hall return. Adaptive maps follow the performance. Import a .cmap, a numeric MixCurve .npz, or a JSON gain grid.'))
     return
   }
   const i=s.processor=clamp(s.processor??0,0,list.length-1),item=list[i]
-  const select=n=>{s.processor=n;s.index=0;s.stageLane='mid';s.refresh()}
+  const select=n=>{s.processor=n;s.index=0;s.cellZoom=false;s.mapTime=s.mapHz=s.mapChannel=0;s.stageLane='mid';s.refresh()}
   const pick=picker('Selected stage',list.map((p,i)=>[i,(i+1)+' · '+p.name+(p.bypass?' (bypassed)':'')]),i,v=>select(+v))
   const move=delta=>change(()=>{
     const at=i+delta
@@ -85,22 +99,34 @@ export function stagePanel(s,ui){
   name.onchange=()=>change(()=>item.name=name.value.trim())
   label(grid,'Name',name)
   label(grid,'Apply to',picker('Apply to',Object.entries(scopes),item.scope,k=>change(()=>item.scope=k)))
-  if(!item.map)label(grid,'Detector',picker('Detector',Object.entries(modes).filter(([k])=>k!=='grid'),item.mode,k=>change(()=>item.mode=k)))
+  if(!item.map&&!item.matrix&&!item.follow)label(grid,'Detector',picker('Detector',Object.entries(modes).filter(([k])=>k!=='grid'&&k!=='follow'),item.mode,k=>change(()=>item.mode=k)))
   for(const [key,title,lo,hi,step] of [
     ['window','Window · samples',256,65536,8],['start','Start · s',0,score.duration,.001],
     ['end','End · s',0,score.duration,.001],['fade','Edge fade · s',0,10,.01]]){
-    label(grid,title,editNumber(title,item[key],lo,hi,step,v=>change(()=>item[key]=v)))
+    label(grid,title,editNumber(title,item[key],lo,hi,step,v=>change(()=>{
+      item[key]=v
+      if(key==='window'&&item.follow)item.follow.bands=Math.min(item.follow.bands,v/2+1)
+    })))
   }
-  if(!item.map){
+  if(!item.map&&!item.matrix&&!item.follow?.full){
     label(grid,'Centre · Hz',editNumber('Centre frequency',item.hz,25,19000,1,v=>change(()=>item.hz=v)))
     label(grid,'Q',editNumber('Bandwidth',item.q,.05,24,.05,v=>change(()=>item.q=v)))
-  }else mapEditor(s,ui,item)
+  }
+  if(item.map){
+    dst.append(row(toggle('Precision',!!item.precision,()=>change(()=>item.precision=!item.precision)),
+      element('small','',item.precision?'Exact bins · 8 overlaps':'Fast · 4 overlaps')))
+    mapEditor(s,ui,item);expandPanel(s,ui,item)
+  }
+  if(item.matrix)densePanel(s,ui,item)
+  if(item.follow)adaptivePanel(s,ui,item)
   sliders(item,'stage',['resonance','loud','quiet'].includes(item.mode)?'amount threshold':'amount')
   const link=toggle('Link stereo',item.linked,()=>change(()=>{
     if(item.linked&&item.map&&item.map.values.length===item.map.times.length*item.map.hz.length)
       item.map=breakLink(item.map)
     item.linked=!item.linked;s.stageLane='mid';s.mapChannel=0
   }))
+  link.disabled=item.follow?.kind==='image'
+  stageReadout(s,ui,i,item)
   if(item.linked)s.stageLane='mid'
   const lane=s.stageLane??'mid'
   const strip=row(element('h3','','Gain automation'),spacer(),link)
@@ -111,7 +137,5 @@ export function stagePanel(s,ui){
   if(lane==='side'&&!item.side&&item.mid)
     dst.append(button('Separate sides',()=>change(()=>item.side=structuredClone(item.mid))))
   else showCurve(item,lane,lanes.stage[lane],lane)
-  const measured=s.report?.chain?.find(x=>x.index===i)
-  if(measured&&s.report.origin===undefined)dst.append(msg('Largest adjustment · '+measured.peak.toFixed(2)+' dB'))
   dst.append(msg('Stages on each output run in list order. Section inserts and hall return are mixed before the master. Choose a window divisible by eight.'))
 }

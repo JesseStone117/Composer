@@ -46,12 +46,13 @@ export function reshape(map,key,index,value){
   return {map:{...map,[key]:copy,values},index:Math.min(index,copy.length-1)}
 }
 
-export function mapEditor(s,ui,item){
-  const m=item.map,n=channels(m),{dst,group,row,spacer}=ui
+export function mapEditor(s,ui,item,goals=false){
+  const key=goals?'goals':'map'
+  const m=item[key],n=channels(m),{dst,group,row,spacer}=ui
   const columns=m.times.length,rows=m.hz.length
   const t=clamp(s.mapTime??0,0,columns-1),f=clamp(s.mapHz??0,0,rows-1)
-  const ch=item.linked?0:clamp(s.mapChannel??0,0,n-1)
-  const top=row(element('h3','','Frequency map'),spacer())
+  const ch=item.linked||goals?0:clamp(s.mapChannel??0,0,n-1)
+  const top=row(element('h3','',goals?'Target levels':'Frequency map'),spacer())
   if(n===3&&!item.linked)
     top.append(picker('Map channel',[[0,'Centre'],[1,'Sides'],[2,'Balance']],ch,x=>{s.mapChannel=+x;s.refresh()}))
   const save=button('Save map',()=>{
@@ -59,16 +60,16 @@ export function mapEditor(s,ui,item){
     a.download='Studio map.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/json'}))
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
   })
-  top.append(save)
+  if(!goals)top.append(save)
   const canvas=element('canvas','chart gridMap')
-  canvas.setAttribute('aria-label','Gain by time and frequency')
+  canvas.setAttribute('aria-label',goals?'Target level by time and frequency':'Gain by time and frequency')
   canvas.width=1200;canvas.height=235
   const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height
   const get=(i,j)=>(i*rows+j)*n+ch
   // Bound canvas work even for a densely sampled imported surface.
   const sx=Math.min(600,columns),sy=Math.min(117,rows)
   for(let i=0;i<sx;i++)for(let j=0;j<sy;j++){
-    const a=Math.floor(i*columns/sx),b=Math.floor(j*rows/sy),v=m.values[get(a,b)]
+    const a=Math.floor(i*columns/sx),b=Math.floor(j*rows/sy),v=m.values[get(a,b)]-(goals?item.threshold:0)
     ctx.fillStyle=v<0?'#56c4b5':'#ffad73'
     ctx.globalAlpha=Math.min(1,Math.abs(v)/8)
     ctx.fillRect(i*w/sx,h-(j+1)*h/sy,w/sx+.3,h/sy+.3)
@@ -83,21 +84,22 @@ export function mapEditor(s,ui,item){
     s.mapTime=clamp(Math.floor((e.clientX-rect.left)/rect.width*columns),0,columns-1)
     s.mapHz=clamp(Math.floor((rect.bottom-e.clientY)/rect.height*rows),0,rows-1);s.refresh()
   }
-  dst.append(top,canvas,element('p','hint','Select a cell. Time runs left to right. High frequencies are at the top. Teal cuts, orange boosts.'))
+  dst.append(top,canvas,element('p','hint',goals?'Set the desired power at each time and frequency. Teal is below the threshold and orange is above it. The depth limits how far the rider can move.':'Select a cell. Time runs left to right. High frequencies are at the top. Teal cuts, orange boosts.'))
   const controls=group(dst,'compact')
   const field=(text,control)=>{
     const label=element('label','',text);label.append(control);controls.append(label)
   }
   const change=(axis,index,value)=>s.change(()=>{
     const result=reshape(m,axis,index,value)
-    item.map=result.map
+    item[key]=result.map
     s[axis==='times'?'mapTime':'mapHz']=result.index
   })
   const select=(name,i,v,last,k)=>field(name+' · '+v,editNumber(name,i+1,1,last,1,x=>{s[k]=Math.round(x-1);s.refresh()}))
   select('Time row',t,m.times[t].toFixed(3)+' s',columns,'mapTime')
   select('Band',f,m.hz[f]+' Hz',rows,'mapHz')
   const pos=get(t,f)
-  field('Gain · dB',editNumber('Map gain',m.values[pos],-72,36,.01,x=>s.change(()=>m.values[pos]=x)))
+  field(goals?'Target · dB':'Gain · dB',editNumber(goals?'Map target':'Map gain',m.values[pos],goals?-110:-80,goals?0:36,
+    goals ? .1 : .01,x=>s.change(()=>m.values[pos]=x)))
   const at=editNumber('New time',clamp(s.t,0,s.score.duration),0,s.score.duration,.001,()=>{})
   const hz=editNumber('New frequency',1000,0,22050,1,()=>{})
   field('New time · s',at);field('New band · Hz',hz)

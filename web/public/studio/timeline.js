@@ -125,11 +125,11 @@ export function timeline(s){
         if(el.moved)return
         s.select(i,j,'Note')
         if(!s.playing)s.seek(n.t)
-      },'note'+(selectedNote?' selected':''))
+      },'note'+(selectedNote?' selected':'')+(n.lead?' marked':''))
       el.style.left=percent(l);el.style.width='max(3px,calc('+percent(r-l)+' - 2px))'
       el.style.top='calc('+percent(1-y(n.p))+' - 7px)'
       el.style.opacity=clamp(.47+n.g*.58,.48,.99)
-      el.title=p.name+' · '+name+' · '+n.t.toFixed(3)+'s · '+n.d+'s long'
+      el.title=p.name+' · '+name+' · '+n.t.toFixed(3)+'s · '+n.d+'s long'+(n.lead?' · lead':'')
       el.setAttribute('aria-label',el.title)
       el.setAttribute('aria-pressed',selectedNote)
       let drag

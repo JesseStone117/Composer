@@ -14,19 +14,20 @@ function tail(audio){
   }
   return db(last)
 }
-export function render(raw,banks,{progress=()=>{},maps=false,stems=null,comparisons=true}={}){
+export function render(raw,banks,{progress=()=>{},maps=false,stems=null,comparisons=true,matrices=null,capture=null}={}){
   const score=validate(raw),m=score.master
   const n=Math.round(score.duration*RATE),chain=[]
-  const {parts,tracks,plan,dry,send,direct,reports}=ensemble(score,banks,stems,progress,maps,chain)
+  const assets={matrices,capture}
+  const {parts,tracks,plan,dry,send,direct,reports}=ensemble(score,banks,stems,progress,maps,chain,assets)
   progress('Placing the players')
   if(m.space&&parts.some(p=>p.send))
-    add(direct,processChain(convolve(send,banks.hall,m),m,'room',chain,progress))
+    add(direct,processChain(convolve(send,banks.hall,m),m,'room',chain,progress,assets))
   const endPeak=tail(direct)
   tail(dry)
   const print=image(direct,m)
   const wet=measure(direct)
   const master=print===direct&&comparisons?direct.map(x=>x.slice()):print
-  processChain(master,m,'master',chain,progress)
+  processChain(master,m,'master',chain,progress,assets)
   const control=finish(master,m,print===direct&&!m.chain?.length?wet:measure(master))
   const result=measure(master)
   check(Number.isFinite(result.peak)&&Number.isFinite(result.lufs),'Non-finite master output.')

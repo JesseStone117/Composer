@@ -1,0 +1,570 @@
+{
+  "format": "composer-render-check-1",
+  "title": "At the Last Crossing",
+  "inputFormat": "composer-manuscript-1",
+  "source": "score and instrument banks",
+  "scoreSha256": "6cda17459c7c9bf9fc0784e86aaa61359c5583cb878330f7b37220d1a4c043b2",
+  "expandedScoreSha256": "93c1bb2702a64dfc7fdf645884db3111ce7f07638bf9a2cca19f95cd21b47c66",
+  "node": "v26.12.1",
+  "permissions": {
+    "read": "verifier, package metadata, engine, input score, bank index and listed banks",
+    "write": false,
+    "network": false,
+    "children": false,
+    "workers": false,
+    "addons": false
+  },
+  "rate": 44100,
+  "frames": 4493929,
+  "parts": 24,
+  "notes": 885,
+  "choirEntries": 92,
+  "singerPerformances": 468,
+  "stagesProcessed": 37,
+  "mapCells": 357,
+  "targetCells": 8,
+  "generatedSettings": 12941038,
+  "measuredChanges": 37,
+  "stages": [
+    {
+      "number": 1,
+      "name": "Back wall · low bloom",
+      "output": "room",
+      "method": "grid",
+      "window": 12288,
+      "frames": 2927,
+      "settings": 90,
+      "peakAdjustmentDb": 2.599467120181406,
+      "changeRelativeToInputDb": -21.040382406895336
+    },
+    {
+      "number": 2,
+      "name": "Hall · leave the attack clear",
+      "output": "room",
+      "method": "attack",
+      "window": 4096,
+      "frames": 8779,
+      "settings": 667204,
+      "peakAdjustmentDb": 2.799296847105884,
+      "changeRelativeToInputDb": -26.47119976498128
+    },
+    {
+      "number": 3,
+      "name": "Listening position",
+      "output": "master",
+      "method": "grid",
+      "window": 16384,
+      "frames": 2196,
+      "settings": 60,
+      "peakAdjustmentDb": 0.9499206349206348,
+      "changeRelativeToInputDb": -31.119037621638057
+    },
+    {
+      "number": 4,
+      "name": "Pluck · keep the first glint",
+      "output": "harp",
+      "method": "attack",
+      "window": 3072,
+      "frames": 10679,
+      "settings": 784168,
+      "peakAdjustmentDb": 2.2996948225871416,
+      "changeRelativeToInputDb": -39.15665068435993
+    },
+    {
+      "number": 5,
+      "name": "Long bow · grain",
+      "output": "solo",
+      "method": "partials",
+      "window": 12288,
+      "frames": 1648,
+      "settings": 695136,
+      "peakAdjustmentDb": 2.3000000000000003,
+      "changeRelativeToInputDb": -21.867750234212302
+    },
+    {
+      "number": 6,
+      "name": "Bow changes · contact",
+      "output": "solo",
+      "method": "attack",
+      "window": 2048,
+      "frames": 10149,
+      "settings": 497856,
+      "peakAdjustmentDb": 2.489614071827811,
+      "changeRelativeToInputDb": -30.559535402565263
+    },
+    {
+      "number": 7,
+      "name": "Inner strings · make space",
+      "output": "strings",
+      "method": "grid",
+      "window": 8192,
+      "frames": 3693,
+      "settings": 108,
+      "peakAdjustmentDb": 1.427878454740194,
+      "changeRelativeToInputDb": -23.33506632996665
+    },
+    {
+      "number": 8,
+      "name": "Pulse · concert drum",
+      "output": "percussion",
+      "method": "level",
+      "window": 1024,
+      "frames": 11074,
+      "settings": 12015,
+      "peakAdjustmentDb": 1.73,
+      "changeRelativeToInputDb": -19.594379245944
+    },
+    {
+      "number": 9,
+      "name": "Reed · round sustained peaks",
+      "output": "winds",
+      "method": "partials",
+      "window": 24576,
+      "frames": 305,
+      "settings": 145360,
+      "peakAdjustmentDb": 1.78,
+      "changeRelativeToInputDb": -23.714028922198594
+    },
+    {
+      "number": 10,
+      "name": "Reed · carry the breath",
+      "output": "winds",
+      "method": "sustain",
+      "window": 6144,
+      "frames": 1221,
+      "settings": 151866,
+      "peakAdjustmentDb": 1.739128497159731,
+      "changeRelativeToInputDb": -22.515857945801763
+    },
+    {
+      "number": 11,
+      "name": "Reed · soft tongue",
+      "output": "winds",
+      "method": "attack",
+      "window": 1536,
+      "frames": 20682,
+      "settings": 1263978,
+      "peakAdjustmentDb": 1.729989059999259,
+      "changeRelativeToInputDb": -43.15866632576785
+    },
+    {
+      "number": 12,
+      "name": "Harp · let go",
+      "output": "harp",
+      "method": "tail",
+      "window": 1024,
+      "frames": 32002,
+      "settings": 1369290,
+      "peakAdjustmentDb": 1.7280682085302297,
+      "changeRelativeToInputDb": -30.109667976169984
+    },
+    {
+      "number": 13,
+      "name": "Floor · double bass",
+      "output": "strings",
+      "method": "sustain",
+      "window": 32768,
+      "frames": 742,
+      "settings": 128366,
+      "peakAdjustmentDb": 1.4596575602843498,
+      "changeRelativeToInputDb": -23.001895940883173
+    },
+    {
+      "number": 14,
+      "name": "Cellos · resonance",
+      "output": "strings",
+      "method": "partials",
+      "window": 9216,
+      "frames": 1404,
+      "settings": 346788,
+      "peakAdjustmentDb": 1.8,
+      "changeRelativeToInputDb": -19.928150444442558
+    },
+    {
+      "number": 15,
+      "name": "Strings · gather the stroke",
+      "output": "strings",
+      "method": "attack",
+      "window": 2560,
+      "frames": 4242,
+      "settings": 521766,
+      "peakAdjustmentDb": 1.16,
+      "changeRelativeToInputDb": -33.23922393245236
+    },
+    {
+      "number": 16,
+      "name": "Quiet return · open the room",
+      "output": "room",
+      "method": "grid",
+      "window": 1024,
+      "frames": 8088,
+      "settings": 15,
+      "peakAdjustmentDb": 1.5997999999999994,
+      "changeRelativeToInputDb": -22.456649160794086
+    },
+    {
+      "number": 17,
+      "name": "Voices · close harmonics",
+      "output": "choir",
+      "method": "partials",
+      "window": 10752,
+      "frames": 1730,
+      "settings": 541548,
+      "peakAdjustmentDb": 1.93,
+      "changeRelativeToInputDb": -20.125454169882673
+    },
+    {
+      "number": 18,
+      "name": "Voices · open vowels",
+      "output": "choir",
+      "method": "sustain",
+      "window": 5376,
+      "frames": 2663,
+      "settings": 471680,
+      "peakAdjustmentDb": 1.72,
+      "changeRelativeToInputDb": -19.401661269986
+    },
+    {
+      "number": 19,
+      "name": "Voices · vowel entrances",
+      "output": "choir",
+      "method": "attack",
+      "window": 3136,
+      "frames": 5911,
+      "settings": 441936,
+      "peakAdjustmentDb": 2.23,
+      "changeRelativeToInputDb": -30.706120709847458
+    },
+    {
+      "number": 20,
+      "name": "Voices · close ranks",
+      "output": "choir",
+      "method": "image",
+      "window": 768,
+      "frames": 15600,
+      "settings": 187200,
+      "peakAdjustmentDb": 0.429975553092914,
+      "changeRelativeToInputDb": -30.071811406403334
+    },
+    {
+      "number": 21,
+      "name": "Brass · resonant edge",
+      "output": "brass",
+      "method": "partials",
+      "window": 10752,
+      "frames": 1166,
+      "settings": 418176,
+      "peakAdjustmentDb": 2.11,
+      "changeRelativeToInputDb": -25.80240397308316
+    },
+    {
+      "number": 22,
+      "name": "Horns · long line",
+      "output": "brass",
+      "method": "sustain",
+      "window": 5376,
+      "frames": 2493,
+      "settings": 386415,
+      "peakAdjustmentDb": 1.3800000000000001,
+      "changeRelativeToInputDb": -19.3948994836153
+    },
+    {
+      "number": 23,
+      "name": "Trumpet · articulation",
+      "output": "brass",
+      "method": "attack",
+      "window": 3136,
+      "frames": 1887,
+      "settings": 164169,
+      "peakAdjustmentDb": 2.884529439810961,
+      "changeRelativeToInputDb": -32.9434876237331
+    },
+    {
+      "number": 24,
+      "name": "Brass · centre the weight",
+      "output": "brass",
+      "method": "image",
+      "window": 768,
+      "frames": 11477,
+      "settings": 137724,
+      "peakAdjustmentDb": 0.4799266592787421,
+      "changeRelativeToInputDb": -36.818648139514295
+    },
+    {
+      "number": 25,
+      "name": "Upper strings · glass",
+      "output": "strings",
+      "method": "partials",
+      "window": 10752,
+      "frames": 873,
+      "settings": 537510,
+      "peakAdjustmentDb": 1.67,
+      "changeRelativeToInputDb": -27.59024480639031
+    },
+    {
+      "number": 26,
+      "name": "Upper strings · flight",
+      "output": "strings",
+      "method": "sustain",
+      "window": 5376,
+      "frames": 1063,
+      "settings": 196655,
+      "peakAdjustmentDb": 1.03,
+      "changeRelativeToInputDb": -25.297071146686825
+    },
+    {
+      "number": 27,
+      "name": "Cymbal · restrain the wash",
+      "output": "percussion",
+      "method": "sustain",
+      "window": 3136,
+      "frames": 4425,
+      "settings": 842296,
+      "peakAdjustmentDb": 1.6957564218219694,
+      "changeRelativeToInputDb": -35.95154228343898
+    },
+    {
+      "number": 28,
+      "name": "Percussion · centre the hits",
+      "output": "percussion",
+      "method": "image",
+      "window": 768,
+      "frames": 19680,
+      "settings": 252744,
+      "peakAdjustmentDb": 0.49,
+      "changeRelativeToInputDb": -32.22970741034356
+    },
+    {
+      "number": 29,
+      "name": "Echo · let the bell ring",
+      "output": "harp",
+      "method": "tail",
+      "window": 9408,
+      "frames": 1281,
+      "settings": 157563,
+      "peakAdjustmentDb": 2.527691985293668,
+      "changeRelativeToInputDb": -33.95894618011995
+    },
+    {
+      "number": 30,
+      "name": "Echo · halo above the choir",
+      "output": "room",
+      "method": "tail",
+      "window": 5376,
+      "frames": 1684,
+      "settings": 205448,
+      "peakAdjustmentDb": 2.369267142084315,
+      "changeRelativeToInputDb": -30.788443426233787
+    },
+    {
+      "number": 31,
+      "name": "Echo · shorten the bass tail",
+      "output": "room",
+      "method": "tail",
+      "window": 3584,
+      "frames": 4731,
+      "settings": 439983,
+      "peakAdjustmentDb": 2.797246038410926,
+      "changeRelativeToInputDb": -29.45647957979702
+    },
+    {
+      "number": 32,
+      "name": "Reflection · stereo drift",
+      "output": "room",
+      "method": "image",
+      "window": 768,
+      "frames": 18094,
+      "settings": 217128,
+      "peakAdjustmentDb": 0.48,
+      "changeRelativeToInputDb": -39.4142601790423
+    },
+    {
+      "number": 33,
+      "name": "Crest · soften upper peaks",
+      "output": "master",
+      "method": "partials",
+      "window": 10368,
+      "frames": 864,
+      "settings": 346464,
+      "peakAdjustmentDb": 1.82,
+      "changeRelativeToInputDb": -29.076949699228344
+    },
+    {
+      "number": 34,
+      "name": "After the cut · vowels",
+      "output": "master",
+      "method": "sustain",
+      "window": 5184,
+      "frames": 670,
+      "settings": 130650,
+      "peakAdjustmentDb": 1.09,
+      "changeRelativeToInputDb": -25.609786782678658
+    },
+    {
+      "number": 35,
+      "name": "Return · reed detail",
+      "output": "winds",
+      "method": "sustain",
+      "window": 2944,
+      "frames": 1073,
+      "settings": 140824,
+      "peakAdjustmentDb": 1.3439486468836106,
+      "changeRelativeToInputDb": -35.42655182449724
+    },
+    {
+      "number": 36,
+      "name": "Crest · steady the centre",
+      "output": "master",
+      "method": "image",
+      "window": 704,
+      "frames": 11761,
+      "settings": 141132,
+      "peakAdjustmentDb": 0.31,
+      "changeRelativeToInputDb": -39.378018268607164
+    },
+    {
+      "number": 37,
+      "name": "Release · the empty boat",
+      "output": "master",
+      "method": "grid",
+      "window": 512,
+      "frames": 16221,
+      "settings": 84,
+      "peakAdjustmentDb": 1.1173300495824634,
+      "changeRelativeToInputDb": -26.958458060091147
+    }
+  ],
+  "level": {
+    "lufs": -17.56539912087582,
+    "peakDbfs": -2.3796106456736936,
+    "limiterDb": 0
+  },
+  "warnings": [],
+  "wavBytes": 26964278,
+  "wavSha256": "325131ba9e40e596a6f4e96e83b734a3e34cf44c40df8660e3973c8db845cedd",
+  "engine": {
+    "manuscript.js": "16483428f91fd823c18f08cf3cc63ad42f7c2810b29536c7ffd585bf46445f04",
+    "score.js": "a08a5e105bc12ae00d3749604464c5e8b053da8fd5dc20927344fcaf6d4c880d",
+    "sections.js": "1e4b242d755d7f15df9373e7464eeec8ccc1bf39f411310b9d52a99b7c111d70",
+    "takes.js": "cf39743e71a847aad2818ba97e6ffa8cbe5226437cfb9d9f48f73d003bf50f76",
+    "performance.js": "c55fa537f451356f30775b6e93268cce6c0a8ff7acdb4318d25701589134f471",
+    "players.js": "dd683a163c10f761646eca1dd5ae5f84e5771e975cf1f94e7a26d6e7912f31cd",
+    "ensemble.js": "2d2c6007c9df0623f82374d07b25638d8ba870d8456fbb1c25a0e0d2e1374e42",
+    "balance.js": "d0385d6921dacb443eb71b3839f49e89478273bed3aa7802f74b6641f198b29d",
+    "matrix.js": "1199ba65d913123f1e2b88f954349cb00e949bd6d63e184c197e11d1ebac93c8",
+    "follow.js": "f6cfbac3008265189eaef862fa47dc2607c07ff70915e7d4c95d96851610209d",
+    "transform.js": "a299b770a78338a7d618263cf366c1dd37dc125e486ff918b74275b984671e37",
+    "precision.js": "f70ec3fdee8f02153ebece8e1faf883c8865853142440dfd8080c03520ec8176",
+    "console.js": "83185749d1c872c648284e5f4b387c84e68c7f4719db6978120ac67bb7c148e8",
+    "dsp.js": "56b9402511b159e256ab56534cb2acd287bbb2b58aaf8dca254ec9d809de306f",
+    "render.js": "7dafb72328f9e3e494ac7676b8fb4e98ef6623489f8a17743812e312873f9865"
+  },
+  "banks": {
+    "bass": {
+      "sha256": "32428be860d5880ec0dc8ddba09f04bd8648c6aa28ccc364ff0d2bf7127d09da",
+      "bytes": 8404637,
+      "takes": 13
+    },
+    "bassdrum": {
+      "sha256": "1355410b08865234cc68e1e7f75b151773e98c75d45dcae1bf7d4041389ce5fb",
+      "bytes": 8004318,
+      "takes": 7
+    },
+    "bassoon": {
+      "sha256": "896b709f728081f28cf294464f9d06ae618b4d57efc48a8b7831c7d74c6ff7ce",
+      "bytes": 8098735,
+      "takes": 9
+    },
+    "celli": {
+      "sha256": "50bd89dfd84ee7a088f502b06247d9d4825550d724d9a05f5de65a7624297652",
+      "bytes": 36504047,
+      "takes": 62
+    },
+    "choir": {
+      "sha256": "0f0cffd9dbe2177ee6939dcb641a74a72b4a555b18cc263d5dc4dccfa623ed43",
+      "bytes": 26673446,
+      "takes": 123
+    },
+    "clarinet": {
+      "sha256": "584b713d98f5e913228aacee4937b4f70bfa20fb740fd669b666c2883feb81f4",
+      "bytes": 7105921,
+      "takes": 8
+    },
+    "cymbal": {
+      "sha256": "05f1b042a64706b0cb79eaf0d477c965291a7d147cfb90dc4038e01650bed64c",
+      "bytes": 5321216,
+      "takes": 5
+    },
+    "flute": {
+      "sha256": "cbbb144bbcda0cb6621fc4c5ac114f33ce6101a6ee7670b04c8d31a84ec5e14c",
+      "bytes": 7409976,
+      "takes": 7
+    },
+    "glock": {
+      "sha256": "8c253d54ba059e4d848c38f5ff2ffd9c91512a9043e4bdf936c43fdfd1cbaf44",
+      "bytes": 5041439,
+      "takes": 4
+    },
+    "hall": {
+      "sha256": "33c7e155f5032108f19b02f58db2f46a046ce152efffbfbf1d3f6d85bc89bddd",
+      "bytes": 705767,
+      "takes": 2
+    },
+    "harp": {
+      "sha256": "ab1eb832d70bc5e76d4eda20ef7eba8374685cb8e6cd5c933bdd1d7d26529882",
+      "bytes": 12702780,
+      "takes": 12
+    },
+    "horn": {
+      "sha256": "9da9149ce5f5e25f8dd695a36c74ca6d3ec15cadcfa4c23d785eef14487692f9",
+      "bytes": 4234290,
+      "takes": 4
+    },
+    "horns": {
+      "sha256": "a59d4df45b950db240c8e28dde30ca1a0b2e4abffe7592783103e313654c5513",
+      "bytes": 21444884,
+      "takes": 37
+    },
+    "oboes": {
+      "sha256": "50b6a4622b894d405f792fbab254ab4cb6747e109c06a02bdf30997b21b504d9",
+      "bytes": 6299015,
+      "takes": 7
+    },
+    "principal": {
+      "sha256": "4f7859caa348d982892db4857f84b3a7fb818582339bedeeb83bf6ded7bbf987",
+      "bytes": 25196296,
+      "takes": 28
+    },
+    "timpani": {
+      "sha256": "d16f24e07133e4a6f691d1497681a354e8d1025e81948051b282070585c13d0b",
+      "bytes": 13123249,
+      "takes": 10
+    },
+    "trombone": {
+      "sha256": "f64d7d719b1800774758cbfd6acf572519b781d7fc16d4794392e6a2601ee96a",
+      "bytes": 11044624,
+      "takes": 24
+    },
+    "trumpet": {
+      "sha256": "1cab167c3ce50b155b128867deb23bd35967e1bfbb4362273524c57a28289a61",
+      "bytes": 14166033,
+      "takes": 23
+    },
+    "tuba": {
+      "sha256": "00b36307929e29ec4f1ed72d831574efcddbfa70d65b8417f733e4d38f25229d",
+      "bytes": 5399219,
+      "takes": 6
+    },
+    "violas": {
+      "sha256": "180c600fd7e511b2a24b1bea3b7da2f41edc496f224ae16ed024079b11b1b695",
+      "bytes": 20865906,
+      "takes": 32
+    },
+    "violins": {
+      "sha256": "dd638451bc1f0b657b0ee0f85ba0ac4609a21491e716f00239575c584fb4b6a6",
+      "bytes": 26289049,
+      "takes": 59
+    }
+  },
+  "matchesMaster": true
+}

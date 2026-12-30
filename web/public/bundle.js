@@ -1,5 +1,6 @@
 // A .composer file is a classic ZIP with stored entries. Only the two JSON
 // files are interpreted. Audio, the sampler and the studio ZIP stay as Blobs.
+import {ARCHIVE_LIMIT} from './studio/matrix.js'
 const MiB = 1024 * 1024
 const BLOCK = 4 * MiB
 const schema = [
@@ -9,10 +10,13 @@ const schema = [
   ['studio',  'studio.zip', 750 * MiB, 'application/zip'],
   ['wave',    'mix.wav',    100 * MiB, 'audio/wav'],
   ['banks',   'studio.bin', 384 * MiB, 'application/octet-stream'],
+  ['maps',    'maps.bin',   ARCHIVE_LIMIT, 'application/octet-stream'],
 ]
 const MAX_MANIFEST = 16384
-// A WAV replaces the MP3. A well-formed archive never has both.
-const MAX_TRACK = schema.reduce((n,file)=>n+(file[0]==='wave'?0:file[2]),MAX_MANIFEST+2048)
+// Keep the existing overall file limit. Dense maps share the project
+// budget with the other assets. A WAV replaces the MP3.
+const MAX_CONTENT = schema.reduce((n,[key,,limit])=>n+(['wave','maps'].includes(key)?0:limit),0)
+const MAX_TRACK = MAX_CONTENT+MAX_MANIFEST+2048
 const VERSION = 'composer-track-1'
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8', {fatal:true})
@@ -202,16 +206,18 @@ function validSize(file, n) {
     file[1]+' must contain data and fit in '+file[2]/MiB+' MiB.')
 }
 
-export async function packTrack({state, mix=null, studio=null, sampler=null, banks=null}) {
+export async function packTrack({state, mix=null, studio=null, sampler=null, banks=null, maps=null}) {
   const wave=mix?.type==='audio/wav'?mix:null
-  const values = {state:new Blob([stateBytes(state)]), mix:wave?null:mix, sampler, studio, wave, banks}
+  const values = {state:new Blob([stateBytes(state)]), mix:wave?null:mix, sampler, studio, wave, banks, maps}
+  for(const row of schema)if(values[row[0]]!==null)validSize(row,values[row[0]].size)
+  ensure(Object.values(values).reduce((n,b)=>n+(b?.size??0),0)<=MAX_CONTENT,
+    'Full track exceeds the size limit. Export a score with maps to keep the current settings.')
   const files = [], parts = []
   for (const row of schema) {
     const [key,name] = row
     const blob = values[key]
     if (blob === null) continue
     ensure(blob instanceof Blob, 'Expected a Blob for '+name+'.')
-    validSize(row, blob.size)
     const entry = {name, size:blob.size, ...await checksum(blob)}
     files.push(entry)
     parts.push(header(entry), blob)
@@ -253,6 +259,7 @@ function validateFiles(manifest, bytes) {
     entries.push({name, size, crc32, sha256})
     last=index
   }
+  ensure(entries.reduce((n,e)=>n+e.size,0)<=MAX_CONTENT)
   identical(bytes, metadata(entries))
   ensure(!(entries.some(e=>e.name==='mix.mp3')&&entries.some(e=>e.name==='mix.wav')))
   return entries

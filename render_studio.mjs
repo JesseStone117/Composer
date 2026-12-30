@@ -6,13 +6,15 @@ import {readScore} from './web/public/studio/manuscript.js'
 import {check,toScore,RATE} from './web/public/studio/score.js'
 import {unpack,needed} from './web/public/studio/performance.js'
 import {render,wave} from './web/public/studio/render.js'
-import {exportProject} from './web/public/studio/project.js'
+import {exportProject,openMappedScore} from './web/public/studio/project.js'
 
 const [input,output,...args]=process.argv.slice(2)
 check(input&&output,'node render_studio.mjs score.json output-prefix [--compare] [--maps] [--bundle] [--stems]')
 check(!args.includes('--stems')||!args.includes('--bundle'),'A recipe cannot replace audio from an external stem.')
-const source=JSON.parse(readFileSync(input,'utf8').replace(/^\uFEFF/,''))
-const score=readScore(source)
+const mapped=/\.cscore$/i.test(input)
+const {score,matrices}=mapped?
+  await openMappedScore(new Blob([readFileSync(input)]),{buffers:true}):
+  {score:readScore(JSON.parse(readFileSync(input,'utf8').replace(/^\uFEFF/,'')))}
 const banks={},originals={}
 const base=new URL('./web/public/studio/',import.meta.url)
 const index=JSON.parse(readFileSync(new URL('banks.json',base)))
@@ -24,7 +26,7 @@ for(const id of needed(score)){
   banks[id]=unpack(bytes(bank),id)
   if(args.includes('--bundle'))originals[id]=bank
 }
-const opts={maps:args.includes('--maps'),comparisons:args.includes('--compare')}
+const opts={matrices,maps:args.includes('--maps'),comparisons:args.includes('--compare')}
 if(args.includes('--stems')){
   const n=Math.round(score.duration*RATE)
   opts.stems=score.parts.map((_,i)=>{
@@ -46,7 +48,7 @@ if(opts.stems)delete doc.production
 save('-Score.json',JSON.stringify(doc,null,2))
 save('-Report.json',JSON.stringify(report))
 if(args.includes('--bundle')){
-  const assets={banks:new Blob(Object.keys(originals).sort().map(key=>originals[key])),
+  const assets={matrices,banks:new Blob(Object.keys(originals).sort().map(key=>originals[key])),
     sampler:new Blob([readFileSync(new URL('../tones/ensemble.bin',base))])}
   const file=await exportProject(score,master,assets)
   save('.composer',new Uint8Array(await file.arrayBuffer()))

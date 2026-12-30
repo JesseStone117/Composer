@@ -40,7 +40,10 @@ export function cast(bank,p,n,index,layer=n.layer,primary=true){
   }
   const found=[],names=new Set()
   for(const {s} of ordered){
-    if(names.has(s.singer)||found.length&&Math.abs(s.root-n.p)>Math.abs(found[0].root-n.p)+4)continue
+    // Always keep the nearest available voice. Extra singers can be
+    // restricted to a comfortable transposition for this particular section.
+    if(names.has(s.singer))continue
+    if(found.length&&Math.abs(s.root-n.p)>Math.min(p.maxShift||Infinity,Math.abs(found[0].root-n.p)+4))continue
     found.push(s)
     names.add(s.singer)
     if(found.length>=(n.singers??p.singers??4))break
@@ -203,6 +206,6 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity){
   if(p.voice==='harp'&&damp<n.t+n.d+lag-.00001)flags.push('Harp string damped before the next pluck')
   if(Math.max(...played.map(x=>x.peak))<-115&&n.g>0)flags.push('Silent take')
   if(!isShort(p.voice,n.layer)&&prev&&prev.t+prev.d>n.t+.012)flags.push('Overlapping players')
-  return {...main,p:n.p,t:n.t,d:n.d,flags,players:played.map(({source,startFrame,frames,correction,offset})=>
-    ({source,startFrame,frames,correction,offset}))}
+  return {...main,p:n.p,t:n.t,d:n.d,flags,players:played.map(({source,root,startFrame,frames,correction,offset})=>
+    ({source,root,startFrame,frames,correction,offset}))}
 }

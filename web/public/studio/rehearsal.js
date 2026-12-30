@@ -44,9 +44,10 @@ export function rehearse(score,cursor,seconds){
     const q=automation(s,lanes.stage,start,end)
     q.start=clamp(s.start-start,0,duration)
     q.end=clamp(s.end-start,0,duration)
-    if(q.map){
+    if(q.matrix)q.matrix={...q.matrix,origin:(q.matrix.origin??0)+start}
+    for(const key of ['map','goals'])if(q[key]){
       // Retain both neighbouring map frames at an excerpt boundary.
-      const {times,hz,values}=q.map,cols=values.length/times.length
+      const {times,hz,values}=q[key],cols=values.length/times.length
       let first=0,last=times.length-1
       while(first+1<times.length&&times[first+1]<=start)first++
       while(last>first&&times[last-1]>=end)last--
@@ -59,7 +60,7 @@ export function rehearse(score,cursor,seconds){
         const f=next===i?0:clamp((t-times[i])/(times[next]-times[i]),0,1)
         for(let c=0;c<cols;c++)out.push(values[i*cols+c]*(1-f)+f*values[next*cols+c])
       }
-      q.map={times:expanded,hz,values:out}
+      q[key]={times:expanded,hz,values:out}
     }
     return q
   })

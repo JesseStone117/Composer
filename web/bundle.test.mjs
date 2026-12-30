@@ -173,7 +173,7 @@ test('invalid state, empty data and non-Blob input fail explicitly',async()=>{
 })
 
 test('oversize inputs fail before their first read',async()=>{
-  // One mix, metadata, editor sampler, optional production ZIP and full banks.
+  // Dense maps share the original budget for one mix, score, sampler, ZIP and banks.
   // Allow the ZIP headers, directory and 16 KiB manifest, then exceed by one.
   class Oversize extends Blob {
     get size(){return (100+64+32+750+384)*1024**2+16384+2048+1}
@@ -181,7 +181,7 @@ test('oversize inputs fail before their first read',async()=>{
   }
   const huge=new Oversize()
   await assert.rejects(unpackTrack(huge),/size limit/)
-  for(const key of ['mix','sampler','studio','banks']) {
+  for(const key of ['mix','sampler','studio','banks','maps']) {
     await assert.rejects(packTrack({state,[key]:huge}),/MiB/)
   }
 })

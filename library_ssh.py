@@ -143,15 +143,29 @@ def validate_production(score):
     total=0
     for stage in chain:
         controls(stage,'hz q window amount threshold start end fade','mid side balance',
-                 'name mode scope linked bypass map')
+                 'name mode scope linked bypass map precision follow goals')
         mode=stage.get('mode','tone')
-        check(mode in ('tone','attack','body','loud','quiet','resonance','grid')
+        check(mode in ('tone','attack','body','loud','quiet','resonance','grid','follow')
               and isinstance(stage.get('scope','master'),str) and stage.get('scope','master') in groups|{'master','room'}
               and isinstance(stage.get('name',mode),str) and 1<=len(stage.get('name',mode))<=48
               and all(type(stage.get(k,False)) is bool for k in ('linked','bypass'))
-              and (mode=='grid')==('map' in stage),'Invalid mix stage')
-        if mode=='grid':
-            data=stage['map']
+              and (mode=='grid')==('map' in stage)
+              and ('precision' not in stage or mode=='grid' and type(stage['precision']) is bool)
+              and (mode=='follow')==('follow' in stage),'Invalid mix stage')
+        if mode=='follow':
+            follow=stage['follow']
+            bounds={'depth':(-12,12),'memory':(8,1800),'floor':(-114,-24),
+                    'sensitivity':(1,24),'width':(-36,6)}
+            check(isinstance(follow,dict) and set(follow)==set(bounds)|{'kind','scale','full','bands'}
+                  and follow['kind'] in ('partials','attack','sustain','tail','level','image')
+                  and follow['scale'] in ('ear','linear') and type(follow['full']) is bool
+                  and type(follow['bands']) is int and 1<=follow['bands']<=stage.get('window',4096)//2+1
+                  and all(number(follow[k],lo,hi) for k,(lo,hi) in bounds.items())
+                  and (follow['kind']!='image' or stage.get('linked') is False),'Invalid adaptive processor')
+        goals='goals' in stage
+        check(not goals or mode=='follow' and follow['kind']=='level','Invalid target map')
+        if mode=='grid' or goals:
+            data=stage['goals' if goals else 'map']
             check(isinstance(data,dict) and set(data)=={'times','hz','values'},'Invalid map fields')
             for key,limit,high in [('times',65536,360),('hz',8192,22050)]:
                 axis=data[key]
@@ -161,7 +175,8 @@ def validate_production(score):
             size=len(data['times'])*len(data['hz'])
             values=data['values']
             check(isinstance(values,list) and len(values) in (size,size*3) and len(values)<=2000000
-                  and all(number(v,-72,36) for v in values),'Invalid map gains')
+                  and (not goals or len(values)==size)
+                  and all(number(v,-110 if goals else -80,0 if goals else 36) for v in values),'Invalid map gains')
             total+=len(values)
             check(total<=4000000,'Too many map values')
     bands=master.get('eq',[])
@@ -173,8 +188,9 @@ def validate_production(score):
     seconds=0
     for i,p in enumerate(doc['parts']):
         controls(p,'db pan width send focus warmth air pitch calibration levelMatch anchor soften join vibrato rate delay attack release breath '
-                 'seed singers stability bow shift detune stagger contact scatter attackMatch',
+                 'seed singers maxShift stability bow shift detune stagger contact scatter attackMatch',
                  'ride colour move depth priority','name voice notes mute solo bus')
+        check(type(p.get('maxShift',0)) is int and 0<=p.get('maxShift',0)<=12,'Invalid singer pitch limit')
         check(p.get('voice') in instruments and isinstance(p.get('bus','other'),str) and
               p.get('bus','other') in groups and
               isinstance(p.get('name'),str) and 1<=len(p['name'])<=48 and
@@ -183,9 +199,10 @@ def validate_production(score):
         notes=[]
         for note in p['notes']:
             controls(note,'p t d g cents take layer offset accent attack release join vibrato '
-                     'sample second pan send shift bow contact singers stability handoff','','bend shape tone slide blend fader')
+                     'sample second pan send shift bow contact singers stability handoff','','bend shape tone slide blend fader lead')
             check(all(k in note for k in ('p','t','d','g')) and number(note.get('slide',0),-200,200),
                   'Incomplete note')
+            check(type(note.get('lead',False)) is bool,'Invalid melody flag')
             if 'fader' in note:
                 curve(note['fader'],note['d'],-72,18)
             for key in ('shape','tone','bend','blend'):

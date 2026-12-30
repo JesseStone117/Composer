@@ -5,6 +5,7 @@ import {orchestraView} from './orchestra.js'
 import {loadSampler,samplerBlob} from './sampler.js'
 import {packTrack,unpackTrack} from './bundle.js'
 import {fromLead} from './studio/score.js'
+import {unpackMatrices} from './studio/matrix.js'
 import {packBanks,readBanks} from './studio/banks.js'
 import {snapshot,restoreTrack,publishedStudio,publishedStudioInfo,localCards,loadLocal,storeImport,storeEdits} from './session.js'
 
@@ -964,6 +965,7 @@ async function importTrack(file){
   const id='draft-'+crypto.randomUUID()
   const track=restoreTrack(id,bundle)
   if(bundle.banks)await readBanks(bundle.banks,track.original.production)
+  if(bundle.maps)await unpackMatrices(bundle.maps,track.original.production,track.desk)
   text('transferTitle','Checking recordings…')
   let play,buffer
   try{
@@ -1048,7 +1050,7 @@ async function exportTrack(attachment=null){
   const state=snapshot(track,view,!!studio)
   text('transferTitle','Packing full track…')
   const banks=track.local?.banks??(track.original.production?await packBanks(track.original.production):null)
-  const data={state,mix,sampler,studio,banks}
+  const data={state,mix,sampler,studio,banks,maps:track.local?.maps??null}
   restoreTrack(track.id,data)
   download(await packTrack(data),'composer')
   return studio?'Full track includes the studio ZIP.':'Full track includes all saved app data. No studio ZIP is attached.'

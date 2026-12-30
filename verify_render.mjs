@@ -14,7 +14,7 @@ import {render,wave} from './web/public/studio/render.js'
 const [source,expected,receipt,...extra]=process.argv.slice(2)
 assert(source&&expected&&!extra.length,
   'Use node verify_render.mjs score.json expected.wav [receipt.json]')
-const files=['manuscript','score','sections','takes','performance','players','ensemble','balance','console','dsp','render']
+const files=['manuscript','score','sections','takes','performance','players','ensemble','balance','matrix','follow','transform','precision','console','dsp','render']
   .map(key=>key+'.js')
 const base=fileURLToPath(new URL('./web/public/studio/',import.meta.url))
 const verifier=fileURLToPath(import.meta.url)
@@ -59,6 +59,16 @@ if(strict){
     choirEntries:vocals.length,singerPerformances:vocals.reduce((n,e)=>n+e.players.length,0),
     stagesProcessed:report.chain.filter(t=>!t.bypass&&t.frames).length,
     mapCells:(score.master.chain??[]).reduce((n,item)=>n+(item.map?.values.length??0),0),
+    targetCells:(score.master.chain??[]).reduce((n,item)=>n+(item.goals?.values.length??0),0),
+    generatedSettings:report.chain.reduce((n,item)=>n+(item.mode==='follow'?item.settings??0:0),0),
+    measuredChanges:report.chain.filter(t=>Number.isFinite(t.residualDb)).length,
+    stages:report.chain.slice().sort((a,b)=>a.index-b.index).map(t=>{
+      const spec=score.master.chain[t.index]
+      return {number:t.index+1,name:t.name,output:t.scope,method:spec.follow?.kind??t.mode,
+        window:spec.window,frames:t.frames,settings:t.settings,peakAdjustmentDb:t.peak,
+        changeRelativeToInputDb:t.residualDb}
+    }),
+    level:{lufs:report.final.lufs,peakDbfs:report.final.peak,limiterDb:report.control.maximum},
     warnings:report.warnings,wavBytes:pcm.byteLength,wavSha256:digest(pcm),engine,banks:bankChecksums
   }
   process.stdout.write(JSON.stringify(result))

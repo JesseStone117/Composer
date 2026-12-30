@@ -92,7 +92,7 @@ function strip(audio,b,origin){
   }
 }
 
-export function ensemble(score,banks,stems,progress,maps,chain){
+export function ensemble(score,banks,stems,progress,maps,chain,assets){
   const n=Math.round(score.duration*RATE),m=score.master
   const solo=score.parts.some(p=>p.solo)
   const sectionSolo=Object.values(m.buses||{}).some(b=>b.solo)
@@ -152,7 +152,7 @@ export function ensemble(score,banks,stems,progress,maps,chain){
       }
       if(!maps)plan.map=null
     }
-    if(insert)add(direct,processChain(sum,m,group,chain,progress))
+    if(insert)add(direct,processChain(sum,m,group,chain,progress,assets))
     else if(m.chain)for(const [index,s] of m.chain.entries()){
       if(s.scope===group)chain.push({index,name:s.name,scope:group,mode:s.mode,bypass:true,peak:0,frames:0})
     }

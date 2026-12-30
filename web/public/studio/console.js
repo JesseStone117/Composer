@@ -2,6 +2,7 @@
 // A pass writes the *change* against the original STFT into a separate buffer.
 // This leaves bypassed samples and the audio outside a pass completely intact.
 import {RATE,clamp,db,at,gain,check} from './score.js'
+import {precisionStage} from './precision.js'
 import {fft,stereo} from './dsp.js'
 
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
@@ -43,9 +44,13 @@ function surface(map,count,step){
     }
   }
 }
-export function mixStage(audio,stage,offset=0){
+export function mixStage(audio,stage,offset=0,assets={}){
   const log={name:stage.name,scope:stage.scope,mode:stage.mode,bypass:stage.bypass,frames:0,peak:0}
   if(stage.bypass||!stage.amount)return log
+  if(stage.precision||stage.matrix||stage.mode==='follow'){
+    check(!offset,'Precision stages require the complete bus clock.')
+    return precisionStage(audio,stage,log,assets)
+  }
   const len=audio[0].length
   const first=Math.max(0,Math.round(stage.start*RATE)-offset)
   const last=Math.min(len,Math.round(stage.end*RATE)-offset)
@@ -143,12 +148,13 @@ export function mixStage(audio,stage,offset=0){
   check(Number.isFinite(log.peak),'Check levels in '+stage.name+'.')
   return log
 }
-export function processChain(signal,m,scope,report,progress,offset=0){
+export function processChain(signal,m,scope,report,progress,assets={}){
   for(let i=0;i<(m.chain?.length??0);i++){
     const stage=m.chain[i]
     if(stage.scope!==scope)continue
     if(!stage.bypass)progress('Mixing '+stage.name)
-    report.push({index:i,...mixStage(signal,stage,offset)})
+    const capture=assets.capture?.index===i?assets.capture:null
+    report.push({index:i,...mixStage(signal,stage,0,{matrices:assets.matrices,capture})})
   }
   return signal
 }

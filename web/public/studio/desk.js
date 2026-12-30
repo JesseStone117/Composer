@@ -7,7 +7,8 @@ import {playingBanks} from './performance.js'
 import {rehearse,positionReport} from './rehearsal.js'
 import {loadBank,readBanks} from './banks.js'
 import {wave} from './render.js'
-import {importProject,exportProject} from './project.js'
+import {recover,persist,register} from './mapstore.js'
+import {importProject,exportProject,exportScore} from './project.js'
 import {timeline,paintTime,clock,waveform} from './timeline.js'
 import {inspector,meters} from './inspector.js'
 
@@ -23,7 +24,23 @@ let context,source,epoch,frame,take='master',loop=false,mono=false,printing=fals
 const cache=new Map()
 // The imported WAV is held by the page for comparison only. The worker is
 // given score data and verified instrument banks, never the saved recording.
-let importedWave
+let importedWave,mapReady,saveId=0,preparing=false
+s.freeze=()=>{
+  if(region){region=0;$('region').value='0';$('cue').disabled=true}
+  rebuild(true,s.processor)
+}
+async function attachFrozen(id,index,buffer){
+  try{
+    const matrix=await register(s.matrices,buffer)
+    if(id!==serial)return
+    change(()=>{
+      const stage=s.score.master.chain[index]
+      stage.mode='grid';stage.precision=true;stage.matrix=matrix
+      delete stage.follow;delete stage.goals
+      s.mapTime=0;s.mapHz=0
+    })
+  }catch(error){if(id===serial)fail(error.message)}
+}
 const sha256=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
   v=>v.toString(16).padStart(2,'0')).join('')
 async function verifyPrint(){
@@ -54,8 +71,16 @@ function showActivity(){
   started=performance.now();refresh()
   updateTimer=setInterval(refresh,500)
 }
-function store(){
+async function store(){
+  const id=++saveId
   try{
+    if(s.matrices.size||s.score.master.chain?.some(stage=>stage.matrix)){
+      $('saved').textContent='Saving maps…'
+      await mapReady
+      if(id!==saveId)return
+      await persist(s.matrices,s.score,edits())
+      if(id!==saveId)return
+    }
     const compact={original,score:s.score}
     const full=workingCopy(s.score,edits())
     try{
@@ -66,7 +91,7 @@ function store(){
     }
     localStorage.setItem(key+'last',slot)
     $('saved').textContent='Saved locally'
-  }catch{$('saved').textContent='Export to save';alertUser('Browser storage is full. Export the score before leaving.')}
+  }catch{if(id===saveId){$('saved').textContent='Export to save';alertUser('Could not save this project locally. Export the score before leaving.')}}
 }
 function loadSlot(id){
   try{
@@ -77,7 +102,9 @@ function loadSlot(id){
 function edits(){
   return {original,past:back.slice(),future:ahead.slice()}
 }
-function arm(project,id,restore=false,desk=null,savedWave=null){
+function arm(project,id,restore=false,desk=null,savedWave=null,matrices=new Map()){
+  saveId++
+  s.matrices=matrices
   importedWave=savedWave?.type==='audio/wav'?savedWave:null
   stop()
   const existing=restore?loadSlot(id):null
@@ -94,6 +121,8 @@ function arm(project,id,restore=false,desk=null,savedWave=null){
   $('density').setAttribute('aria-pressed',score.parts.length>8)
   back.length=0;ahead.length=0;previous=JSON.stringify(score)
   if(history){back.push(...history.past);ahead.push(...history.future)}
+  mapReady=recover(matrices,score,history)
+  mapReady.catch(err=>{if(matrices===s.matrices)alertUser(err.message)})
   take='master'
   reflectTake()
   if(restore&&existing)$('saved').textContent='Local edits'
@@ -110,10 +139,11 @@ function select(pi,ni,tab){
 }
 function refresh(){inspector(s)}
 function redraw(){
+  $('saveScore').querySelector('small').textContent=s.score.master.chain?.some(stage=>stage.matrix)?'.cscore':'.json'
   $('title').textContent=s.score.title
   document.title=s.score.title+' · Composer Studio'
   const n=s.score.parts.reduce((sum,p)=>sum+p.notes.length,0)
-  $('summary').textContent=(s.score.parts.length>4?s.score.parts.length+' parts':s.score.parts.map(p=>p.name).join('  ·  '))+'  /  '+n+' notes'
+  $('summary').textContent=(s.score.parts.length>4?s.score.parts.length+' parts':s.score.parts.map(p=>p.name).join('  ·  '))+'  /  '+n+(n===1?' note':' notes')
   $('length').textContent=clock(s.score.duration)
   $('seek').max=s.score.duration
   $('undo').disabled=!back.length;$('redo').disabled=!ahead.length
@@ -167,11 +197,16 @@ function fail(message){
   serial++;stopWorker()
   alertUser(message);status('Check score')
 }
-function rebuild(force=false){
+function rebuild(force=false,freeze=null){
   const id=++serial
   clearTimeout(timer)
-  if(!result)stopWorker()
+  if(!result||preparing)stopWorker()
+  preparing=false
   stop();result=null;s.report=null;cache.clear()
+  if(take==='before')take='master'
+  reflectTake()
+  $('before').hidden=!s.score.master.chain?.some(p=>!p.bypass&&p.amount)
+  $('before').disabled=true
   s.t=clamp(s.t,0,s.score.duration);s.span=clamp(s.span,1,s.score.duration)
   s.left=clamp(s.left,0,s.score.duration-s.span)
   s.pi=clamp(s.pi,0,s.score.parts.length-1)
@@ -186,10 +221,12 @@ function rebuild(force=false){
   if(paused&&!force){status('Edits queued · press Render');return}
   status('Preparing instruments…',true)
   showActivity()
-  timer=setTimeout(()=>build(id),140)
+  timer=setTimeout(()=>build(id,freeze),140)
 }
-async function build(id){
+async function build(id,freeze){
   try{
+    await mapReady
+    if(id!==serial)return
     const excerpt=rehearse(s.score,segmentAt,region)
     const {project,start}=excerpt,assets={}
     pending=excerpt
@@ -216,10 +253,31 @@ async function build(id){
       worker.onerror=e=>fail(e.message||'The audio worker stopped. Reload and try a shorter score.')
       worker.onmessage=({data})=>{
         if(data.request!==serial)return
+        if(data.error&&preparing){
+          preparing=false;$('before').disabled=false
+          alertUser(data.error);status('Comparison unavailable')
+          return
+        }
         if(data.error)return fail(data.error)
-        if(data.message)return status(data.message+'…',true)
+        if(data.before){
+          preparing=false;$('before').disabled=false
+          result.before=data.before;result.beforeLevel=data.level
+          // The hall and player buffers already contain the normal comparison
+          // trim. Lower all four only if the bypass print needs more headroom.
+          result.trim=Math.min(0,data.level-.5-data.peak-s.report.comparisonLevel)
+          cache.clear()
+          status('Matched · stages off')
+          chooseTake('before')
+          return
+        }
+        if(data.message)return status((preparing?'Stages off · ':'')+data.message+'…',true)
+        if(data.frozen){
+          status('Saving editable map…',true)
+          return attachFrozen(serial,data.freeze,data.frozen)
+        }
         result=data.result
         s.report=positionReport(result.report,origin,pending.selection)
+        $('before').disabled=!s.report.chain.some(c=>c.frames&&!c.bypass)
         if(pending.selection)s.report.warnings.unshift('Rehearsal · partial mix with its own loudness. Choose Full performance to export.')
         $('play').disabled=$('print').disabled=$('full').disabled=$('saveReport').disabled=false
         if(pending.selection){
@@ -227,11 +285,14 @@ async function build(id){
           status('Rehearsal · '+clock(origin)+'–'+clock(stopAt))
         }else status('Ready · '+s.report.parts.length+' active')
         waveform(result.master,origin,s.score.duration);meters(s)
-        if(s.tab==='Inspect'||s.tab==='Note'&&!$('controls').contains(document.activeElement))refresh()
+        if(s.tab==='Inspect'||(s.tab==='Note'||s.tab==='Mix')&&!$('controls').contains(document.activeElement))refresh()
+        else if(s.tab==='Mix')s.updateStage?.()
       }
     }
     for(const name in assets)activeBanks.add(name)
-    worker.postMessage({request:id,raw:project,assets},Object.values(assets))
+    const matrices=new Map()
+    for(const item of project.master.chain??[])if(item.matrix)matrices.set(item.matrix.id,s.matrices.get(item.matrix.id))
+    worker.postMessage({request:id,raw:project,assets,matrices,freeze},Object.values(assets))
   }catch(err){if(id===serial)fail(err.message)}
 }
 function readPosition(){
@@ -242,7 +303,7 @@ function readPosition(){
 function stop(){
   if(source){
     s.t=readPosition()
-    source.onended=null;source.stop();source.disconnect();source=null
+    source.onended=null;source.stop();source.disconnect();source.fader.disconnect();source=null
   }
   s.playing=false
   cancelAnimationFrame(frame)
@@ -259,8 +320,8 @@ function paint(){
   paintTime(s)
   if(s.playing)frame=requestAnimationFrame(paint)
 }
-function listen(){
-  if(!result||source)return
+function listen(switching=false){
+  if(!result||source&&!switching)return
   context??=new AudioContext()
   context.resume().catch(e=>alertUser(e.message))
   if(s.t>=stopAt-.002||s.t<origin)s.t=origin
@@ -268,7 +329,8 @@ function listen(){
   if(!cache.has(key)){
     const channels=result[take],length=channels[0].length
     const buf=context.createBuffer(mono?1:2,length,RATE)
-    const level=take==='master'?gain(s.report.comparisonLevel-s.report.final.lufs):1
+    const current=take==='master'?s.report.final.lufs:take==='before'?result.beforeLevel:s.report.comparisonLevel
+    const level=gain(s.report.comparisonLevel-current+(result.trim??0))
     if(mono){
       const dst=buf.getChannelData(0)
       for(let i=0;i<length;i++)dst[i]=(channels[0][i]+channels[1][i])*level*.5
@@ -279,13 +341,30 @@ function listen(){
     cache.set(key,buf)
     if(cache.size>2)cache.delete(cache.keys().next().value)
   }
+  const previous=source,when=context.currentTime+(previous ? .012 : 0)
+  if(previous){
+    // Build the new AudioBuffer before moving the transport. Switch both
+    // readers at the same instant with a short, complementary crossfade.
+    s.t=readPosition()+when-context.currentTime
+    if(s.t>=stopAt)s.t=loop?origin+(s.t-origin)%(stopAt-origin):stopAt-.001
+    cancelAnimationFrame(frame)
+    previous.onended=()=>{previous.disconnect();previous.fader.disconnect()}
+    previous.fader.gain.setValueAtTime(1,when)
+    previous.fader.gain.linearRampToValueAtTime(0,when+.008)
+    previous.stop(when+.009)
+  }
   source=context.createBufferSource()
   source.buffer=cache.get(key)
   source.loop=loop
-  source.connect(context.destination)
+  source.fader=context.createGain()
+  if(previous){
+    source.fader.gain.setValueAtTime(0,when)
+    source.fader.gain.linearRampToValueAtTime(1,when+.008)
+  }
+  source.connect(source.fader).connect(context.destination)
   source.onended=()=>{stop();s.t=origin;s.left=origin?clamp(origin-s.span*.2,0,s.score.duration-s.span):0;timeline(s)}
-  epoch=context.currentTime-s.t
-  source.start(0,Math.max(0,s.t-origin))
+  epoch=when-s.t
+  source.start(when,Math.max(0,s.t-origin))
   s.playing=true
   $('play').innerHTML=icon('pause');$('play').setAttribute('aria-label','Pause')
   paint()
@@ -304,10 +383,21 @@ function seek(t){
 function reflectTake(){
   for(const b of $('compare').children)b.setAttribute('aria-pressed',b.dataset.take===take)
 }
-for(const b of $('compare').children)b.onclick=()=>{
-  take=b.dataset.take;reflectTake()
-  if(s.playing)seek(readPosition())
+function chooseTake(name){
+  if(name==='before'&&!result?.before){
+    if(!result||!worker||preparing)return
+    const raw=pending.project
+    preparing=true;$('before').disabled=true
+    status('Rendering without stages…',true);showActivity()
+    worker.postMessage({request:serial,raw:{...raw,master:{...raw.master,chain:[]}},assets:{},before:true})
+    return
+  }
+  if(take===name)return
+  take=name;reflectTake()
+  if(result?.before&&!preparing)status('Matched · '+(name==='before'?'stages off':name))
+  if(s.playing)listen(true)
 }
+for(const b of $('compare').children)b.onclick=()=>chooseTake(b.dataset.take)
 on('density',()=>{
   const active=$('arrange').classList.toggle('dense')
   $('density').setAttribute('aria-pressed',active)
@@ -415,11 +505,11 @@ on('title',()=>projectDialog(false))
 on('new',()=>projectDialog(true))
 on('cancel',()=>$('projectDialog').close())
 on('help',()=>$('guide').showModal())
-function startLocal(project,desk=null,checkWave=null){
+function startLocal(project,desk=null,checkWave=null,matrices){
   const id='session-'+crypto.randomUUID()
   history.pushState(null,'','./studio.html?session='+id)
   $('backLink').href='./#library';$('backLink').textContent='Library'
-  arm(project,id,false,desk,checkWave);store()
+  arm(project,id,false,desk,checkWave,matrices);store()
 }
 $('projectForm').onsubmit=e=>{
   e.preventDefault()
@@ -441,7 +531,7 @@ $('file').onchange=async()=>{
   try{
     alertUser()
     const incoming=await importProject(file)
-    startLocal(incoming.score,incoming.desk,incoming.checkWave)
+    startLocal(incoming.score,incoming.desk,incoming.checkWave,incoming.matrices)
   }catch(e){alertUser(e.message)}
 }
 function options(show){
@@ -464,9 +554,12 @@ async function saveFile(suffix,work){
   }catch(err){alertUser(err.message)}
   finally{printing=false;$('export').disabled=false}
 }
-on('full',()=>saveFile('.composer',()=>exportProject(s.score,result.master,{desk:edits()})))
+on('full',()=>saveFile('.composer',()=>exportProject(s.score,result.master,{desk:edits(),matrices:s.matrices})))
 on('print',()=>saveFile('.wav',()=>new Blob([wave(result.master,s.score.title,s.score)],{type:'audio/wav'})))
-on('saveScore',()=>saveFile('.json',()=>new Blob([JSON.stringify(s.score,null,2)],{type:'application/json'})))
+on('saveScore',()=>saveFile(s.score.master.chain?.some(stage=>stage.matrix)?'.cscore':'.json',async()=>{
+  await mapReady
+  return exportScore(s.score,s.matrices)
+}))
 on('saveReport',()=>saveFile(' - Mix report.json',()=>new Blob([JSON.stringify(s.report,null,2)],{type:'application/json'})))
 window.addEventListener('resize',()=>{
   if(s.score)timeline(s)
@@ -487,7 +580,9 @@ async function init(){
     const entry=await loadLocal(local)
     check(entry.original.production,'This track has no Studio data.')
     await readBanks(entry.local.banks,entry.original.production)
-    return arm(entry.original.production,local,true,entry.desk,entry.local.mix)
+    const {unpackMatrices}=await import('./matrix.js')
+    const matrices=await unpackMatrices(entry.local.maps,entry.original.production,entry.desk)
+    return arm(entry.original.production,local,true,entry.desk,entry.local.mix,matrices)
   }
   if(draft&&/^[a-z0-9-]{1,80}$/.test(draft)){
     const project=JSON.parse(sessionStorage.getItem('studio.'+draft))

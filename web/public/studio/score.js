@@ -1,5 +1,6 @@
 // Portable, data-only performance. All times are seconds, gain is dB unless marked.
 import {sections as desks,allRoots,layerNames,layerSpec,groups,LIMIT} from './sections.js'
+import {matrixSpec,MIX_LIMIT} from './matrix.js'
 export const RATE=44100
 export const roots={
   violin:[55,60,64,67,69,72,76,79],harp:[38,41,45,48,52,55,59,62,65,69,72,76],
@@ -22,7 +23,7 @@ export const fields={
     warmth:[-8,8,0], air:[-10,8,0], pitch:[-100,100,0], calibration:[0,1,1],
     levelMatch:[0,1,.86], anchor:[0,1,.81], soften:[0,1,.4], join:[0,240], vibrato:[0,38,0],
     rate:[2,9,5.4], delay:[0,2,.28], attack:[0,1250], release:[0,2500], breath:[0,350,0],
-    singers:[1,8],scatter:[0,95],detune:[0,27],stability:[0,1],stagger:[0,1],seed:[0,65535],
+    singers:[1,8],maxShift:[0,12],scatter:[0,95],detune:[0,27],stability:[0,1],stagger:[0,1],seed:[0,65535],
     bow:[0,1],contact:[0,1],shift:[-120,120],attackMatch:[0,1]},
   note:{p:[24,100], t:[0,360], d:[.04,360], g:[0,2,.65], cents:[-100,100,0],
     take:[0,100,0], layer:[0,15,0],sample:[0,256],second:[0,15],pan:[-1,1],send:[0,2],shift:[-120,120],
@@ -83,9 +84,13 @@ function automation(kind,x,duration){
   return result
 }
 function note(e,duration){
-  const n=settings('note',e,['shape','bend','tone','blend','fader'])
+  const n=settings('note',e,['shape','bend','tone','blend','fader','lead'])
   check(Number.isInteger(n.p)&&Number.isInteger(n.take)&&Number.isInteger(n.layer)&&Number.isFinite(n.t+n.d)&&
     n.t+n.d<=duration+1e-5,'Keep each note inside the piece and use a whole MIDI pitch.')
+  if(e.lead!==undefined){
+    check(typeof e.lead==='boolean','Use a switch to mark the lead.')
+    n.lead=e.lead
+  }
   if(e.fader!==undefined)n.fader=curve(e.fader,-72,18,n.d,'Note fader')
   for(const [name,lo,hi] of [['blend',0,1],['shape',0,3],['bend',-200,200],['tone',-12,12]]){
     if(e[name]===undefined)continue
@@ -102,7 +107,7 @@ export function part(x,duration){
     check(typeof x.bus==='string'&&Object.hasOwn(groups,x.bus),'Choose a section bus.')
     p.bus=x.bus
   }
-  for(const k of ['seed','singers'])if(p[k]!=null)check(Number.isInteger(p[k]),'Use a whole value for '+k+'.')
+  for(const k of ['seed','singers','maxShift'])if(p[k]!=null)check(Number.isInteger(p[k]),'Use a whole value for '+k+'.')
   check(Array.isArray(x.notes)&&x.notes.length<=8000,'Too many notes in one part.')
   for(const k of ['mute','solo'])check(x[k]===undefined||typeof x[k]==='boolean','Invalid part switch.')
   const notes=x.notes.map(e=>note(e,duration)).sort((a,b)=>a.t-b.t)
@@ -124,7 +129,27 @@ export function part(x,duration){
     mute:x.mute??false,solo:x.solo??false,notes}
 }
 export const modes={tone:'Tone',attack:'Attack',body:'Sustain',loud:'Above threshold',quiet:'Below threshold',
-  resonance:'Resonance',grid:'Frequency map'}
+  resonance:'Resonance',grid:'Frequency map',follow:'Adaptive map'}
+export const followers={
+  partials:'Prominent harmonics',sustain:'Sustained sound',attack:'Bow & attack',
+  tail:'Releases',level:'Level rider',image:'Width & balance'
+}
+export const followLimits={bands:[1,32769,96],depth:[-12,12,-1.5],memory:[8,1800,150],
+  floor:[-114,-24,-85],sensitivity:[1,24,8],width:[-36,6,-9]}
+function strategy(raw,w){
+  const x=raw===undefined?{}:raw
+  object(x,['kind','scale','full',...Object.keys(followLimits)],'the adaptive map')
+  const {kind='partials',scale='ear',full=false}=x
+  check(typeof kind==='string'&&Object.hasOwn(followers,kind)&&['ear','linear'].includes(scale)&&
+    typeof full==='boolean','Check the adaptive map controls.')
+  const result={kind,scale,full}
+  for(const [key,[lo,hi,def]] of Object.entries(followLimits)){
+    result[key]=number(x[key]===undefined?def:x[key],lo,hi,key)
+  }
+  check(Number.isInteger(result.bands)&&result.bands<=w/2+1,'Choose at most one band per frequency bin.')
+  check(kind!=='partials'||result.bands>=3,'Use at least three bands to compare neighbouring harmonics.')
+  return result
+}
 export function bus(raw,duration){
   const b=settings('bus',raw,['mute','solo'])
   for(const k of ['mute','solo']){
@@ -133,7 +158,7 @@ export function bus(raw,duration){
   }
   return {...b,...automation('bus',raw,duration)}
 }
-function grid(raw){
+function grid(raw,goals=false){
   object(raw,['times','hz','values'],'the mix map')
   const axis=(v,limit,max)=>{
     check(Array.isArray(v)&&v.length>=1&&v.length<=limit,'Check map dimensions.')
@@ -144,20 +169,30 @@ function grid(raw){
   }
   const times=axis(raw.times,65536,360),hz=axis(raw.hz,8192,RATE/2)
   const cells=times.length*hz.length,values=raw.values
-  check(Array.isArray(values)&&(values.length===cells||values.length===cells*3)&&values.length<=2000000,
+  check(Array.isArray(values)&&(values.length===cells||!goals&&values.length===cells*3)&&values.length<=2000000,
     'Provide one gain or three gains per time and frequency.')
-  return {times,hz,values:values.map(x=>number(x,-72,36,'Map gain'))}
+  return {times,hz,values:values.map(x=>goals?number(x,-110,0,'Target level'):number(x,-80,36,'Map gain'))}
 }
 export function stage(x,duration){
-  const item=settings('stage',x,['name','mode','scope','linked','bypass','map'],{end:duration})
+  const item=settings('stage',x,['name','mode','scope','linked','bypass','map','matrix','precision','follow','goals'],{end:duration})
   check(item.start<item.end&&item.end<=duration&&item.window%8===0,'Check stage times and use an FFT window divisible by eight.')
   const {mode='tone',scope='master',linked=true,bypass=false}=x
   check(typeof mode==='string'&&Object.hasOwn(modes,mode)&&typeof scope==='string'&&
     (scope==='master'||scope==='room'||Object.hasOwn(groups,scope))&&typeof linked==='boolean'&&typeof bypass==='boolean',
     'Check the mix stage type and routing.')
-  check((mode==='grid')===(x.map!==undefined),'Only a frequency map stage accepts map data.')
+  const matrix=x.matrix!==undefined,adaptive=mode==='follow'
+  check(Number(x.map!==undefined)+Number(matrix)===Number(mode==='grid'),'Use exactly one map for a frequency map stage.')
+  check(adaptive||x.follow===undefined,'Choose an adaptive map to use a follower.')
+  if(x.precision!==undefined)check(mode==='grid'&&typeof x.precision==='boolean'&&(!matrix||x.precision),
+    'Dense maps require precision processing.')
+  if(x.goals!==undefined){
+    check(adaptive&&x.follow?.kind==='level','Only a level rider uses band targets.')
+    item.goals=grid(x.goals,true)
+  }
+  if(adaptive&&x.follow?.kind==='image')check(!linked,'Separate the centre and sides for image correction.')
   return {...item,name:label(x.name??modes[mode],48),mode,scope,linked,bypass,...automation('stage',x,duration),
-    ...(x.map?{map:grid(x.map)}:{})}
+    ...(x.map!==undefined?{map:grid(x.map)}:{}),...(matrix?{matrix:matrixSpec(x.matrix)}:{}),
+    ...(x.precision!==undefined?{precision:x.precision}:{}),...(adaptive?{follow:strategy(x.follow,item.window)}:{})}
 }
 export function validate(x){
   object(x,['format','title','duration','parts','master','sections'],'the performance')
@@ -176,7 +211,12 @@ export function validate(x){
   if(m.chain!==undefined){
     check(Array.isArray(m.chain)&&m.chain.length<=64,'Use at most 64 mix stages.')
     master.chain=m.chain.map(item=>stage(item,duration))
-    check(master.chain.reduce((n,f)=>n+(f.map?.values.length??0),0)<=4000000,'Mix maps exceed the project limit.')
+    // Keep ordinary JSON small enough to edit. Large numeric assets live in
+    // the portable project and are opened independently, one stage at a time.
+    const inline=master.chain.reduce((n,f)=>n+(f.map?.values.length??f.goals?.values.length??0),0)
+    check(inline<=4000000,'Store large maps as dense maps before adding more inline values.')
+    const dense=master.chain.reduce((n,{matrix:m})=>n+(m?m.rows*m.bands*m.channels:0),0)
+    check(dense+inline<=MIX_LIMIT,'Dense maps exceed the project limit.')
   }
   if(m.eq!==undefined){
     check(Array.isArray(m.eq)&&m.eq.length<=32,'Use up to 32 EQ bands.')
@@ -225,10 +265,15 @@ export function toScore(raw){
   const {title,duration,sections,parts}=production
   const orchestra=parts.map(({name,notes},i)=>({id:'part-'+(i+1),name,
     notes:notes.map(({t,d,p,g})=>({t,d,p,g}))})).filter(p=>p.notes.length)
+  // Marked notes follow the tune across desks. The separate melody view
+  // remains monophonic. Leave every recorded part and its timing intact.
+  const marked=parts.flatMap(p=>p.notes.filter(n=>n.lead).map(n=>({...n,part:p.name})))
+  marked.sort((a,b)=>a.t-b.t)
+  const line=marked.length?marked:orchestra[0]?.notes??[]
   const notes=[]
-  for(const {t,d,p} of orchestra[0]?.notes||[]){
+  for(const {t,d,p,part} of line){
     if(p<36||p>93||d<.08||t<(notes.at(-1)?.t??0)+(notes.at(-1)?.d??0)-.00001)continue
-    notes.push({t,d,p,part:orchestra[0].name.slice(0,40)})
+    notes.push({t,d,p,part:(part??orchestra[0].name).slice(0,40)})
   }
   return {title,duration,sections,notes,production,...(orchestra.length?{orchestra}:{})}
 }

@@ -14,10 +14,11 @@ const labels={
   bassMono:'Bass centering',tone:'Tonal tilt',ceiling:'Peak ceiling',drive:'Drive',target:'Loudness',
   ride:'Level',colour:'Brightness',move:'Pan offset',depth:'Hall send ×',priority:'Priority',spread:'Width ×',
   mid:'Centre',side:'Sides',balance:'Right − left',shift:'Placement',handoff:'Move change',stability:'Vibrato control',
-  seed:'Take rotation',singers:'Singers',scatter:'Entry spread',detune:'Pitch spread',stagger:'Breath stagger',
+  seed:'Take rotation',maxShift:'Pitch shift limit',singers:'Singers',scatter:'Entry spread',detune:'Pitch spread',stagger:'Breath stagger',
   attackMatch:'Attack matching',contact:'Bow contact',bow:'Bow pressure',amount:'Amount',threshold:'Threshold'
 }
 const unit=k=>{
+  if(k==='maxShift')return 'semitones'
   if(['db','warmth','air','accent','ceiling','drive','ride','colour','tone','mid','side','balance'].includes(k))return 'dB'
   if(['attack','join','preDelay','release','breath','scatter','shift','handoff'].includes(k))return 'ms'
   if(['pitch','vibrato','slide','cents','detune'].includes(k))return 'ct'
@@ -70,7 +71,7 @@ export function inspector(state){
       const control=element('input'),label=element('label'),caption=element('span','',name)
       const readout=element('output')
       control.type='range';control.min=min;control.max=max
-      control.step=max>90||key==='singers'?1:max>5?.1:.01
+      control.step=max>90||key==='singers'||key==='maxShift'?1:max>5?.1:.01
       const value=valueOf(owner,key)
       control.value=value
       const update=v=>{readout.textContent=String(fixed(v))+(u?' '+u:'')}
@@ -119,6 +120,11 @@ export function inspector(state){
       for(const k of ['join','attack','release','vibrato','shift','handoff','pan','send','singers','stability','contact','bow'])delete note[k]
     }),'slim')
     head(p.name,switchNote,inherit)
+    const lead=button('Mark as lead',()=>change(()=>{if(note.lead)delete note.lead;else note.lead=true}),'slim outline switch')
+    lead.setAttribute('aria-pressed',!!note.lead)
+    lead.title='The melody view follows marked notes across players. With no marks it uses the first part.'
+    lead.disabled=note.p<36||note.p>93||note.d<.08
+    dst.append(lead)
     const grid=group(dst,'compact')
     labeled(grid,'Pitch',picker('Pitch',Array.from({length:77},(_,j)=>[j+24,pitch(j+24)]),
       note.p,v=>change(()=>{note.p=+v})))
@@ -181,8 +187,8 @@ export function inspector(state){
     sliders(p,'part','db pan width send focus warmth air')
     if(p.voice==='choir'){
       dst.append(element('h3','','Section singing'))
-      sliders(p,'part','singers scatter detune stability stagger')
-      dst.append(info('Count is the maximum number of distinct recorded singers per vowel. Vibrato control reduces measured pitch variation.'))
+      sliders(p,'part','singers scatter detune stability stagger maxShift')
+      dst.append(info('Count is the maximum number of distinct recorded singers per vowel. Vibrato control reduces measured pitch variation. Pitch shift limit caps the transposition of extra singers. Zero uses automatic casting. The closest available voice still sings.'))
     }
     if(isBow(p.voice))sliders(p,'part','bow contact')
     if(layerNames(p.voice).some((_,i)=>isShort(p.voice,i))){
@@ -342,13 +348,13 @@ export function meters(state){
     const high=active.reduce((best,p)=>p[1]>best[1]?p:best)
     hints.append(element('h3','','Loudest phrase'),jump(state,high[0],high[1].toFixed(1)+' LUFS over 400 ms'))
   }
-  hints.append(info('Players, hall and master are level matched for listening. The export uses the full master level.'))
+  hints.append(info('Listening options are level matched. The export uses the full master level.'))
   if(report.origin!==undefined)return
   const count=report.parts.reduce((sum,p)=>sum+p.notes.length,0)
   const stages=report.chain.filter(t=>t.frames>0&&!t.bypass).length
   hints.append(element('h3','','Render details'),
-    info('Score and instrument banks · '+report.parts.length+' active parts · '+count.toLocaleString()+
-      ' notes · '+stages+' active mix stages.'))
+    info('Score and instrument banks · '+report.parts.length+(report.parts.length===1?' active part · ':' active parts · ')+
+      count.toLocaleString()+(count===1?' note · ':' notes · ')+stages+(stages===1?' active mix stage.':' active mix stages.')))
   const output=element('p','hash'),message=info('')
   output.setAttribute('role','status')
   const verify=button('Check master WAV',async()=>{

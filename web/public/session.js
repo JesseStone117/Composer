@@ -1,5 +1,6 @@
 import {parse,isPieceId} from './model.js'
 import {verifyStudio} from './bundle.js'
+import {matrixIndex,mapLength} from './studio/matrix.js'
 import {validate as production,editHistory} from './studio/score.js'
 
 // A local id is an address in this browser only. Keep the published id in
@@ -20,7 +21,7 @@ const whole=(v,lo,hi)=>Number.isInteger(v)&&between(v,lo,hi)
 
 // All restoration paths go through the same checks. Never spread a raw
 // imported object into the runtime score or call a field on an import.
-export function restoreTrack(id,{state,mix,studio,sampler,banks}){
+export function restoreTrack(id,{state,mix,studio,sampler,banks,maps}){
   check(state?.version===1,'Unsupported Composer track version.')
   const {origin,score:raw,draft,view:v,history}=state
   check(typeof origin==='string'&&(origin==='study'||origin==='crown'||isPieceId(origin)||
@@ -39,6 +40,8 @@ export function restoreTrack(id,{state,mix,studio,sampler,banks}){
       'Missing or mismatched Studio instruments or score.')
   }else check(!banks&&!state.desk)
   const desk=editHistory(state.desk)
+  const expectedMaps=raw.production?matrixIndex(raw.production,desk).reduce((n,s)=>n+mapLength(s),0):0
+  check(expectedMaps?maps instanceof Blob&&maps.size===expectedMaps:!maps,'Dense maps are missing or inconsistent.')
   const {duration}=clean
   check(raw.sections===undefined||Array.isArray(raw.sections)&&raw.sections.length===clean.sections.length&&
     raw.sections.every(s=>typeof s.name==='string'),'Invalid track sections.')
@@ -61,7 +64,7 @@ export function restoreTrack(id,{state,mix,studio,sampler,banks}){
     whole(v.inspected[0],0,(clean.orchestra?.length??0)-1)&&
     whole(v.inspected[1],0,clean.orchestra[v.inspected[0]].notes.length-1),'Invalid selected orchestra note.')
   return {...clean,id,origin,original:raw,description:raw.description||'',instrument:raw.instrument,desk,
-    draft:draftNotes,undo,redo,view:v,local:{mix,studio,sampler,...(banks?{banks}:{})},bytes:mix?()=>mix.arrayBuffer():null}
+    draft:draftNotes,undo,redo,view:v,local:{mix,studio,sampler,...(banks?{banks}:{}),...(maps?{maps}:{})},bytes:mix?()=>mix.arrayBuffer():null}
 }
 
 // Only a missing descriptor means a legacy recording. Never silently
