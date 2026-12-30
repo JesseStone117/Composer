@@ -72,6 +72,7 @@ export function rehearse(score,cursor,seconds){
 export function positionReport(r,start,selection){
   if(!selection)return r
   r.origin=start
+  for(const event of r.control?.events??[])event.t+=start
   // A local excerpt deliberately ends in the middle of the performance.
   if(r.tailWarning)r.warnings=r.warnings.filter(text=>!text.startsWith('The room is still sounding'))
   for(const p of r.parts){

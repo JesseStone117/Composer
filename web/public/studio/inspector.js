@@ -398,6 +398,15 @@ export function meters(state){
     area.append(item)
   }
   for(const w of report.warnings)hints.append(element('p','warn',w))
+  const peaks=(report.control.events??[]).filter(e=>e.db>=.05).slice(0,3)
+  if(peaks.length){
+    hints.append(element('h3','','Peak reduction'))
+    for(const hit of peaks){
+      const button=jump(state,hit.t,hit.db.toFixed(2)+' dB at '+hit.t.toFixed(3)+' s')
+      button.title='Listen just before this peak'
+      hints.append(button)
+    }
+  }
   const active=r.timeline.filter(([,v])=>v>r.lufs-20)
   if(active.length){
     const high=active.reduce((best,p)=>p[1]>best[1]?p:best)

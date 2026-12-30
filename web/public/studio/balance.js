@@ -146,6 +146,29 @@ export function sameLevel(signal,metrics,target){
 
 // Slow phrase-preserving compression followed by a linked 4 ms lookahead
 // safety stage. The latter only intervenes when a real peak needs it.
+// Report the actual peaks that triggered the limiter. Its look-ahead and
+// release can attenuate many other samples around the same attack.
+function peakEvents(guards,step,[left,right]){
+  const candidates=[],events=[]
+  for(let j=0;j<guards.length;j++){
+    if(guards[j]>0&&guards[j]>(guards[j-1]??0)&&guards[j]>=(guards[j+1]??0))candidates.push(j)
+  }
+  candidates.sort((a,b)=>guards[b]-guards[a])
+  for(const j of candidates){
+    const first=j*step,end=Math.min(first+step,left.length)
+    let sample=first,peak=0
+    for(let i=first;i<end;i++){
+      const x=Math.max(Math.abs(left[i]),Math.abs(right[i]))
+      if(x>peak){peak=x;sample=i}
+    }
+    const t=sample/RATE
+    if(events.some(e=>Math.abs(e.t-t)<.12))continue
+    events.push({t,db:guards[j]})
+    if(events.length===6)break
+  }
+  return events
+}
+
 export function finish(audio,m,dryMetrics=measure(audio)){
   const n=audio[0].length, step=44
   const peaks=new Float32Array(Math.ceil(n/step))
@@ -168,6 +191,7 @@ export function finish(audio,m,dryMetrics=measure(audio)){
     }
   }
   const guards=peaks.map(v=>Math.max(0,db(v/limit)))
+  const events=peakEvents(guards,step,audio)
   let cut=0
   for(let j=0;j<guards.length;j++){
     let target=guards[j]
@@ -183,5 +207,5 @@ export function finish(audio,m,dryMetrics=measure(audio)){
     }
     cut=next
   }
-  return {input,maximum}
+  return {input,maximum,events}
 }

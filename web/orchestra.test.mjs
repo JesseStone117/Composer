@@ -7,6 +7,7 @@ import {layers} from './public/studio/takes.js'
 import {render,wave} from './public/studio/render.js'
 import {listeningCopy} from '../blind_print.mjs'
 import {mixStage} from './public/studio/console.js'
+import {finish} from './public/studio/balance.js'
 import {unpack,perform,needed} from './public/studio/performance.js'
 import {cast,phraseCast,onsetFrames} from './public/studio/players.js'
 import {stereo} from './public/studio/dsp.js'
@@ -25,6 +26,37 @@ const rms=a=>Math.sqrt(a.reduce((sum,s)=>sum+s*s,0)/a.length)
 const input=(parts,master={},length=1)=>validate({...blank('Capacity',length),parts,master})
 const block=(voice,notes,extras={})=>({voice,notes,...extras})
 const note=(p,extra={})=>({p,t:.04,d:.74,...extra})
+
+test('peak reduction reports distinct triggering samples and follows rehearsal time',()=>{
+  const audio=stereo(RATE+7)
+  // The first transient and a nearby ripple share one jump. Include the
+  // last partial block, the first sample, both channels and negative peaks.
+  const strongest=1234
+  audio[0][0]=.68
+  audio[1][strongest]=-.99
+  audio[0][strongest+64]=.9
+  audio[0][11721]=.89
+  audio[1][RATE+6]=-.74
+  const m={target:-18,drive:0,ceiling:-6,compression:0}
+  const dry={lufs:-18,timeline:[[0,-18]]}
+  const control=finish(audio,m,dry)
+  assert.deepEqual(control.events.map(e=>Math.round(e.t*RATE)),[strongest,11721,RATE+6])
+  assert.equal(control.events[0].db,control.maximum)
+  assert(Math.abs(control.maximum-(6+20*Math.log10(.99)))<1e-5)
+  assert(Math.abs(audio[1][strongest]+10**(-6/20))<1e-6)
+  const report={control,parts:[],dry:{timeline:[]},hall:{timeline:[]},final:{timeline:[]}}
+  positionReport(report,10.75,[])
+  assert.equal(control.events[0].t,10.75+strongest/RATE)
+  assert.deepEqual(finish(stereo(300),m,dry).events,[])
+  const single=stereo(1)
+  single[1][0]=-.8
+  assert.equal(finish(single,m,dry).events[0].t,0)
+  const repeated=stereo(2*RATE)
+  for(let i=0;i<10;i++)repeated[0][i*8820]=.60+i*.02
+  const hits=finish(repeated,m,dry).events
+  assert.equal(hits.length,6)
+  assert(hits.every((hit,i)=>Math.round(hit.t*RATE)===(9-i)*8820))
+})
 
 test('every orchestral articulation selects a named sound and can play alone',()=>{
   for(const voice of Object.keys(layers)){

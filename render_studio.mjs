@@ -70,3 +70,6 @@ console.log(score.title,report.frames+' frames',report.final.lufs.toFixed(2)+' L
 for(const part of report.parts)console.log(part.name,part.notes.length+' notes',
   'masking',part.mask?.db.toFixed(2)??'0','resonance',part.ring?.db.toFixed(2)??'0')
 for(const line of report.warnings)console.log(line)
+if(report.control.maximum>2)for(const e of report.control.events.slice(0,3)){
+  console.log('Peak reduction',e.db.toFixed(2)+' dB at '+e.t.toFixed(3)+' s')
+}
