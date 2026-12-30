@@ -67,6 +67,58 @@ class AutomationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 MixCurve.load(path)
 
+    def test_linked_compact_round_trip(self):
+        with tempfile.TemporaryDirectory() as d:
+            full, single = Path(d)/'full.npz', Path(d)/'single.npz'
+            # Each plane exceeds DEFLATE's 32 KiB lookback, as in a full score.
+            grid = np.random.default_rng(3).integers(-650,650,(200,250)) / 100.
+            grid[:2,0] = [-80,24]
+            curve = MixCurve.linked(np.arange(200)/100, np.arange(250)*32, grid)
+            curve.save(full, compact=True)
+            curve.save(single, compact=True, linked=True)
+            self.assertLess(single.stat().st_size, full.stat().st_size*.65)
+            with np.load(single, allow_pickle=False) as data:
+                self.assertEqual(data['centidb_deltas'].shape,(2,1,200,250))
+            a, b = MixCurve.load(full), MixCurve.load(single)
+            for attr in ('times','hz','gains_db'):
+                np.testing.assert_array_equal(getattr(curve,attr), getattr(b,attr))
+            for linked in (True,False):
+                np.testing.assert_array_equal(a.apply(self.x,self.rate,linked=linked),
+                                              b.apply(self.x,self.rate,linked=linked))
+
+    def test_linked_render_preserves_channel_relationships(self):
+        curve = MixCurve.linked([0,.25,1.7],[100,2000],[[3,-3],[1,4],[-3,0]])
+        for n in (0,1,43,512,32113):
+            x = self.x[:n]
+            for strength in (0.,.67,1.):
+                args = dict(window=1024,strength=strength)
+                y = curve.apply(x,self.rate,linked=True,**args)
+                np.testing.assert_allclose(y,curve.apply(x,self.rate,**args),atol=4e-7)
+                self.assertFalse(np.shares_memory(y,x))
+        for ratio in (-1,0,1):
+            x = self.x[:,:1]*np.array([1,ratio])
+            y = curve.apply(x,self.rate,linked=True)
+            np.testing.assert_array_equal(y[:,1],ratio*y[:,0])
+
+    def test_reject_invalid_linked_curves(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/'mix.npz'
+            for gains in ([1,1,.01], [1,1.01,0]):
+                curve = MixCurve([0],[0],[[gains]])
+                with self.assertRaises(ValueError):
+                    curve.apply(self.x,self.rate,linked=True)
+                with self.assertRaises(ValueError):
+                    curve.save(path,compact=True,linked=True)
+            with self.assertRaises(ValueError):
+                MixCurve.linked([0],[1],[[[0,0,0]]])
+            with self.assertRaises(ValueError):
+                self.half.save(path,linked=True)
+            with self.assertRaises(ValueError):
+                self.half.save(path,compact=True,linked=True)
+            np.savez(path,times=[0],hz=[1],centidb_deltas=np.zeros((2,2,1,1),'u1'))
+            with self.assertRaises(ValueError):
+                MixCurve.load(path)
+
     def test_invalid_controls(self):
         self.assertFalse(self.half.gains_db.flags.writeable)
         for t,hz,g in [([1,1],[40],np.zeros((2,1,3))),([0],[40,30],np.zeros((1,2,3))),

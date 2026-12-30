@@ -39,7 +39,7 @@ def package(files=None, **changes):
     return zipped({'studio.json': manifest, **(files if files is not None else {SCORE: '1\t2'})})
 
 
-def curve(deltas):
+def curve(deltas, channels=3):
     # NPY 1.0 header and numeric bytes, independent of a NumPy installation.
     def array(dtype, shape, count):
         header = repr(dict(descr=dtype, fortran_order=False, shape=shape)).encode()
@@ -47,7 +47,7 @@ def curve(deltas):
 
     axes = {'times.npy': array('<f8', (3,), 24), 'hz.npy': array('<f8', (4,), 32)}
     if deltas:
-        axes['centidb_deltas.npy'] = array('|u1', (2, 3, 3, 4), 72)
+        axes['centidb_deltas.npy'] = array('|u1', (2, channels, 3, 4), 24*channels)
     else:
         axes['gains_db.npy'] = array('<f4', (3, 4, 3), 144)
     return zipped(axes)
@@ -103,6 +103,13 @@ class Studio(unittest.TestCase):
             'Performance/Console.json': '{"gains":[0.2,0.5]}', 'Mix/a.npz': curve(True),
             'Mix/b.npz': curve(False), 'read me.md': 'Mélodie', 'timing.csv': '1,2', 'credit.txt': 'A'}))
         self.attach()
+
+    def test_linked_stereo_automation(self):
+        self.archive.write_bytes(package({'Mix/linked.npz': curve(True,1)}))
+        self.attach()
+        for channels in (2,4):
+            with self.assertRaisesRegex(SystemExit, 'Expected a Composer MixCurve'):
+                library.studio_curve(curve(True,channels))
 
     def test_reject_unsafe_archives(self):
         bad_files = [{name: 'x'} for name in ('../x.txt', 'x//y.txt', 'c:/x.txt', '/x.txt',

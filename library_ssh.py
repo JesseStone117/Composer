@@ -332,7 +332,7 @@ def studio_curve(payload):
                 while src.read(1024**2):
                     pass
         t, hz = shapes.get('times.npy', ()), shapes.get('hz.npy', ())
-        check(len(t)==len(hz)==1 and (shapes.get('centidb_deltas.npy') == (2,3,*t,*hz) or
+        check(len(t)==len(hz)==1 and (shapes.get('centidb_deltas.npy') in ((2,1,*t,*hz),(2,3,*t,*hz)) or
               shapes.get('gains_db.npy') == (*t,*hz,3)), 'Expected a Composer MixCurve')
 
 

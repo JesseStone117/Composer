@@ -47,6 +47,19 @@ Shorter windows follow quick attacks. Longer windows separate nearby low pitches
 
 Compact files store differences between successive fader positions as hundredths of a dB. Save in the default format for finer resolution. A compact save rejects values that would change precision.
 
+## Apply the same EQ to both channels
+
+Use one grid to bring out the upper register for a phrase while keeping the stereo balance at each frequency. The rows below give the gain at 0, 5 and 8 seconds. The columns control 250 Hz and 3 kHz.
+
+```python
+tone = MixCurve.linked([0., 5., 8.], [250., 3000.], [[0., 0.], [0., 1.25], [0., 0.]])
+tone.save('tone.npz', compact=True, linked=True)
+recalled = MixCurve.load('tone.npz')
+audition = recalled.apply(mix, 44100, window=8192, linked=True)
+```
+
+On save, `linked=True` stores a single series. On playback, it applies a shared multiplier directly to the left and right channels. Both operations require equal mid and side gains and zero balance. Record the playback choice with the window and strength in your mix recipe. Leave that choice unchanged when repacking an older session so the render stays sample-exact.
+
 ## Move a score into a DAW
 
 ```powershell

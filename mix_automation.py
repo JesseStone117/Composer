@@ -46,17 +46,34 @@ class MixCurve:
         if np.any(g[:,:,:2] > 24) or np.any(g[:,:,:2] < -80) or np.any(abs(g[:,:,2]) > 24):
             raise ValueError('Use -80 to +24 dB per channel and at most 24 dB L/R difference')
 
-    def save(self, path, *, compact=False):
-        """Store controls only. Compact saves require an exact 0.01 dB grid."""
+    @classmethod
+    def linked(cls, times, hz, gains_db):
+        """Build a stereo-linked curve from a single time by frequency grid."""
+        db = np.asarray(gains_db, dtype='f')
+        if db.ndim != 2:
+            raise ValueError('Linked EQ needs one time by frequency grid')
+        return cls(times, hz, np.stack((db, db, np.zeros_like(db)), axis=2))
+
+    def _linked_grid(self):
+        g = self.gains_db
+        if np.any(g[..., 2]) or not np.array_equal(g[..., 0], g[..., 1]):
+            raise ValueError('Linked EQ requires identical mid and side gains and zero balance')
+        return g[..., :1]
+
+    def save(self, path, *, compact=False, linked=False):
+        """Store controls only. Linked compact saves omit two redundant series."""
+        if linked and not compact:
+            raise ValueError('Choose compact storage for a single linked series')
         if compact:
-            units = np.rint(self.gains_db * 100).astype('<i2')
-            if not np.array_equal(units.astype('f')/100, self.gains_db):
+            grid = self._linked_grid() if linked else self.gains_db
+            units = np.rint(grid * 100).astype('<i2')
+            if not np.array_equal(units.astype('f')/100, grid):
                 raise ValueError('Round the mix to hundredths of a dB before compact export')
             # Each series of changes is independent. Keep low and high bytes
             # contiguous to make small, slow movements compress efficiently.
             units[1:] = np.diff(units, axis=0)
             packed = units.transpose(2, 0, 1).copy().view('u1')
-            packed = packed.reshape(3, len(self.times), len(self.hz), 2)
+            packed = packed.reshape(grid.shape[2], len(self.times), len(self.hz), 2)
             data = dict(centidb_deltas=packed.transpose(3, 0, 1, 2).copy())
         else:
             data = dict(gains_db=self.gains_db)
@@ -72,17 +89,22 @@ class MixCurve:
             if keys != {'times','hz','centidb_deltas'}:
                 raise ValueError('Unrecognized mix automation format')
             times, hz, packed = data['times'], data['hz'], data['centidb_deltas']
-            if packed.dtype != 'u1' or packed.shape != (2, 3, times.size, hz.size):
+            if (packed.dtype != 'u1' or packed.ndim != 4 or packed.shape[0] != 2 or
+                    packed.shape[1] not in (1, 3) or packed.shape[2:] != (times.size, hz.size)):
                 raise ValueError('Invalid automation dimensions or encoding')
             deltas = packed.transpose(2, 3, 1, 0).copy().view('<i2')[...,0]
             units = np.cumsum(deltas, axis=0, dtype=np.int32)
+            if packed.shape[1] == 1:
+                return cls.linked(times, hz, units[..., 0].astype('f')/100)
             return cls(times, hz, units.astype('f')/100)
 
-    def apply(self, audio, rate, *, window=8192, strength=1.):
+    def apply(self, audio, rate, *, window=8192, strength=1., linked=False):
         """Return an independent float32 mix, preserving duration and stereo timing.
 
         Controls interpolate in dB. The phase of each mid/side component
         stays with the performance. The output is not limited or normalized.
+        Explicit linked mode uses one multiplier for both channels. Retain
+        this choice in the mix recipe for sample-exact rerenders.
         """
         _validate_audio(audio, rate)
         if (type(window) is not int or not 256<=window<=65536 or window%8 or
@@ -90,6 +112,7 @@ class MixCurve:
             raise ValueError('Use a window of 256–65536 frames divisible by 8 and strength 0–1')
         if self.hz[-1] > rate/2:
             raise ValueError('The last EQ frequency exceeds Nyquist')
+        gain = self._linked_grid() if linked else self.gains_db
         if not strength or not audio.size or not np.any(self.gains_db):
             return audio.astype('f', copy=True)
 
@@ -104,7 +127,6 @@ class MixCurve:
         ti,tj,tw = _coordinates(self.times, positions/rate)
         fi,fj,fw = _coordinates(self.hz, np.fft.rfftfreq(window, 1/rate))
         fw = fw[:,None]
-        gain = self.gains_db
         for k in range(0,len(positions),32):
             sl = slice(k,k+32)
             at = positions[sl]
@@ -115,11 +137,14 @@ class MixCurve:
             v = a + (gain[tj[sl]]-a) * tw[sl,None,None]
             left = v[:,fi,:]
             settings = (left + (v[:,fj,:]-left)*fw) * (strength*np.log(10.)/20.)
-            mid = .5*(spec[:,0]+spec[:,1]) * np.exp(settings[:,:,0])
-            side = .5*(spec[:,0]-spec[:,1]) * np.exp(settings[:,:,1])
-            balance = np.exp(settings[:,:,2]*.5)
-            spec[:,0] = (mid+side)/balance
-            spec[:,1] = (mid-side)*balance
+            if linked:
+                spec *= np.exp(settings[:, :, 0])[:, None, :]
+            else:
+                mid = .5*(spec[:,0]+spec[:,1]) * np.exp(settings[:,:,0])
+                side = .5*(spec[:,0]-spec[:,1]) * np.exp(settings[:,:,1])
+                balance = np.exp(settings[:,:,2]*.5)
+                spec[:,0] = (mid+side)/balance
+                spec[:,1] = (mid-side)*balance
             block = np.fft.irfft(spec, n=window, axis=2) * taper
             for i, chunk in zip(at,block):
                 y[i:i+window] += chunk.T
