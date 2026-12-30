@@ -188,8 +188,10 @@ def validate_production(score):
     seconds=0
     for i,p in enumerate(doc['parts']):
         controls(p,'db pan width send focus warmth air pitch calibration levelMatch anchor soften join vibrato rate delay attack release breath '
-                 'seed singers maxShift stability bow shift detune stagger contact scatter attackMatch',
+                 'seed singers maxShift stability bow shift detune stagger contact scatter attackMatch support roster',
                  'ride colour move depth priority','name voice notes mute solo bus')
+        check(number(p.get('support',0),0,1) and ('roster' not in p or (p.get('voice')=='choir' and
+              type(p['roster']) is int and p['roster'] in (0,1))),'Invalid legato or singer settings')
         check(type(p.get('maxShift',0)) is int and 0<=p.get('maxShift',0)<=12,'Invalid singer pitch limit')
         check(p.get('voice') in instruments and isinstance(p.get('bus','other'),str) and
               p.get('bus','other') in groups and
@@ -199,9 +201,10 @@ def validate_production(score):
         notes=[]
         for note in p['notes']:
             controls(note,'p t d g cents take layer offset accent attack release join vibrato '
-                     'sample second pan send shift bow contact singers stability handoff','','bend shape tone slide blend fader lead')
+                     'sample second pan send shift bow contact singers stability handoff support','','bend shape tone slide blend fader lead')
             check(all(k in note for k in ('p','t','d','g')) and number(note.get('slide',0),-200,200),
                   'Incomplete note')
+            check(number(note.get('support',0),0,1),'Invalid note legato support')
             check(type(note.get('lead',False)) is bool,'Invalid melody flag')
             if 'fader' in note:
                 curve(note['fader'],note['d'],-72,18)

@@ -15,7 +15,7 @@ const labels={
   ride:'Level',colour:'Brightness',move:'Pan offset',depth:'Hall send ×',priority:'Priority',spread:'Width ×',
   mid:'Centre',side:'Sides',balance:'Right − left',shift:'Placement',handoff:'Move change',stability:'Vibrato control',
   seed:'Take rotation',maxShift:'Pitch shift limit',singers:'Singers',scatter:'Entry spread',detune:'Pitch spread',stagger:'Breath stagger',
-  attackMatch:'Attack matching',contact:'Bow contact',bow:'Bow pressure',amount:'Amount',threshold:'Threshold'
+  support:'Legato support',attackMatch:'Attack matching',contact:'Bow contact',bow:'Bow pressure',amount:'Amount',threshold:'Threshold'
 }
 const unit=k=>{
   if(k==='maxShift')return 'semitones'
@@ -117,7 +117,7 @@ export function inspector(state){
       select(pi,+i,'Note');state.seek(p.notes[+i].t)
     })
     const inherit=button('Use player settings',()=>change(()=>{
-      for(const k of ['join','attack','release','vibrato','shift','handoff','pan','send','singers','stability','contact','bow'])delete note[k]
+      for(const k of ['join','attack','release','vibrato','shift','handoff','pan','send','singers','stability','contact','bow','support'])delete note[k]
     }),'slim')
     head(p.name,switchNote,inherit)
     const lead=button('Mark as lead',()=>change(()=>{if(note.lead)delete note.lead;else note.lead=true}),'slim outline switch')
@@ -162,6 +162,10 @@ export function inspector(state){
     else showCurve(note,key,{blend:[0,1,0],shape:[0,Math.max(1.6,...(note.shape||[])),1],bend:[-200,200,0],tone:[-12,12,0]}[key],key,true)
     const more=details('Timing, tuning and articulation','note')
     sliders(note,'note','attack release join vibrato accent slide cents',more)
+    if(!isShort(p.voice,note.layer)){
+      sliders(note,'note','support',more)
+      more.append(info('Legato support applies to the change into this note. Set it to 0 to leave this transition alone.'))
+    }
     sliders(note,'note','shift handoff pan send'+(isBow(p.voice)?' bow contact':'')+(p.voice==='choir'?' singers stability':''),more)
     numbers(note,'note','offset',more)
     if(p.voice==='choir')more.append(info('A specific recording selects a solo singer. Rotate takes to let the section sing together.'))
@@ -177,6 +181,7 @@ export function inspector(state){
     labeled(grid,'Instrument',picker('Instrument',strings,p.voice,v=>change(()=>{
       if(p.name===instruments[p.voice].label)p.name=instruments[v].label
       p.voice=v
+      delete p.roster
       for(const key of ['attack','join','release'])p[key]=instruments[v][key]
       for(const n of p.notes){n.take=0;n.layer=0;delete n.sample;delete n.second;delete n.blend;delete n.offset;delete n.singers;delete n.stability}
     })))
@@ -187,10 +192,21 @@ export function inspector(state){
     sliders(p,'part','db pan width send focus warmth air')
     if(p.voice==='choir'){
       dst.append(element('h3','','Section singing'))
+      const cast=group(dst)
+      labeled(cast,'Choir casting',picker('Choir casting',[[0,'Rotate per note'],[1,'Keep singers']],p.roster??0,v=>change(()=>{
+        if(+v)p.roster=1
+        else delete p.roster
+      })))
+      dst.append(info('When two recordings are equally close in pitch, Keep singers gives priority to returning voices. They keep their place and tuning offset through connected notes and vowel changes. A rest starts a new group.'))
       sliders(p,'part','singers scatter detune stability stagger maxShift')
       dst.append(info('Count is the maximum number of distinct recorded singers per vowel. Vibrato control reduces measured pitch variation. Pitch shift limit caps the transposition of extra singers. Zero uses automatic casting. The closest available voice still sings.'))
     }
     if(isBow(p.voice))sliders(p,'part','bow contact')
+    if(layerNames(p.voice).some((_,i)=>!isShort(p.voice,i))){
+      dst.append(element('h3','','Connected notes'))
+      sliders(p,'part','support')
+      dst.append(info('Smooth dips and bumps where two notes meet. Raise the slider from 0 for more support. Inspect shows each adjustment, up to 4.5 dB.'))
+    }
     if(layerNames(p.voice).some((_,i)=>isShort(p.voice,i))){
       sliders(p,'part','attackMatch')
       dst.append(info('Soften unusually loud plucks and hits. Inspect shows the adjustment for each take.'))
@@ -276,10 +292,19 @@ export function inspector(state){
     info('Fundamental '+fixed(take.fundamental*100)+'% of harmonic amplitude · treble above 2.6 kHz '+fixed(take.treble)+' dB relative to the full take.'),
     info('Body level '+fixed(take.match)+' dB · attack '+Math.round(1000*take.attack)+' ms · legato '+
       Math.round(1000*take.join)+' ms · release '+Math.round(1000*take.release)+' ms.'))
+  if(take.connection){
+    const c=take.connection
+    const sign=n=>(fixed(n)>0?'+':'')+fixed(n)+' dB'
+    dst.append(element('h3','','Legato support'),
+      info('Centre adjustment '+sign(c.correction)+' · deviation from the surrounding notes '+sign(c.prior)+' → '+sign(c.residual)+'.'))
+  }
   if(take.attackTrim)dst.append(info('Attack matching reduced this take by '+fixed(take.attackTrim)+' dB.'))
   if(take.players?.length){
     dst.append(element('h3','','Recorded performances'))
-    for(const w of take.players)dst.append(info(w.source+' · '+(w.startFrame/44100+(report.origin||0)).toFixed(3)+' s · '+fixed(w.correction)+' ct'))
+    for(const w of take.players){
+      const seat=w.singer?' · '+(w.seat===0?'centre':Math.round(Math.abs(w.seat)*100)+'% '+(w.seat<0?'left':'right')):''
+      dst.append(info(w.source+' · '+(w.startFrame/44100+(report.origin||0)).toFixed(3)+' s · '+fixed(w.correction)+' ct'+seat))
+    }
   }
   let warnings=0
   for(const n of item.notes)if(n.flags.length){

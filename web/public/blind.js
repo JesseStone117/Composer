@@ -1,4 +1,3 @@
-import {loadPiece} from './sound.js'
 const $=id=>document.getElementById(id)
 const add=(parent,tag,text,cls='')=>{
   const el=document.createElement(tag)
@@ -38,7 +37,8 @@ const piece=params.get('piece')
 const single=/^[a-f0-9]{32}$/.test(piece)&&params.getAll('piece').length===1&&pair.every(id=>id===null)
 const validPair=!params.has('piece')&&pair.every(id=>/^[a-f0-9]{32}$/.test(id))&&pair[0]!==pair[1]&&
   params.getAll('a').length===1&&params.getAll('b').length===1
-const key='composer.blind.'+(single?'stages.'+piece:pair.join('.'))
+const copy=$('listening-copy')?JSON.parse($('listening-copy').textContent):null
+const key='composer.blind.'+(copy?'offline.'+copy.id:single?'stages.'+piece:pair.join('.'))
 const letters='AB'
 function fresh(){
   const first=crypto.getRandomValues(new Uint8Array(1))[0]&1
@@ -70,10 +70,33 @@ const decks=[$('a'),$('b')]
 const choices=[...document.querySelectorAll('[data-vote]')]
 const list=[],steps=[]
 async function prepare(){
-  ctx=new AudioContext()
+  ctx=new AudioContext(copy?{sampleRate:44100}:undefined)
   master=ctx.createGain()
   master.gain.value=+$('gain').value
   master.connect(ctx.destination)
+  if(copy){
+    const {duration,sections,labels,level,gains,names}=copy
+    const data=[]
+    for(let i=0;i<2;i++){
+      const audio=$('recording-'+i)
+      const bytes=atob(audio.textContent)
+      audio.remove()
+      const wav=new Uint8Array(bytes.length)
+      for(let j=0;j<wav.length;j++)wav[j]=bytes.charCodeAt(j)
+      const buffer=await ctx.decodeAudioData(wav.buffer)
+      if(buffer.numberOfChannels!==2||Math.abs(buffer.duration-duration)>.001)throw Error('Invalid listening copy')
+      for(let k=0;k<2;k++){
+        const channel=buffer.getChannelData(k)
+        for(let j=0;j<channel.length;j++)channel[j]*=gains[i]
+      }
+      data.push({buffer,duration,sections,title:labels[i]})
+    }
+    if(data[0].buffer.length!==data[1].buffer.length)throw Error('Unequal recording lengths')
+    if(names[0]===names[1])$('introTitle').textContent=names[0]
+    $('introCopy').textContent='Both performances play at '+level.toFixed(1)+' LUFS. Choose a passage and switch between A and B. Reveal the names when you’re ready.'
+    return data
+  }
+  const {loadPiece}=await import('./sound.js')
   if(single){
     const {score,bytes,comparison:info}=await loadPiece(piece)
     if(!info||!Number.isInteger(info.bytes)||info.bytes<=256||info.bytes>24*1024**2||
@@ -312,7 +335,9 @@ function results(){
     add(line,'b',displayVote(round.votes[i]))
     if(round.notes[i].trim())add(row,'p',round.notes[i])
   })
-  $('method').textContent=single?
+  $('method').textContent=copy?
+    'Both 24-bit masters are embedded in this file. A fixed gain per performance matches the integrated loudness. The full performance counts separately.':
+    single?
     'Both versions share the score, players, hall, faders and mastering controls. The ordered processing stages change. Each complete take has one loudness trim.':
     'The full performance counts separately. Both takes share one volume control and play at their published levels.'
   $('results').showModal()
@@ -374,7 +399,7 @@ function unavailable(){
   $('openingTitle').textContent='This comparison is unavailable'
   $('openingText').textContent='Open a comparison link with two different performances of the same length, or choose a piece in the library.'
 }
-if(!validPair&&!single)unavailable()
+if(!copy&&!validPair&&!single)unavailable()
 else prepare().then(data=>{
   passages=timeline(data)
   takes=data
@@ -382,7 +407,7 @@ else prepare().then(data=>{
   buildMenu()
   save()
   const at=Number(params.get('at'))
-  const first=single&&at>0?passages.findIndex(([,lo,hi],i)=>i>0&&at>=lo&&at<hi):0
+  const first=(copy||single)&&at>0?passages.findIndex(([,lo,hi],i)=>i>0&&at>=lo&&at<hi):0
   choose(Math.max(0,first))
   volume()
   $('play').disabled=false

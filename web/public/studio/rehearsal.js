@@ -1,4 +1,4 @@
-import {at,clamp,shape,validate,lanes} from './score.js'
+import {at,clamp,shape,validate,lanes,RATE} from './score.js'
 // Short auditions are intentionally separate from a print. They use two
 // seconds of lead-in for the hall and recompute loudness in the selected span.
 function move(points,start,end){
@@ -65,7 +65,9 @@ export function rehearse(score,cursor,seconds){
     return q
   })
   const project=validate({...score,duration,parts,master:m,sections:[]})
-  return {project,start,selection}
+  const origin=Math.round(start*RATE),limit=Math.round(score.duration*RATE)
+  const context=score.parts.map((part,i)=>({part,indices:selection[i],start,origin,limit}))
+  return {project,start,selection,context}
 }
 export function positionReport(r,start,selection){
   if(!selection)return r

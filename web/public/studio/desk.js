@@ -230,7 +230,7 @@ async function build(id,freeze){
     if(id!==serial)return
     const excerpt=rehearse(s.score,segmentAt,region)
     const {project,start}=excerpt,assets={}
-    pending=excerpt
+    pending={...excerpt,rehearsal:excerpt.selection?{cursor:segmentAt,seconds:region}:null}
     origin=start;stopAt=start+project.duration
     const required=playingBanks(project)
     // Stop queuing distant desks when the user switches to a short audition.
@@ -292,7 +292,7 @@ async function build(id,freeze){
     for(const name in assets)activeBanks.add(name)
     const matrices=new Map()
     for(const item of project.master.chain??[])if(item.matrix)matrices.set(item.matrix.id,s.matrices.get(item.matrix.id))
-    worker.postMessage({request:id,raw:project,assets,matrices,freeze},Object.values(assets))
+    worker.postMessage({request:id,raw:s.score,assets,matrices,freeze,rehearsal:pending.rehearsal},Object.values(assets))
   }catch(err){if(id===serial)fail(err.message)}
 }
 function readPosition(){
@@ -385,10 +385,9 @@ function reflectTake(){
 function chooseTake(name){
   if(name==='before'&&!result?.before){
     if(!result||!worker||preparing)return
-    const raw=pending.project
     preparing=true;$('before').disabled=true
     status('Rendering without stages…',true);showActivity()
-    worker.postMessage({request:serial,raw:stagesOff(raw),assets:{},before:true})
+    worker.postMessage({request:serial,raw:stagesOff(s.score),assets:{},before:true,rehearsal:pending.rehearsal})
     return
   }
   if(take===name)return

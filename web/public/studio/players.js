@@ -19,7 +19,7 @@ function edge(p,a,b){
   return {length,change}
 }
 
-export function cast(bank,p,n,index,layer=n.layer,primary=true){
+export function cast(bank,p,n,index,layer=n.layer,primary=true,continuity=null){
   const choices=bank.filter(s=>(s.layer||0)===layer)
   check(choices.length,'This part has no recordings for the selected articulation.')
   if(primary&&n.sample){
@@ -32,7 +32,16 @@ export function cast(bank,p,n,index,layer=n.layer,primary=true){
   check(options.length,'Check the recorded pitch.')
   const choir=p.voice==='choir'
   const seed=(p.seed??0)+index
-  const sort=(s,k)=>Math.abs(s.root-n.p)+(choir?.43*random(k+seed*131):0)
+  const sort=(s,k)=>{
+    const distance=Math.abs(s.root-n.p)
+    if(!choir)return distance
+    const tie=random(k+seed*131)
+    if(!continuity)return distance+.43*tie
+    const {preferred,previous,other}=continuity
+    // The entire tie-break range is smaller than one semitone.
+    return distance+.04*tie-(preferred.has(s.singer)?.5:0)-
+      (previous.has(s.singer)?.2:0)-(other?.has(s.singer)?.1:0)
+  }
   const ordered=options.map((s,i)=>({s,score:sort(s,i)})).sort((a,b)=>a.score-b.score)
   if(!choir){
     const same=ordered.filter(x=>x.s.root===ordered[0].s.root)
@@ -49,6 +58,56 @@ export function cast(bank,p,n,index,layer=n.layer,primary=true){
     if(found.length>=(n.singers??p.singers??4))break
   }
   return found
+}
+
+// Select the nearest recorded pitches first. The same singer wins ties
+// across joined notes and vowel blends. Pinned recordings always win.
+// This plan lives for a render span only and is never written into a score.
+export function phraseCast(p,bank,first=0,last=p.notes.length){
+  if(p.voice!=='choir'||!p.roster||first>=last)return null
+  const groups=new Map(),plan=new Map()
+  for(const s of bank){
+    if(!groups.has(s.layer))groups.set(s.layer,new Set())
+    groups.get(s.layer).add(s.singer)
+  }
+  // If a short rehearsal starts inside a phrase, replay only the casting
+  // decisions back to its first breath. No sample data needs to be decoded.
+  let start=first
+  while(start>0&&edge(p,p.notes[start-1],p.notes[start]))start--
+  let previous=new Map(),held=new Set()
+  for(let i=start;i<last;i++){
+    const n=p.notes[i]
+    if(!edge(p,p.notes[i-1],n)){previous=new Map();held=new Set()}
+    const layers=new Map()
+    const select=(layer,primary,preferred,other)=>{
+      const singers=cast(bank,p,n,i,layer,primary,{preferred,other,previous})
+      layers.set(layer,singers)
+      return new Set(singers.map(s=>s.singer))
+    }
+    const a=select(n.layer,true,held,groups.get(n.second))
+    const b=n.second===undefined?null:select(n.second,false,a,held)
+    const members=[...new Set([...a,...(b??[])])]
+    const seats=new Map()
+    for(const singer of members)if(previous.has(singer))seats.set(singer,previous.get(singer))
+    // Reuse vacancies. When the section grows, choose the widest available
+    // gap without moving a returning voice. The player's pan still applies.
+    const count=members.length
+    const slots=Array.from({length:count},(_,j)=>count===1?0:(j/(count-1)-.5)*.78)
+    for(const singer of members){
+      if(seats.has(singer))continue
+      const positions=[...seats.values()].map(s=>s.pan)
+      const distance=x=>Math.min(...positions.map(y=>Math.abs(y-x)))
+      let pan=slots[0]
+      if(positions.length)for(const x of slots)if(distance(x)>distance(pan))pan=x
+      let id=0
+      for(const c of singer)id=(Math.imul(31,id)+c.charCodeAt(0))|0
+      seats.set(singer,{pan,id})
+    }
+    if(i>=first)plan.set(i,{seats,layers})
+    held=b&&(n.blend?.at(-1)??1)>=.5?b:a
+    previous=seats
+  }
+  return plan
 }
 
 const quarter=Math.PI/2
@@ -79,12 +138,13 @@ export function attackTrim(sample,position,amount){
   return amount*clamp(db(Math.sqrt(high/441))-sample.level-4,0,16)
 }
 
-function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links){
+function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links,seat){
   const {startAt,before,after,offset,ordinaryEnd}=links
   const [l,r]=audio,choir=p.voice==='choir',bow=isBow(p.voice)
   const shot=s.oneShot||p.voice==='harp'
-  const seed=(p.seed??0)*3863+(ordinal+1)*899+voice*131+(second?7:0)
-  const drift=choir?(p.detune??6)*random(seed+21):0
+  const member=(p.seed??0)*3863+(seat?.id??(voice*131+(second?7:0)))
+  const seed=member+(ordinal+1)*899
+  const drift=choir?(p.detune??6)*random((seat?member:seed)+21):0
   // Adjacent notes share the handoff. Jitter the starts of disconnected vowels
   // and stagger individual releases. Keep the section on the conductor's beat.
   const delay=choir?Math.min(n.d*.16,(p.scatter??43)*.001):0
@@ -110,7 +170,7 @@ function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links){
   const cents=n.cents+p.pitch+drift-s.cents*p.calibration
   const arc=n.shape,control=bow?(n.bow??p.bow??0):0,contact=bow?(n.contact??p.contact??0):0
   const soften=bow?clamp(s.treble+14,0,11)*p.soften:0
-  const jitter=voices>1?(voice/(voices-1)-.5)*.78:0
+  const jitter=seat?.pan??(voices>1?(voice/(voices-1)-.5)*.78:0)
   const pan=clamp((n.pan??0)+jitter,-1,1)
   const pl=Math.sqrt(1-pan),pr=Math.sqrt(1+pan)
   const stability=n.stability??p.stability??.74
@@ -175,14 +235,14 @@ function instrument(audio,wet,p,n,s,layer,second,voice,voices,ordinal,links){
   if(!s.unpitched&&Math.abs(n.p-s.root)>(choir?6:4))flags.push('Large pitch shift')
   if(looped&&!choir)flags.push('Extended sustain')
   if(vib>12&&s.spread>6)flags.push('Two vibratos')
-  return {root:s.root,layer,source:s.source??p.voice+' '+s.root,offset:pos0/RATE,
+  return {...(seat?{singer:s.singer,seat:seat.pan}:{}),root:s.root,layer,source:s.source??p.voice+' '+s.root,offset:pos0/RATE,
     startFrame:start+offset,frames:end-start,attack,release,join:before,
     correction:-s.cents*p.calibration+drift,spread:s.spread,match:strength,attackTrim:trim,soften,looped,treble:s.treble,
     fundamental:s.fundamental,pickup:s.attack,micBalance:mic.balance,sideTrim:db(mic.scale),projection:mic.slope,
     peak:db(peak),rms:db(Math.sqrt(sum/Math.max(1,2*(end-start)))),flags}
 }
 
-export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity){
+export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=null){
   const prev=p.notes[i-1],next=p.notes[i+1]
   const left=edge(p,prev,n),right=edge(p,n,next)
   const before=left?.length??0,after=right?.length??0
@@ -194,9 +254,9 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity){
   const links={before,after,startAt,ordinaryEnd,offset,slide}
   const played=[]
   for(const layer of n.second===undefined?[n.layer]:[n.layer,n.second]){
-    const voices=cast(bank,p,n,i,layer,layer===n.layer)
+    const voices=roster?.layers.get(layer)??cast(bank,p,n,i,layer,layer===n.layer)
     for(let k=0;k<voices.length;k++){
-      const info=instrument(audio,wet,p,n,voices[k],layer,layer!==n.layer,k,voices.length,i,links)
+      const info=instrument(audio,wet,p,n,voices[k],layer,layer!==n.layer,k,voices.length,i,links,roster?.seats.get(voices[k].singer))
       if(info)played.push(info)
     }
   }
@@ -206,6 +266,6 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity){
   if(p.voice==='harp'&&damp<n.t+n.d+lag-.00001)flags.push('Harp string damped before the next pluck')
   if(Math.max(...played.map(x=>x.peak))<-115&&n.g>0)flags.push('Silent take')
   if(!isShort(p.voice,n.layer)&&prev&&prev.t+prev.d>n.t+.012)flags.push('Overlapping players')
-  return {...main,p:n.p,t:n.t,d:n.d,flags,players:played.map(({source,root,startFrame,frames,correction,offset})=>
-    ({source,root,startFrame,frames,correction,offset}))}
+  return {...main,p:n.p,t:n.t,d:n.d,flags,players:played.map(({source,root,startFrame,frames,correction,offset,singer,seat,layer})=>
+    ({source,root,startFrame,frames,correction,offset,...(singer?{singer,seat,layer}:{})}))}
 }

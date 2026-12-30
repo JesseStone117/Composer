@@ -24,10 +24,10 @@ export const fields={
     levelMatch:[0,1,.86], anchor:[0,1,.81], soften:[0,1,.4], join:[0,240], vibrato:[0,38,0],
     rate:[2,9,5.4], delay:[0,2,.28], attack:[0,1250], release:[0,2500], breath:[0,350,0],
     singers:[1,8],maxShift:[0,12],scatter:[0,95],detune:[0,27],stability:[0,1],stagger:[0,1],seed:[0,65535],
-    bow:[0,1],contact:[0,1],shift:[-120,120],attackMatch:[0,1]},
+    bow:[0,1],contact:[0,1],shift:[-120,120],attackMatch:[0,1],support:[0,1],roster:[0,1]},
   note:{p:[24,100], t:[0,360], d:[.04,360], g:[0,2,.65], cents:[-100,100,0],
     take:[0,100,0], layer:[0,15,0],sample:[0,256],second:[0,15],pan:[-1,1],send:[0,2],shift:[-120,120],
-    bow:[0,1],contact:[0,1],singers:[1,8],stability:[0,1],handoff:[-160,160],
+    bow:[0,1],contact:[0,1],singers:[1,8],stability:[0,1],handoff:[-160,160],support:[0,1],
      offset:[0,4,0], slide:[-200,200,0], accent:[-9,9,0],
     attack:[0,1250], release:[0,2500], join:[0,240], vibrato:[0,38]},
   bus:{db:[-48,15,0],pan:[-1,1,0],width:[0,2,1],send:[0,2,1],air:[-12,12,0],warmth:[-12,12,0]},
@@ -107,6 +107,7 @@ export function part(x,duration){
     check(typeof x.bus==='string'&&Object.hasOwn(groups,x.bus),'Choose a section bus.')
     p.bus=x.bus
   }
+  if(p.roster!==undefined)check(x.voice==='choir'&&Number.isInteger(p.roster),'Use phrase casting for the choir only.')
   for(const k of ['seed','singers','maxShift'])if(p[k]!=null)check(Number.isInteger(p[k]),'Use a whole value for '+k+'.')
   check(Array.isArray(x.notes)&&x.notes.length<=8000,'Too many notes in one part.')
   for(const k of ['mute','solo'])check(x[k]===undefined||typeof x[k]==='boolean','Invalid part switch.')

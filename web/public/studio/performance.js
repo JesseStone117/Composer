@@ -1,6 +1,6 @@
 import {RATE,at,shape,gain,db,clamp,check,instruments} from './score.js'
-import {playEvent} from './players.js'
-import {sections,groupFor} from './sections.js'
+import {playEvent,phraseCast} from './players.js'
+import {sections,groupFor,isShort} from './sections.js'
 import {stereo} from './dsp.js'
 
 export function unpack(bytes,name){
@@ -192,12 +192,107 @@ function sound(out,p,n,i,bank,log,dampAt=Infinity,origin=0){
     peak:db(peak),rms:db(Math.sqrt(energy/Math.max(1,2*(end-start)))),flags})
 }
 
-export function perform(p,frames,bank,{offset=0,first=0,last=p.notes.length}={}){
+// Measure one transition on the dry desk. Anchor it to both neighbouring
+// bodies in dB so a written crescendo can keep rising through the join.
+// A single broad envelope acts on the direct and room microphones alike.
+// A fast compressor here would chase vibrato and can flatten a whole line.
+function supportJoins(audio,wet,p,log,first,offset){
+  const [l,r]=audio
+  const level=(centre,half)=>{
+    let sum=0
+    for(let i=centre-half;i<centre+half;i++)sum+=l[i]*l[i]+r[i]*r[i]
+    return takeLevel(Math.sqrt(sum/(4*half)))
+  }
+  // A held chord tone can begin several notes before this pair. Include
+  // stagger and timing offsets in the bounds of every other sounding take.
+  const following=new Float64Array(log.length+1)
+  following[log.length]=Infinity
+  for(let j=log.length-1;j>=0;j--){
+    const n=log[j]
+    const start=n.players?Math.min(...n.players.map(v=>v.startFrame)):Math.round((n.t-n.join/2)*RATE)
+    following[j]=Math.min(following[j+1],start)
+  }
+  let previousEnd=-Infinity
+  for(let j=1;j<log.length;j++){
+    const other=log[j-2]
+    if(other)previousEnd=Math.max(previousEnd,other.players?
+      Math.max(...other.players.map(v=>v.startFrame+v.frames)):Math.round((other.t+other.d+log[j-1].join/2)*RATE))
+    const i=first+j,a=p.notes[i-1],b=p.notes[i]
+    const next=log[j],prev=log[j-1],strength=b.support??p.support
+    if(!strength||!next.join||!a.g||!b.g||!prev.release)continue
+    // Respect explicit fades, silence, pizzicato, and short or overlapping
+    // phrases. The mixed samples contain no isolated voice at a chord.
+    if([a,b].some(n=>isShort(p.voice,n.layer)||(n.second!==undefined&&isShort(p.voice,n.second))))continue
+    if(a.shape?.at(-1)===0||b.shape?.[0]===0||at(a.fader,a.d,0)<-12||at(b.fader,0,0)<-12)continue
+    const duration=Math.min(a.d,b.d)
+    if(duration<.125||a.t+a.d>b.t+.012)continue
+    const t=next.startFrame??Math.round((b.t-next.join/2)*RATE)
+    const end=prev.startFrame===undefined?Math.round((a.t+a.d+next.join/2)*RATE):prev.startFrame+prev.frames
+    const overlap=Math.min(end-t,Math.round(next.join*RATE))
+    if(overlap<.03*RATE)continue
+    const centre=Math.round((t+end)*.5)-offset
+    const body=Math.round(Math.min(.033*RATE,duration*.12*RATE))
+    const reach=Math.round(overlap/2+body*1.2)
+    const range=Math.round(Math.min(.38*duration*RATE,overlap*.72+.018*RATE))
+    const side=Math.max(reach+body,range)
+    if(centre<side||centre+side>=l.length)continue
+    if(previousEnd>centre+offset-side||following[j+1]<centre+offset+side)continue
+    const left=level(centre-reach,body),right=level(centre+reach,body)
+    const half=Math.round(Math.min(.035*RATE,.27*overlap))
+    const mid=level(centre,half)
+    if(Math.min(left,right,mid)<-75||Math.abs(left-right)>15)continue
+    const gap=mid-(left+right)*.5
+    const correction=Math.round(clamp(-gap*strength,-4.5,4.5)*1000)*.001
+    const gainDelta=gain(correction)-1
+    if(correction)for(let k=-range;k<=range;k++){
+      const x=Math.abs(k)/range,mult=1+gainDelta*(1-x*x*(3-2*x)),q=centre+k
+      l[q]*=mult;r[q]*=mult
+      if(wet){wet[0][q]*=mult;wet[1][q]*=mult}
+    }
+    next.connection={frame:centre+offset,radius:range,correction,prior:gap,
+      residual:level(centre,half)-(left+right)*.5}
+  }
+}
+
+// Render the original notes behind an audition. Starting a new short part
+// would change the ordinal of every take, the cast, and the phase of held
+// notes. Keep the timing of a full boundary note, then crop the two planes.
+function audition(frames,bank,first,last,offset,context){
+  const {part,indices,origin,limit,start}=context
+  const from=origin+offset,to=from+frames
+  let lo=indices[first],hi=indices[last-1]+1
+  const notes=part.notes
+  // Include outside neighbours that can enter through legato or a shift.
+  for(let i=0;i<lo;i++)if((notes[i].t+notes[i].d+.55)*RATE>=from){lo=i;break}
+  while(hi<notes.length&&(notes[hi].t-.55)*RATE<=to)hi++
+  const base=Math.max(0,Math.min(from,Math.floor((notes[lo].t-.6)*RATE)))
+  let end=to
+  for(let i=lo;i<hi;i++)end=Math.max(end,Math.ceil((notes[i].t+notes[i].d+.67)*RATE))
+  const data=perform(part,Math.min(end,limit)-base,bank,{first:lo,last:hi,offset:base})
+  const cut=channels=>channels.map(signal=>{
+    const result=new Float32Array(frames)
+    result.set(signal.subarray(from-base,to-base))
+    return result
+  })
+  const log=indices.slice(first,last).map(i=>{
+    const event=data.log[i-lo]
+    event.t-=start
+    if(event.startFrame!==undefined)event.startFrame-=origin
+    for(const player of event.players??[])player.startFrame-=origin
+    if(event.connection)event.connection.frame-=origin
+    return event
+  })
+  return {audio:cut(data.audio),wet:data.wet?cut(data.wet):null,log}
+}
+
+export function perform(p,frames,bank,{offset=0,first=0,last=p.notes.length,context=null}={}){
+  if(context&&first<last)return audition(frames,bank,first,last,offset,context)
   const custom=p.notes.some(n=>n.send!==undefined)
   const wet=custom?stereo(frames):null
   const extended=Object.hasOwn(sections,p.voice)||custom||p.attackMatch>0||p.bow!=null||p.contact!=null||p.shift!=null||
     p.notes.some(n=>['pan','sample','second','bow','contact','handoff','shift','fader'].some(k=>n[k]!=null))
   const audio=stereo(frames),log=[]
+  const roster=phraseCast(p,bank,first,last)
   const damp=[]
   if(p.voice==='harp'){
     // Each string has only one sounding length. A new pluck stops its
@@ -211,9 +306,10 @@ export function perform(p,frames,bank,{offset=0,first=0,last=p.notes.length}={})
   }
   for(let i=first;i<last;i++){
     const n=p.notes[i]
-    if(extended)log.push(playEvent(audio,wet,p,n,i,bank,offset,damp[i]))
+    if(extended)log.push(playEvent(audio,wet,p,n,i,bank,offset,damp[i],roster?.get(i)))
     else sound(audio,p,n,i,bank,log,damp[i],offset)
   }
+  if(p.support||p.notes.some(n=>n.support))supportJoins(audio,wet,p,log,first,offset)
   return {audio,log,wet}
 }
 

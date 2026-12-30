@@ -62,7 +62,8 @@ class Engine(unittest.TestCase):
         voices = ['choir','harp','violas','bass','bassdrum','tuba','glock','oboes','timpani']*7
         native['parts'] = [dict(voice=voice, seed=i, notes=[dict(t=.1,d=.7,p=60)],
                                 shift=5, attackMatch=.75) for i,voice in enumerate(voices)]
-        native['parts'][0]['notes'][0].update(second=1, blend=[0,.5,1], fader=[[0,-1],[.4,1]])
+        native['parts'][0].update(roster=1, support=.75)
+        native['parts'][0]['notes'][0].update(second=1, blend=[0,.5,1], fader=[[0,-1],[.4,1]], support=0)
         native['master'].update(buses={'brass':{'db':1,'ride':[[0,-1]]}},
                                 chain=[dict(scope='choir',window=65536,mode='grid',
                                             map=dict(times=[0,1],hz=[0],values=[0,-3]))])
@@ -81,6 +82,15 @@ class Engine(unittest.TestCase):
         self.assertEqual(tracks[2][3][0][-1],46)
         self.assertEqual(tracks[5][2][0][-1][1],9)
         self.assertEqual(tracks[6][3][0][-1],58)
+        bad = deepcopy(payload)
+        for index, setting in [(0, dict(roster=.5)), (1, dict(roster=1)), (0, dict(support=1.1))]:
+            invalid = deepcopy(payload)
+            invalid['production']['parts'][index].update(setting)
+            with self.assertRaises(SystemExit):
+                validate_score(invalid)
+        bad['production']['parts'][0]['notes'][0]['support'] = -1
+        with self.assertRaises(SystemExit):
+            validate_score(bad)
         bad = deepcopy(payload)
         bad['production']['master']['chain'][0]['map']['uri']='external'
         with self.assertRaises(SystemExit):

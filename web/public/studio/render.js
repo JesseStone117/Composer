@@ -2,6 +2,7 @@ import {RATE,validate,check,db,at,gain} from './score.js'
 import {add,bands,hop,convolve,image} from './dsp.js'
 import {finish,measure,sameLevel} from './balance.js'
 import {ensemble} from './ensemble.js'
+import {rehearse} from './rehearsal.js'
 import {processChain} from './console.js'
 
 function tail(audio){
@@ -14,10 +15,14 @@ function tail(audio){
   }
   return db(last)
 }
-export function render(raw,banks,{progress=()=>{},maps=false,stems=null,comparisons=true,matrices=null,capture=null}={}){
-  const score=validate(raw),m=score.master
+export function render(raw,banks,{progress=()=>{},maps=false,stems=null,comparisons=true,matrices=null,capture=null,rehearsal=null}={}){
+  const full=validate(raw)
+  if(rehearsal)check(!stems&&!capture&&Number.isFinite(rehearsal.cursor)&&
+    Number.isFinite(rehearsal.seconds)&&rehearsal.seconds>=1,'Choose a valid rehearsal interval.')
+  const {project:score,context}=rehearsal?rehearse(full,rehearsal.cursor,rehearsal.seconds):{project:full}
+  const m=score.master
   const n=Math.round(score.duration*RATE),chain=[]
-  const assets={matrices,capture}
+  const assets={matrices,capture,context}
   const {parts,tracks,plan,dry,send,direct,reports}=ensemble(score,banks,stems,progress,maps,chain,assets)
   progress('Placing the players')
   if(m.space&&parts.some(p=>p.send))

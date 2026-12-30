@@ -1,5 +1,7 @@
 # Writing for the orchestra in Composer
 
+See [Connected playing](Phrasing.md) for legato support, choir casting, faithful rehearsal takes and offline blind listening tests.
+
 The newer [precision guide](Precision.md) includes [At the Last Crossing](https://composer.jessestone.dev/#piece=d81794f949ec8629b1839250a92d06b9), adaptive and dense maps, editing instructions and the 37-stage audit.
 
 [Listen to The Names We Carried](https://composer.jessestone.dev/#piece=9296f592a6c24b4932754ce16bf13daf) · [Edit all 44 parts](https://composer.jessestone.dev/studio.html?piece=9296f592a6c24b4932754ce16bf13daf) · [Manuscript](scores/the-names-we-carried.json) · [Render receipt](scores/the-names-we-carried.proof.json) · [Production ZIP](https://composer.jessestone.dev/library/9296f592a6c24b4932754ce16bf13daf.studio.zip)
