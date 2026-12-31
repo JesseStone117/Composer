@@ -2,6 +2,16 @@
 
 ## Studio
 
+### Unison voices and tubular bells
+
+Select **Choir · belted accents** for a short sung attack. Choose **Open ah**, **Oh** or **Eh** on each note. To sustain a long vowel, write a second part with **Chamber choir · soft to strong**. You can change dynamics through the phrase there. The belted recordings play once.
+
+**Unison timing** is available on the player and on individual notes. Start around 0.8 on the closest singers and 0.4 farther back. The slider tightens entries, consonants and releases without retuning the voices. **Entry spread** sets the original timing range. **Row depth** still controls distance and room sound. **Attack alignment** compensates for the lead-in on individual short recordings. After rendering, select a note and open **Inspect** to see the entrance and release spans. The number of voices counts layered performances. The same singer may perform in several rows.
+
+Choose **Tubular bells** under **Harp & bells** for a pitched strike. Pick the soft or strong recording on each note. Leave the note long enough to let the bronze ring. For an immediate downbeat, raise **Attack alignment**. The playback range of the recordings is C4 through E5 at whole-tone intervals.
+
+### Working with a score
+
 Choose **Studio** to build a performance or open a Studio-enabled piece in the orchestra view first. Select a part, shape its notes, then compare the players, hall and master. The same renderer runs in the browser and from the repository. Older releases supply the lead for a new sketch. Read the [Studio guide](../Studio.md) for editing, listening and export.
 
 The homepage lists public recordings newest first, followed by the short study, the full 3:36.6 recording of *The Hollow Crown VII* and drafts saved in this browser. Search for a title or description. Choose **Open score** on the featured recording or select any other card. No account or key is required. Refresh to see new uploads.

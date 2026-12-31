@@ -32,9 +32,19 @@ export function articulate(audio,wet,p,n,i,played,mouths,offset,bank,random){
       const mark=open&&['t','st','p','g','d'].includes(key)?take.anchor:take.frames
       const spread=Math.min(n.d*.11,(p.scatter??43)*.00058)
       const drift=random(k+37)*spread
-      const time=open?n.t+shift+.012+place.lag+drift:
+      const loose=open?n.t+shift+.012+place.lag+drift:
         n.t+n.d+shift-spread+drift
-      const end=Math.min(l.length,Math.round((n.t+n.d+shift+place.lag)*RATE)-offset)
+      const lock=place.attackAt===undefined?0:(n.unison??p.unison??0)
+      // Shape the burst just before this singer's vowel, keeping a little
+      // independent consonant time. Close with the actual staggered release.
+      let time=loose
+      if(lock){
+        const close=open?place.attackAt-.009+drift*.2:place.releaseAt-.005+drift*.15
+        time+=lock*(close-loose)
+      }
+      const cutoff=n.t+n.d+shift+place.lag
+      const stop=lock?cutoff+lock*(place.releaseAt-cutoff):cutoff
+      const end=Math.min(l.length,Math.round(stop*RATE)-offset)
       const start=Math.round(time*RATE-mark/speed)-offset
       const from=Math.max(0,start,open?0:Math.round((n.t+shift)*RATE)-offset)
       const to=Math.min(end,start+Math.floor((take.frames-1)/speed))

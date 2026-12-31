@@ -23,7 +23,8 @@ _PROGRAMS = {
 # Map their native instrument instead of guessing from a display name.
 _STUDIO_PROGRAMS = {
     'principal': 40, 'violin': 40, 'violins': 48, 'viola': 41, 'violas': 41,
-    'choirflow': 52, 'choirrise': 52, 'iowaviolin': 40, 'iowacello': 42,
+    'choirflow': 52, 'choirrise': 52, 'choirbelt': 52, 'tubular': 14,
+    'iowaviolin': 40, 'iowacello': 42,
     'solviolin': 40, 'solviola': 41, 'solcello': 42, 'solbass': 43,
     'solhorn': 60, 'soltrumpet': 56, 'soltrombone': 57, 'soltuba': 58,
     'solflute': 73, 'soloboe': 68, 'solclarinet': 71, 'solbassoon': 70,

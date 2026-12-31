@@ -247,6 +247,70 @@ test('diction is optional and recorded once per mouth through blends, links and 
     assert.deepEqual(audio,a[key][j].subarray(start,start+audio.length))
   }
 })
+test('unison pulls entries and releases together without collapsing seats or losing a consonant',()=>{
+  const bank=load('choirbelt'),diction=load('diction')
+  const part={seed:42,choirRows:3,rowDepth:.95,roster:1,register:1,singers:6,
+    scatter:65,stagger:.8,detune:11,align:1}
+  const n={p:50,t:.55,d:.39,onset:'st',coda:'s'}
+  const run=(settings={},note={})=>{
+    const s=score('choirbelt',{...part,...settings},[{...n,...note}])
+    assert.deepEqual(readScore(JSON.parse(JSON.stringify(s))),s)
+    return perform(s.parts[0],4*RATE,bank,{diction})
+  }
+  const loose=run(),tight=run({unison:1})
+  assert.deepEqual(loose,run({unison:0}))
+  assert.deepEqual(loose,run({unison:1},{unison:0}))
+  assert.deepEqual(tight,run({},{unison:1}))
+  const {coordination:c,players,diction:edges}=tight.log[0]
+  assert.equal(c.voices,18)
+  assert.equal(edges.onset.sources.length,18)
+  assert.equal(edges.coda.sources.length,18)
+  assert(c.entrance>1&&c.entrance<24)
+  assert(c.release>1&&c.release<21)
+  const seats=row=>row.log[0].players.map(v=>[v.source,v.row,v.seat,v.correction])
+  assert.deepEqual(seats(tight),seats(loose))
+  const end=ps=>ps.map(v=>v.startFrame+v.frames)
+  const span=xs=>Math.max(...xs)-Math.min(...xs)
+  assert(span(end(players))<.4*span(end(loose.log[0].players)))
+  assert(tight.audio.every(x=>x.every(Number.isFinite)))
+  assert.throws(()=>score('solflute',{unison:1}),/choir/)
+  assert.throws(()=>score('tubular',{},[{p:62,t:0,d:1,unison:.4}]),/choir/)
+  assert.throws(()=>score('choirbelt',{breathCycle:3}),/sustained/)
+  assert.throws(()=>score('choirbelt',{unison:1.1}))
+})
+test('unison can change inside a sustained phrase and rehearse on its original clock',()=>{
+  const notes=[{t:.64,p:60,d:.911,unison:.92,layer:1,onset:'t'},
+    {t:1.551,p:62,d:.844,layer:1,second:2,blend:[0,.4,1],unison:.24},
+    {t:2.71,p:60,d:.733,coda:'s',onset:'f'}]
+  const s=score('choirflow',{unison:.84,singers:3,register:2,roster:1,choirRows:2,
+    intensity:[[0,.27],[3,.83]]},notes)
+  const bank=load('choirflow'),diction=load('diction')
+  const a=perform(s.parts[0],4*RATE,bank,{diction})
+  assert.equal(a.log[1].coordination.voices,6)
+  assert(a.log[1].players.length>6)
+  assert(a.log[1].join>0)
+  const {project,context}=rehearse(s,2.55,1.36)
+  const clip=perform(project.parts[0],Math.round(project.duration*RATE),bank,{diction,context:context[0]})
+  for(const key of ['audio','wet'])for(const j of [0,1]){
+    const audio=clip[key][j],start=context[0].origin
+    assert.deepEqual(audio,a[key][j].subarray(start,start+audio.length))
+  }
+})
+test('projected vowels contain single notes and tubular bells keep both recorded strengths',()=>{
+  const belt=load('choirbelt'),bells=load('tubular')
+  assert.equal(belt.length,220)
+  assert.equal(new Set(belt.map(t=>t.singer)).size,19)
+  assert(belt.every(t=>t.oneShot&&t.frames<.85*RATE&&t.trace.length===129))
+  assert.equal(bells.length,18)
+  for(const layer of [0,1]){
+    const roots=bells.filter(t=>t.layer===layer).map(t=>t.root)
+    assert.deepEqual(roots,[60,62,64,66,68,70,72,74,76])
+    const take=play(score('tubular',{align:1},[{t:.18,p:62,d:3.51,layer}]))
+    assert(take.audio.every(c=>c.every(Number.isFinite)))
+    assert(power(take.audio,1,2)>-80)
+    assert(!take.log[0].looped)
+  }
+})
 test('every diction control has short, bounded recordings and a reachable anchor',()=>{
   const sounds=load('diction')
   assert.deepEqual(new Set(sounds.map(s=>s.sound)),new Set(Object.keys(consonants)))

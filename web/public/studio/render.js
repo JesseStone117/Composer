@@ -62,6 +62,8 @@ export const credits='VSCO 2 CE, Sam Gossner and Simon Dalzell, sample cutting b
   'https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/ '+
   'CC BY 4.0 https://creativecommons.org/licenses/by/4.0/'
 const keyCredits=' English harpsichord, Versilian Community Sample Library, Versilian Studios LLC (CC0). https://github.com/sgossner/VCSL'
+const bellCredits=' Tubular Bells 1, trimmed individual strikes from the Versilian Community Sample Library, Versilian Studios LLC (CC0). https://github.com/sgossner/VCSL'
+const consonantCredits=' Unvoiced consonants isolated from Speech Commands by Pete Warden and contributors, CC BY 4.0. https://research.google/blog/launching-the-speech-commands-dataset/'
 export const vocalCredits=' Vocals from isolated long vowels in VocalSet, Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo, '+
   'https://zenodo.org/records/1442513 · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Cropped, retuned and layered.'
 // Keep the score and take choices fixed during the comparison. Only the
@@ -96,8 +98,13 @@ export function wave(audio,title,score,level=1){
     chunk.set(bytes,8)
     return chunk
   }
-  const name=text('INAM',title),attr=text('ICMT',credits+(score?.parts.some(p=>isChoir(p.voice))?vocalCredits:'')+
-    (score?.parts.some(p=>p.voice==='harpsichord')?keyCredits:''))
+  const parts=score?.parts??[]
+  const vocals=parts.some(p=>p.voice==='choirbelt')?
+    vocalCredits.replace('long vowels','vowels including belted exercise notes'):vocalCredits
+  const name=text('INAM',title),attr=text('ICMT',credits+(parts.some(p=>isChoir(p.voice))?vocals:'')+
+    (parts.some(p=>p.voice==='harpsichord')?keyCredits:'')+
+    (parts.some(p=>p.voice==='tubular')?bellCredits:'')+
+    (parts.some(p=>p.notes.some(n=>n.onset&&n.onset!=='h'||n.coda&&n.coda!=='h'))?consonantCredits:''))
   const size=n*6,info=name.length+attr.length+4
   const buf=new ArrayBuffer(44+size+8+info),v=new DataView(buf),bytes=new Uint8Array(buf)
   const tag=(offset,s)=>bytes.set(enc.encode(s),offset)

@@ -18,7 +18,7 @@ const labels={
   ride:'Level',colour:'Brightness',move:'Pan offset',depth:'Hall send ×',priority:'Priority',spread:'Width ×',
   mid:'Centre',side:'Sides',balance:'Right − left',shift:'Placement',handoff:'Move change',stability:'Vibrato control',
   seed:'Take rotation',maxShift:'Pitch shift limit',singers:'Singers',scatter:'Entry spread',detune:'Pitch spread',stagger:'Breath stagger',
-  choirRows:'Choir rows',rowDepth:'Row depth',diction:'Diction level',
+  choirRows:'Choir rows',rowDepth:'Row depth',diction:'Diction level',unison:'Unison timing',
   support:'Legato support',align:'Attack alignment',attackMatch:'Attack matching',contact:'Bow contact',bow:'Bow pressure',amount:'Amount',threshold:'Threshold'
 }
 const unit=k=>{
@@ -195,7 +195,7 @@ export function inspector(state){
       select(pi,+i,'Note');state.seek(p.notes[+i].t)
     })
     const inherit=button('Use player settings',()=>change(()=>{
-      for(const k of ['join','attack','release','vibrato','shift','handoff','pan','send','singers','stability','contact','bow','support','align','slur','crest','intensity','bowLink','diction'])delete note[k]
+      for(const k of ['join','attack','release','vibrato','shift','handoff','pan','send','singers','stability','contact','bow','support','align','slur','crest','intensity','bowLink','diction','unison'])delete note[k]
     }),'slim')
     head(p.name,switchNote,inherit)
     const lead=button('Mark as lead',()=>change(()=>{if(note.lead)delete note.lead;else note.lead=true}),'slim outline switch')
@@ -278,7 +278,7 @@ export function inspector(state){
       sliders(note,'note','support slur'+(p.voice==='choirrise'?' crest':'')+(isViolin(p.voice)?' bowLink':''),more)
       more.append(info('Legato support applies to the change into this note. Set it to 0 to leave this transition alone.'))
     }
-    sliders(note,'note','shift handoff pan send'+(isBow(p.voice)?' bow contact':'')+(isChoir(p.voice)?' singers stability':hasTiers(p.voice)?' stability':''),more)
+    sliders(note,'note','shift handoff pan send'+(isBow(p.voice)?' bow contact':'')+(isChoir(p.voice)?' singers stability unison':hasTiers(p.voice)?' stability':''),more)
     numbers(note,'note','offset',more)
     if(isChoir(p.voice))more.append(info('A specific recording selects a solo singer. Rotate takes to let the section sing together.'))
     more.append(info('Offset 0 chooses the start from the recorded attack and neighbouring notes.'))
@@ -295,8 +295,8 @@ export function inspector(state){
       p.voice=v
       delete p.bowLink;delete p.roster;delete p.register;delete p.singer;delete p.breathCycle;delete p.crest
       if(!isChoir(v)){
-        delete p.choirRows;delete p.rowDepth;delete p.diction
-        for(const n of p.notes){delete n.onset;delete n.coda;delete n.diction}
+        delete p.choirRows;delete p.rowDepth;delete p.diction;delete p.unison
+        for(const n of p.notes){delete n.onset;delete n.coda;delete n.diction;delete n.unison}
       }
       for(const key of ['attack','join','release'])p[key]=instruments[v][key]
       if(v==='choirflow'||v==='choirrise')p.roster=1
@@ -338,10 +338,12 @@ export function inspector(state){
       })))
       dst.append(info('Set Singers to 1 for a solo. Composer keeps the preferred singer when a take fits the vowel and pitch limit. Otherwise it uses the closest available voice. A pinned recording always wins.'))
       dst.append(info('When two recordings are equally close in pitch, Keep singers gives priority to returning voices. They keep their place and tuning offset through connected notes and vowel changes. A rest starts a new group. Pinned recordings take priority over the voice range.'))
-      sliders(p,'part','singers choirRows rowDepth scatter detune stability stagger maxShift diction')
+      sliders(p,'part','singers choirRows rowDepth scatter unison detune stability stagger maxShift diction')
       dst.append(info('Singers sets the number of voices per row. Extra rows use available singers first, then vary performances of the same recordings. Depth moves the back rows farther into the hall. Set Singers to 1 or pin a sample for a single row.'))
       dst.append(info('Choose consonants and breaths on individual notes. Diction level controls their volume.'))
-      if(p.voice!=='choirshort'){
+      dst.append(info('Unison timing brings the rows onto one beat and keeps each singer’s consonants with their vowel. Use a lower value on the held response. Pitch and room depth stay independent.'))
+      if(p.voice==='choirbelt')dst.append(info('Belted accents are short recordings. For a long note, let Chamber choir sustain the vowel after the accent.'))
+      if(!isShort(p.voice,0)){
         sliders(p,'part','breathCycle')
         dst.append(info('Set the breath interval to zero to sing continuously. Above zero each singer takes a short, staggered break.'))
       }
@@ -482,6 +484,11 @@ export function inspector(state){
   if(take.attackTrim)dst.append(info('Attack matching reduced this take by '+fixed(take.attackTrim)+' dB.'))
   if(take.players?.length){
     dst.append(element('h3','','Recorded performances'))
+      if(take.coordination){
+        const c=take.coordination
+        dst.append(info('Unison timing '+fixed(c.amount*100)+'% · '+c.voices+' voices · entrance span '+
+          fixed(c.entrance)+' ms · release span '+fixed(c.release)+' ms.'))
+      }
     for(const [edge,x] of Object.entries(take.diction||{}))
       dst.append(info((edge==='onset'?'Entrance':'Ending')+' · '+consonants[x.sound]+' · '+x.sources.length+' gestures from '+new Set(x.sources).size+' recordings'))
     if(take.players.some(w=>w.rms!=null))dst.append(info('RMS and peak levels are measured before the part fader, room and master.'))

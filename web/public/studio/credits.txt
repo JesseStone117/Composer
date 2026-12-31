@@ -8,6 +8,8 @@ CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
 
 The English harpsichord uses 14 isolated Zuckermann kit recordings from
 the Versilian Community Sample Library by Versilian Studios LLC.
+Tubular bells use 18 individual strikes from Tubular Bells 1 in the same
+library. Trimmed and faded from VCSL revision 7f9e4b50cf48d03092cbcb8091c77bc67cd81409.
 https://github.com/sgossner/VCSL
 CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
 
@@ -15,6 +17,8 @@ Singers
 
 Individual vowel attacks and sustained vowels from VocalSet by Julia Wilkins, Prem Seetharaman,
 Alison Wahl and Bryan Pardo, trimmed, tuned and combined in Composer.
+The belted accents use 220 individual vowels isolated from 59 VocalSet11
+arpeggio exercises. They were cut, tapered, pitch tracked and layered.
 https://zenodo.org/records/1442513
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 

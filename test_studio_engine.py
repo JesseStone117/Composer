@@ -69,6 +69,9 @@ class Engine(unittest.TestCase):
             p.update(voice=voice,align=.86)
             p['notes'][0].update(align=.5,bend=[-1200,0,1200])
         native['parts'][14].update(register=1,singer='m2',roster=1)
+        native['parts'][15].update(voice='choirbelt', choirRows=3, rowDepth=.7, diction=.6, unison=.84)
+        native['parts'][15]['notes'][0].update(onset='st', coda='s', unison=.54)
+        native['parts'][16].update(voice='tubular')
         native['parts'][0]['notes'][0].update(second=1, blend=[0,.5,1], fader=[[0,-1],[.4,1]], support=0)
         native['master'].update(buses={'brass':{'db':1,'ride':[[0,-1]]}},
                                 chain=[dict(scope='choir',window=65536,mode='grid',
@@ -88,12 +91,21 @@ class Engine(unittest.TestCase):
         self.assertEqual(tracks[2][3][0][-1],46)
         self.assertEqual(tracks[5][2][0][-1][1],9)
         self.assertEqual(tracks[6][3][0][-1],58)
+        self.assertEqual(tracks[16][3][0][-1],52)
+        self.assertEqual(tracks[17][3][0][-1],14)
         bad = deepcopy(payload)
         for index, setting in [(0, dict(roster=.5)), (1, dict(roster=1)), (0, dict(support=1.1)),
                                (0, dict(align=-.1)), (1, dict(register=2)), (0, dict(register=1)),
-                               (0, dict(singer='invalid')), (14, dict(register=.5))]:
+                               (0, dict(singer='invalid')), (14, dict(register=.5)),
+                               (15, dict(choirRows=5)), (15, dict(choirRows=2.2)), (15, dict(breathCycle=5)),
+                               (15, dict(rowDepth=1.1)), (15, dict(unison=-.1)), (16, dict(unison=.5))]:
             invalid = deepcopy(payload)
             invalid['production']['parts'][index].update(setting)
+            with self.assertRaises(SystemExit):
+                validate_score(invalid)
+        for setting in (dict(onset='unknown'), dict(coda=''), dict(unison=1.1), dict(diction=-.1)):
+            invalid = deepcopy(payload)
+            invalid['production']['parts'][15]['notes'][0].update(setting)
             with self.assertRaises(SystemExit):
                 validate_score(invalid)
         bad['production']['parts'][0]['notes'][0]['support'] = -1

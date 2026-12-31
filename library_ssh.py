@@ -114,7 +114,7 @@ def validate_production(score):
           and isinstance(doc['parts'],list) and 1<=len(doc['parts'])<=64,'Invalid Studio score')
     groups={'strings','winds','brass','choir','percussion','harp','solo','other'}
     instruments=('violin harp cello flute oboe horn principal violins violas celli bass '
-                 'clarinet bassoon piccolo transverse oboes horns trumpet trombone tuba choir choirshort '
+                 'clarinet bassoon piccolo transverse oboes horns trumpet trombone tuba choir choirshort choirbelt tubular '
                  'timpani bassdrum snare cymbal gong glock shortbass harpsichord toms metals '
                  'choirflow choirrise iowaviolin iowacello solviolin solviola solcello solbass '
                  'solhorn soltrumpet soltrombone soltuba soloboe solclarinet solbassoon solflute solsax solaccordion').split()
@@ -136,6 +136,14 @@ def validate_production(score):
                 curve(obj[key],duration,*limits[key])
             else:
                 curve(obj[key],duration,-96 if key=='ride' and obj is master else -30,18)
+    def vocal_controls(obj, vocal):
+        if any(k in obj for k in ('diction','unison','choirRows','rowDepth','onset','coda')):
+            check(vocal,'Choose a choir for vocal settings')
+        check(type(obj.get('choirRows',1)) is int and 1<=obj.get('choirRows',1)<=4
+              and all(number(obj.get(k,0),0,1) for k in ('diction','unison','rowDepth')),
+              'Invalid choir setting')
+        for k in ('onset','coda'):
+            check(k not in obj or obj[k] in ('h','s','st','t','f','p','d','g'),'Invalid consonant')
     def dynamics(obj, voice):
         check(all(number(obj.get(k,0),0,1) for k in ('slur','variation','bowLink'))
               and number(obj.get('dynamicSpan',0),0,36)
@@ -204,9 +212,10 @@ def validate_production(score):
     for i,p in enumerate(doc['parts']):
         controls(p,'db pan width send focus warmth air pitch calibration levelMatch anchor soften join vibrato rate delay attack release breath '
                  'seed singers maxShift stability bow shift detune stagger contact scatter attackMatch support roster align register '
-                 'slur bowLink variation crest dynamicSpan breathCycle',
+                 'slur bowLink variation crest dynamicSpan breathCycle choirRows rowDepth diction unison',
                  'ride colour move depth priority intensity vibratoDepth vibratoRate','name voice notes mute solo bus singer')
-        vocal=p.get('voice') in ('choir','choirshort','choirflow','choirrise')
+        vocal=p.get('voice') in ('choir','choirshort','choirflow','choirrise','choirbelt')
+        vocal_controls(p,vocal)
         dynamics(p,p.get('voice'))
         if 'singer' in p:
             check(vocal and isinstance(p['singer'],str) and re.fullmatch(r'[mf][1-9][0-9]?', p['singer'])
@@ -225,8 +234,9 @@ def validate_production(score):
         notes=[]
         for note in p['notes']:
             controls(note,'p t d g cents take layer offset accent attack release join vibrato '
-                     'sample second pan send shift bow contact singers stability handoff support align slur crest bowLink',
-                     '','bend shape tone slide blend intensity fader lead')
+                     'sample second pan send shift bow contact singers stability handoff support align slur crest bowLink diction unison',
+                     '','bend shape tone slide blend intensity fader lead onset coda')
+            vocal_controls(note,vocal)
             dynamics(note,p['voice'])
             check(all(k in note for k in ('p','t','d','g')) and number(note.get('slide',0),-200,200),
                   'Incomplete note')

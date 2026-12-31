@@ -26,6 +26,8 @@ export const sections={
   tuba:     row('Tuba','brass',28,57,84,240,83,29),
   choir:    row('Choir','choir',41,83,144,252,152,64),
   choirshort:row('Choir · short vowels','choir',44,81,3,66,0,66),
+  choirbelt:row('Choir · belted accents','choir',44,76,7,70,0,65),
+  tubular:row('Tubular bells','harp',56,80,1,940,0,64),
   timpani:  row('Timpani','percussion',36,57,1,264,0,35),
   bassdrum: row('Concert bass drum','percussion',36,36,1,350,0,24),
   toms:     row('Tenor & hand drums','percussion',41,64,1,186,0,26),

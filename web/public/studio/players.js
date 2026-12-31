@@ -212,10 +212,14 @@ function instrument(audio,wet,p,n,memberTake,layer,second,voice,voices,ordinal,l
   const inhale=choir?breathing(p,member,random):null
   // Adjacent notes share the handoff. Jitter the starts of disconnected vowels
   // and stagger individual releases. Keep the section on the conductor's beat.
-  const delay=choir?Math.min(n.d*.16,(p.scatter??43)*.001):Math.min(.12*n.d,variation*.017)
+  // A conductor can tighten the entrances without pulling the back row
+  // forward in the mix. Preserve some variation even on the closest attack.
+  const lock=choir?(n.unison??p.unison??0):0
+  const delay=choir?Math.min(n.d*.16,(p.scatter??43)*.001)*(1-.86*lock):Math.min(.12*n.d,variation*.017)
   const distance=seat?.lag??0
-  const nominal=Math.round((startAt+distance+(before?0:random(seed+2)*delay))*RATE)
-  const end=Math.min(l.length,Math.round((ordinaryEnd+distance-(after?0:(p.stagger??.6)*delay*(1+random(seed+65))))*RATE)-offset)
+  // Keep a shared legato boundary unchanged when a note overrides the part.
+  const nominal=Math.round((startAt+distance*(before?1:1-.78*lock)+(before?0:random(seed+2)*delay))*RATE)
+  const end=Math.min(l.length,Math.round((ordinaryEnd+distance*(after?1:1-.78*lock)-(after?0:(p.stagger??.6)*delay*(1+random(seed+65))))*RATE)-offset)
   const speed0=2**((n.p-s.root)/12)
   const startBias=choir?.03+.048*(random(seed+13)+1):before?.35+(1+random(seed+92))*.154:0
   const expressive=memberTake.expressive
@@ -243,6 +247,11 @@ function instrument(audio,wet,p,n,memberTake,layer,second,voice,voices,ordinal,l
     const trim=clamp(lead-nominal,0,lead)
     pos0+=Math.round(trim*rate)
     alignment={arrival,advance:lead,trim,remaining:arrival-lead}
+  }
+  // Anchor a mouth once, on its first vowel, even for two-layer dynamics.
+  if(lock&&links.mouth&&links.mouth.attackAt===undefined){
+    links.mouth.attackAt=(nominal+(alignment?.remaining??0))/RATE
+    links.mouth.releaseAt=(end+offset)/RATE
   }
   const start=Math.max(0,nominal-lead-offset)
   const dur=(end-start)/RATE
@@ -369,7 +378,8 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=nul
     inInterval:before?n.p-prev.p:0,outInterval:after?next.p-n.p:0}
   const played=[]
   const rows=rowCount(p,n)
-  const mouths=n.onset||n.coda?[]:null
+  const timing=n.unison??p.unison??0
+  const mouths=n.onset||n.coda||timing?[]:null
   for(const layer of n.second===undefined?[n.layer]:[n.layer,n.second]){
     const voices=roster?.layers.get(layer)??cast(bank,p,n,i,layer,layer===n.layer)
     const count=Math.min(sectionSize(p,n),voices.length)
@@ -377,9 +387,13 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=nul
       const voice=voices[(row*count+k)%voices.length]
       const chair=roster?.seats.get(voice.singer)
       const place=rows>1?placeRow(p,n,chair,k,count,row,rows):chair
-      if(mouths&&layer===n.layer)mouths.push(rows>1?place:{
-        pan:chair?.pan??(count>1?(k/(count-1)-.5)*.78:0),lag:0,depth:0,send:n.send??1
-      })
+      links.mouth=null
+      if(mouths&&layer===n.layer){
+        links.mouth=rows>1?place:{
+          pan:chair?.pan??(count>1?(k/(count-1)-.5)*.78:0),lag:0,depth:0,send:n.send??1
+        }
+        mouths.push(links.mouth)
+      }
       for(const member of dynamicSet(bank,p,n,voice,layer)){
         const info=instrument(audio,wet,p,n,member,layer,layer!==n.layer,k,count,i,links,place,bank)
         if(info)played.push(info)
@@ -388,7 +402,15 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=nul
   }
   const main=played[0]
   check(main,'Note falls outside its part. Reduce the timing offset for '+p.name+'.')
-  const edges=mouths?articulate(audio,wet,p,n,i,played,mouths,offset,diction,random):null
+  const edges=n.onset||n.coda?articulate(audio,wet,p,n,i,played,mouths,offset,diction,random):null
+  let coordination
+  if(timing){
+    // Count performed mouths, not one voice for every dynamic or vowel layer.
+    const active=mouths.filter(m=>m.attackAt!==undefined)
+    const range=times=>times.length?1000*(Math.max(...times)-Math.min(...times)):0
+    coordination={amount:timing,voices:active.length,
+      entrance:range(active.map(m=>m.attackAt)),release:range(active.map(m=>m.releaseAt))}
+  }
   const flags=[...new Set(played.flatMap(x=>x.flags))]
   if(damp<n.t+n.d+lag-.00001)flags.push(p.voice==='harpsichord'?'Key released for repeated note':'Harp string damped before the next pluck')
   if(Math.max(...played.map(x=>x.peak))<-115&&n.g>0)flags.push('Silent take')
@@ -399,6 +421,7 @@ export function playEvent(audio,wet,p,n,i,bank,offset=0,damp=Infinity,roster=nul
   const {source,root,correction,spread,match,micBalance,sideTrim,fundamental,treble,projection}=strongest
   const calibrationTake=played.length>1?{source,root,correction,spread,match,micBalance,sideTrim,fundamental,treble,projection}:null
   return {...main,p:n.p,t:n.t,d:n.d,flags,...(calibrationTake?{calibrationTake}:{}),
+    ...(coordination?{coordination}:{}),
     ...(edges?{diction:edges}:{}),
     players:played.map(({source,root,startFrame,frames,correction,offset,singer,seat,layer,row,dynamics,crest,rms,peak})=>
     ({source,root,startFrame,frames,correction,offset,rms,peak,...(singer?{singer,seat,layer}:{}),
