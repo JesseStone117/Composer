@@ -105,6 +105,7 @@ export function ensemble(score,banks,stems,progress,maps,chain,assets){
     for(const span of spans){
       if(assets?.context)span.context=assets.context[index]
       if(banks?.bowlinks)span.links=banks.bowlinks
+      if(banks?.diction)span.diction=banks.diction
     }
     tracks.push({key,p,b,index,spans})
   }

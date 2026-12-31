@@ -2,6 +2,7 @@ import {RATE,at,shape,gain,db,clamp,check,instruments} from './score.js'
 import {playEvent,phraseCast} from './players.js'
 import {vibratoClock} from './dynamics.js'
 import {bowLinks,usesLinks} from './bow-links.js'
+import {usesDiction} from './diction.js'
 import {sections,groupFor,isShort} from './sections.js'
 import {stereo} from './dsp.js'
 
@@ -34,7 +35,8 @@ export function unpack(bytes,name){
   return takes
 }
 export function needed(s){
-  return [...new Set([...s.parts.map(p=>p.voice),...(s.parts.some(usesLinks)?['bowlinks']:[]),'hall'])]
+  return [...new Set([...s.parts.map(p=>p.voice),...(s.parts.some(usesLinks)?['bowlinks']:[]),
+    ...(s.parts.some(usesDiction)?['diction']:[]),'hall'])]
 }
 
 export function playingBanks(s){
@@ -259,7 +261,7 @@ function supportJoins(audio,wet,p,log,first,offset){
 // Render the original notes behind an audition. Starting a new short part
 // would change the ordinal of every take, the cast, and the phase of held
 // notes. Keep the timing of a full boundary note, then crop the two planes.
-function audition(frames,bank,first,last,offset,context,links){
+function audition(frames,bank,first,last,offset,context,links,diction){
   const {part,indices,origin,limit,start}=context
   const from=origin+offset,to=from+frames
   let lo=indices[first],hi=indices[last-1]+1
@@ -270,7 +272,7 @@ function audition(frames,bank,first,last,offset,context,links){
   const base=Math.max(0,Math.min(from,Math.floor((notes[lo].t-.6)*RATE)))
   let end=to
   for(let i=lo;i<hi;i++)end=Math.max(end,Math.ceil((notes[i].t+notes[i].d+.67)*RATE))
-  const data=perform(part,Math.min(end,limit)-base,bank,{first:lo,last:hi,offset:base,links})
+  const data=perform(part,Math.min(end,limit)-base,bank,{first:lo,last:hi,offset:base,links,diction})
   const cut=channels=>channels.map(signal=>{
     const result=new Float32Array(frames)
     result.set(signal.subarray(from-base,to-base))
@@ -287,9 +289,9 @@ function audition(frames,bank,first,last,offset,context,links){
   return {audio:cut(data.audio),wet:data.wet?cut(data.wet):null,log}
 }
 
-export function perform(p,frames,bank,{offset=0,first=0,last=p.notes.length,context=null,links=null}={}){
-  if(context&&first<last)return audition(frames,bank,first,last,offset,context,links)
-  const custom=p.notes.some(n=>n.send!==undefined)
+export function perform(p,frames,bank,{offset=0,first=0,last=p.notes.length,context=null,links=null,diction=null}={}){
+  if(context&&first<last)return audition(frames,bank,first,last,offset,context,links,diction)
+  const custom=p.notes.some(n=>n.send!==undefined)||p.choirRows>1&&(p.rowDepth??.7)>0
   const wet=custom?stereo(frames):null
   const clock=vibratoClock(p)
   const extended=!!clock||Object.hasOwn(sections,p.voice)||custom||p.attackMatch>0||p.align>0||p.bow!=null||p.contact!=null||p.shift!=null||
@@ -310,7 +312,7 @@ export function perform(p,frames,bank,{offset=0,first=0,last=p.notes.length,cont
   }
   for(let i=first;i<last;i++){
     const n=p.notes[i]
-    if(extended)log.push(playEvent(audio,wet,p,n,i,bank,offset,damp[i],roster?.get(i),clock))
+    if(extended)log.push(playEvent(audio,wet,p,n,i,bank,offset,damp[i],roster?.get(i),clock,diction))
     else sound(audio,p,n,i,bank,log,damp[i],offset)
   }
   bowLinks(audio,wet,p,log,first,offset,links)

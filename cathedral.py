@@ -1,4 +1,5 @@
 import imageio_ffmpeg
+from room_filter import filtered_channel
 from chamber import *
 import subprocess,re,functools
 rng=np.random.default_rng(934)
@@ -94,10 +95,8 @@ def finish():
   for delay,amp in [(.025,.16),(.041,.13),(.069,.11)]:
    h+=amp*np.exp(-2j*np.pi*f*(delay+rng.uniform(-.004,.004)))
   eq=(1-1/(1+(f/32)**6))*(.78+.22/(1+(f/2900)**2))/(1+(f/14900)**6)
-  for i in range(0,N,block):
-   x=mix[i:i+block]
-   z=np.fft.rfft(x[:,ch],L)+.56*h*np.fft.rfft(.76*x[:,ch]+.24*x[:,1-ch],L)
-   out[i:i+L,ch]+=np.fft.irfft(z*eq)[:N-i]
+  send=.56*(.76*mix[:,ch]+.24*mix[:,1-ch])
+  out[:,ch]=filtered_channel(mix[:,ch],send,h,eq)
  out[-R*2:]*=ease(np.linspace(1,0,2*R))[:,None]
  out[:2000]*=ease(np.linspace(0,1,2000))[:,None]
  rms=np.sqrt(np.mean(out.reshape(-1,4410,2)**2,axis=(1,2)))

@@ -22,6 +22,14 @@
 
 ## Let the singers lead
 
+Select a choir in **Player**. **Singers** sets the maximum number of different voices per vowel in a row. **Choir rows** adds up to four rows in total. The cast uses available singers in the requested range before reusing any recordings. Each pass has its own seat, timing, tuning motion and vowel transition. A repeated recording still belongs to the same person. **Row depth** controls the travel time, tone and hall level of the rear rows. One row is the default. Set Singers to one or pin a recording to keep an entrance in a single row.
+
+In **Note**, use **Before vowel** and **End sound** to place a breath or consonant. Leave about a quarter second before a long opening breath. **Diction level** in Player controls the balance across a part. A note can override it. Zero silences the gestures while keeping the sung vowels. Try a soft St on the first note, a bare vowel across the middle and a quiet S on release. Put the same syllable on just a few parts when many voices sing together.
+
+Manuscripts and Studio scores use `choirRows` (1–4) and `rowDepth` (0–1, default 0.7) on the part. Optional note fields `onset` and `coda` accept `h` for breath, or `s`, `st`, `t`, `f`, `p`, `d`, `g`. The `diction` amount ranges from 0 to 1 and defaults to 0.6. Use the performance report to inspect rows, singer IDs and the recorded gestures. The optional diction bank travels in portable projects that use these sounds.
+
+The diction bank contains unpitched sounds only. See the [recording credits](web/public/studio/credits.txt) and [sample cuts](diction_bank.py). To rebuild it, run `python -B diction_bank.py mini_speech_commands.zip VOCALSET_CACHE` with the [TensorFlow subset](https://www.tensorflow.org/tutorials/audio/simple_audio) and the VocalSet cache described below.
+
 **Chamber choir · soft to strong** connects a singer's quiet and strong recordings at the same pitch and vowel. Each of the five vowels can move to a second vowel independently of the intensity curve. **Breath interval** staggers brief dips in individual voices on long notes. It does not add inhale samples.
 
 **Chamber choir · recorded swells** uses real crescendos and diminuendos sung on a single pitch (*messa di voce*). Place **Swell peak** between 12% and 88% of the note. Studio stretches the two sides of the recorded gesture separately while preserving pitch. A playing intensity curve here adds level shaping. Try leaving the curve empty first.

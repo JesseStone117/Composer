@@ -206,5 +206,9 @@
   "bowlinks": {
     "bytes": 1810015,
     "sha256": "4a7638c2b7635fddc9c3056921a841511c7dc864c53baa46b5ba4b03cf83fbd9"
+  },
+  "diction": {
+    "bytes": 510450,
+    "sha256": "ed7a553f712cbe45ddfcf525e4f33744dc292b5a4fd3a9180a8c6ab204a269ef"
   }
 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {blank,validate,RATE,at} from './public/studio/score.js'
+import {blank,validate,RATE,at,consonants} from './public/studio/score.js'
 import {readScore} from './public/studio/manuscript.js'
 import {perform,unpack,needed} from './public/studio/performance.js'
 import {dynamicLayers} from './public/studio/dynamic-index.js'
@@ -189,6 +189,95 @@ test('independent repeated takes and breaths are deterministic and keep singer p
     }
   }
   assert.equal(breathing({},0,()=>0),null)
+})
+test('choir rows prefer new people, share seats across dynamic pairs and preserve solo pins',()=>{
+  const p={singers:2,roster:1,register:1,seed:123,scatter:0,intensity:[[0,.42],[4,.93]]}
+  const n={p:60,t:.4,d:.88}
+  const run=(part={},note={})=>play(score('choirflow',{...p,...part},[{...n,...note}]))
+  assert.deepEqual(run(),run({choirRows:1,rowDepth:1}))
+  for(const note of [{sample:1},{singers:1}]){
+    assert.deepEqual(run({},note).audio,run({choirRows:4},note).audio)
+  }
+  const a=run({choirRows:3,rowDepth:1})
+  assert.deepEqual(a,run({choirRows:3,rowDepth:1}))
+  const entries=a.log[0].players
+  assert.equal(entries.length,12)
+  assert.equal(new Set(entries.map(e=>e.singer)).size,5)
+  for(const j of [1,2,3]){
+    const row=entries.filter(e=>e.row===j)
+    assert.equal(row.length,4)
+    assert.equal(new Set(row.map(e=>e.singer)).size,2)
+    for(let i=0;i<4;i+=2){
+      assert.equal(row[i].seat,row[i+1].seat)
+      assert.equal(row[i].startFrame,row[i+1].startFrame)
+      assert.equal(row[i].singer,row[i+1].singer)
+      if(j>1)assert(row[i].startFrame>n.t*RATE)
+    }
+  }
+  assert(power(a.wet,.43,1.21)>power(a.audio,.43,1.21))
+  assert(Math.abs(power(a.audio,.43,1.21)-power(run().audio,.43,1.21))<4)
+  const close=run({choirRows:3,rowDepth:0})
+  assert.equal(close.wet,null)
+  assert(close.log[0].players.every(e=>e.startFrame===n.t*RATE))
+  assert.notDeepEqual(close.audio,a.audio)
+})
+test('diction is optional and recorded once per mouth through blends, links and excerpts',()=>{
+  const bank=load('choirflow'),diction=load('diction')
+  const notes=[{t:.43,p:60,d:1.01,onset:'st',second:2,blend:[0,.2,1],send:0},
+    {t:1.44,p:62,d:.83,layer:2,coda:'s'},{t:2.71,p:60,d:.936,onset:'h',coda:'t'}]
+  const p={register:1,roster:1,choirRows:2,singers:3,seed:130,diction:.8,intensity:[[0,.43],[4,.78]]}
+  const s=score('choirflow',p,notes)
+  assert.deepEqual(needed(s),['choirflow','diction','hall'])
+  assert.deepEqual(readScore(JSON.parse(JSON.stringify(s))),s)
+  assert.throws(()=>play(s),/diction bank/)
+  const a=perform(s.parts[0],4*RATE,bank,{diction})
+  const clean=play(score('choirflow',p,notes.map(({onset,coda,...rest})=>rest)))
+  assert.deepEqual(play(score('choirflow',{...p,diction:0},notes)).audio,clean.audio)
+  assert(a.audio.every(c=>c.every(Number.isFinite)))
+  assert(a.audio[0].subarray(0,.33*RATE).some(v=>v!==0))
+  assert(a.wet.every(c=>c.subarray(0,RATE).every(v=>v===0)))
+  assert.deepEqual(a.audio[1].subarray(.66*RATE,1.82*RATE),clean.audio[1].subarray(.66*RATE,1.82*RATE))
+  assert.equal(a.log[0].diction.onset.sources.length,6)
+  assert.equal(a.log[1].diction.coda.sound,'s')
+  assert(a.log[0].players.length>6)
+  const {project,context}=rehearse(s,2.5,1.37)
+  const clip=perform(project.parts[0],Math.round(project.duration*RATE),bank,{diction,context:context[0]})
+  for(const key of ['audio','wet'])for(const j of [0,1]){
+    const audio=clip[key][j],start=context[0].origin
+    assert.deepEqual(audio,a[key][j].subarray(start,start+audio.length))
+  }
+})
+test('every diction control has short, bounded recordings and a reachable anchor',()=>{
+  const sounds=load('diction')
+  assert.deepEqual(new Set(sounds.map(s=>s.sound)),new Set(Object.keys(consonants)))
+  for(const key of Object.keys(consonants)){
+    const takes=sounds.filter(s=>s.sound===key)
+    assert(new Set(takes.map(s=>s.source)).size>=4)
+    for(const s of takes){
+      assert(s.channels===1&&s.frames<=.25*RATE)
+      assert(s.anchor>=0&&s.anchor<s.frames)
+      assert(s.left.every(Number.isFinite)&&s.left.some(v=>Math.abs(v)>.1))
+      assert(Math.abs(s.left[0])<.0001&&Math.abs(s.left.at(-1))<.0001)
+    }
+  }
+})
+test('choir controls validate, keep attacks intact and send no sound for rests',()=>{
+  for(const p of [{choirRows:1.5},{choirRows:5},{rowDepth:1.1},{diction:-.2}])assert.throws(()=>score('choir',p))
+  for(const p of [{choirRows:2},{rowDepth:.6},{diction:0}])assert.throws(()=>score('horn',p),/choir/)
+  for(const n of [{onset:'la'},{coda:'constructor'},{onset:null},{diction:2}])
+    assert.throws(()=>score('choir',{},[{p:61,t:0,d:.3,...n}]))
+  assert.throws(()=>score('violins',{},[{p:61,t:0,d:.3,coda:'s'}]),/diction/)
+  const diction=load('diction')
+  for(const voice of ['choir','choirshort','choirrise']){
+    const notes=[{t:0,d:.15,p:60,g:0,onset:'st',coda:'d'},{t:1,d:.4,p:62,onset:'g',coda:'f'},
+      {t:3.96,d:.04,p:60,onset:'p',coda:'s',diction:.3}]
+    const s=score(voice,{choirRows:4,singers:3,rowDepth:.88},notes)
+    const data=perform(s.parts[0],4*RATE,load(voice),{diction})
+    assert(data.audio.every(c=>c.every(Number.isFinite)))
+    assert(data.audio.every(c=>c.subarray(0,.7*RATE).every(v=>v===0)))
+    assert(data.log[1].players.some(x=>x.row===4))
+    if(voice==='choirshort')assert(data.log[1].players.every(x=>x.offset<.05))
+  }
 })
 test('recorded legato is explicit, directional and available to solo violin prints and excerpts',()=>{
   const solo={bowLink:.8,slur:.53,join:122,support:.5,levelMatch:1,intensity:[[0,.32],[4,.8]]}

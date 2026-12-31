@@ -1,7 +1,7 @@
 import {sectionPanel,stagePanel} from './mixer.js'
 import {groupOf,groups,isBow,isShort,layerNames,layerSpec,isChoir,singersOf,hasPair,hasTiers,naturalSpan,isViolin} from './sections.js'
 import {pitch} from '../model.js'
-import {fields,lanes,instruments,roots,clamp,at} from './score.js'
+import {fields,lanes,instruments,roots,clamp,at,consonants} from './score.js'
 import {element,button,picker,editNumber,curveEditor,phraseRange,unwatch} from './curves.js'
 
 const labels={
@@ -18,6 +18,7 @@ const labels={
   ride:'Level',colour:'Brightness',move:'Pan offset',depth:'Hall send ×',priority:'Priority',spread:'Width ×',
   mid:'Centre',side:'Sides',balance:'Right − left',shift:'Placement',handoff:'Move change',stability:'Vibrato control',
   seed:'Take rotation',maxShift:'Pitch shift limit',singers:'Singers',scatter:'Entry spread',detune:'Pitch spread',stagger:'Breath stagger',
+  choirRows:'Choir rows',rowDepth:'Row depth',diction:'Diction level',
   support:'Legato support',align:'Attack alignment',attackMatch:'Attack matching',contact:'Bow contact',bow:'Bow pressure',amount:'Amount',threshold:'Threshold'
 }
 const unit=k=>{
@@ -49,7 +50,7 @@ function labeled(parent,label,input){
 export function inspector(state){
   unwatch();state.curveTick=null
   const {score,pi,ni,tab,report,change,refresh,select}=state
-  const defaults={shift:0,handoff:0,seed:0,singers:4,scatter:43,detune:6,stability:.74,stagger:.6,bow:0,contact:0,crest:.5}
+  const defaults={shift:0,handoff:0,seed:0,singers:4,choirRows:1,rowDepth:.7,diction:.6,scatter:43,detune:6,stability:.74,stagger:.6,bow:0,contact:0,crest:.5}
   const p=score.parts[pi],note=p.notes[ni],m=score.master
   defaults.dynamicSpan=naturalSpan(p.voice)
   const dst=$('controls')
@@ -75,7 +76,7 @@ export function inspector(state){
       const control=element('input'),label=element('label'),caption=element('span','',name)
       const readout=element('output')
       control.type='range';control.min=min;control.max=max
-      control.step=max>90||key==='singers'||key==='maxShift'?1:max>5?.1:.01
+      control.step=max>90||['singers','choirRows','maxShift'].includes(key)?1:max>5?.1:.01
       const value=valueOf(owner,key)
       control.value=value
       const update=v=>{readout.textContent=String(fixed(v))+(u?' '+u:'')}
@@ -194,7 +195,7 @@ export function inspector(state){
       select(pi,+i,'Note');state.seek(p.notes[+i].t)
     })
     const inherit=button('Use player settings',()=>change(()=>{
-      for(const k of ['join','attack','release','vibrato','shift','handoff','pan','send','singers','stability','contact','bow','support','align','slur','crest','intensity','bowLink'])delete note[k]
+      for(const k of ['join','attack','release','vibrato','shift','handoff','pan','send','singers','stability','contact','bow','support','align','slur','crest','intensity','bowLink','diction'])delete note[k]
     }),'slim')
     head(p.name,switchNote,inherit)
     const lead=button('Mark as lead',()=>change(()=>{if(note.lead)delete note.lead;else note.lead=true}),'slim outline switch')
@@ -230,6 +231,18 @@ export function inspector(state){
         if(+v<0){delete note.second;delete note.blend;state.shape='shape'}
         else{note.second=+v;note.blend??=[0,.15,.8,1];state.shape='blend'}
       })))
+    if(isChoir(p.voice)){
+      const sounds=[['','None'],...Object.entries(consonants)]
+      for(const [id,label] of [['onset','Before vowel'],['coda','End sound']])
+        labeled(grid,label,picker(label,sounds,note[id]??'',v=>change(()=>{
+          if(v)note[id]=v
+          else delete note[id]
+        })))
+      if(note.onset||note.coda){
+        sliders(note,'note','diction')
+        dst.append(info('A breath or consonant can lead the beat. Leave a little time before the first note to hear the full entrance.'))
+      }
+    }
     const shapes=[['shape','Pressure'],['intensity','Playing intensity'],['bend','Pitch bend'],['tone','Brightness'],['fader','Level · dB']]
     if(note.second!==undefined)shapes.push(['blend','Articulation blend'])
     if(!shapes.some(([k])=>k===state.shape))state.shape='shape'
@@ -281,6 +294,10 @@ export function inspector(state){
       if(p.name===instruments[p.voice].label)p.name=instruments[v].label
       p.voice=v
       delete p.bowLink;delete p.roster;delete p.register;delete p.singer;delete p.breathCycle;delete p.crest
+      if(!isChoir(v)){
+        delete p.choirRows;delete p.rowDepth;delete p.diction
+        for(const n of p.notes){delete n.onset;delete n.coda;delete n.diction}
+      }
       for(const key of ['attack','join','release'])p[key]=instruments[v][key]
       if(v==='choirflow'||v==='choirrise')p.roster=1
       for(const n of p.notes){delete n.bowLink;delete n.crest;n.take=0;n.layer=0;delete n.sample;delete n.second;delete n.blend;delete n.offset;delete n.singers;delete n.stability}
@@ -321,12 +338,14 @@ export function inspector(state){
       })))
       dst.append(info('Set Singers to 1 for a solo. Composer keeps the preferred singer when a take fits the vowel and pitch limit. Otherwise it uses the closest available voice. A pinned recording always wins.'))
       dst.append(info('When two recordings are equally close in pitch, Keep singers gives priority to returning voices. They keep their place and tuning offset through connected notes and vowel changes. A rest starts a new group. Pinned recordings take priority over the voice range.'))
-      sliders(p,'part','singers scatter detune stability stagger maxShift')
+      sliders(p,'part','singers choirRows rowDepth scatter detune stability stagger maxShift diction')
+      dst.append(info('Singers sets the number of voices per row. Extra rows use available singers first, then vary performances of the same recordings. Depth moves the back rows farther into the hall. Set Singers to 1 or pin a sample for a single row.'))
+      dst.append(info('Choose consonants and breaths on individual notes. Diction level controls their volume.'))
       if(p.voice!=='choirshort'){
         sliders(p,'part','breathCycle')
         dst.append(info('Set the breath interval to zero to sing continuously. Above zero each singer takes a short, staggered break.'))
       }
-      dst.append(info('Count is the maximum number of distinct recorded singers per vowel. Vibrato control reduces measured pitch variation. Pitch shift limit caps the transposition of preferred and extra singers. Zero selects automatic limits.'))
+      dst.append(info('Vibrato control reduces measured pitch variation. Pitch shift limit caps the transposition of preferred and extra singers. Zero selects automatic limits.'))
     }
     if(isBow(p.voice))sliders(p,'part','bow contact')
     if(hasTiers(p.voice)&&!isChoir(p.voice)){
@@ -463,10 +482,12 @@ export function inspector(state){
   if(take.attackTrim)dst.append(info('Attack matching reduced this take by '+fixed(take.attackTrim)+' dB.'))
   if(take.players?.length){
     dst.append(element('h3','','Recorded performances'))
+    for(const [edge,x] of Object.entries(take.diction||{}))
+      dst.append(info((edge==='onset'?'Entrance':'Ending')+' · '+consonants[x.sound]+' · '+x.sources.length+' gestures from '+new Set(x.sources).size+' recordings'))
     if(take.players.some(w=>w.rms!=null))dst.append(info('RMS and peak levels are measured before the part fader, room and master.'))
     for(const w of take.players){
       const seat=w.singer?' · '+(w.seat===0?'centre':Math.round(Math.abs(w.seat)*100)+'% '+(w.seat<0?'left':'right')):''
-      dst.append(info(w.source+' · '+(w.startFrame/44100+(report.origin||0)).toFixed(3)+' s · '+fixed(w.correction)+' ct'+seat+
+      dst.append(info((w.row?'Row '+w.row+' · ':'')+w.source+' · '+(w.startFrame/44100+(report.origin||0)).toFixed(3)+' s · '+fixed(w.correction)+' ct'+seat+
         (w.dynamics?.tier!=null?' · '+({0:'pp',0.5:'mf',1:'ff'}[w.dynamics.tier]):'')+
         (w.crest?' · swell at '+fixed(100*w.crest)+'%':'')+
         (w.rms!=null?' · '+fixed(w.rms)+' dBFS RMS · '+fixed(w.peak)+' dBFS peak':'')))

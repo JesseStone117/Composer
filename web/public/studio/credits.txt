@@ -55,6 +55,17 @@ https://freesound.org/people/MTG/sounds/356437/
 Public high-quality previews resampled, filtered and segmented to isolate
 single steps. The Studio player aligns them with the adjoining sustained notes.
 
+Choir diction
+
+Six individual breaths cut from VocalSet long-tone recordings, credited above.
+51 short, unpitched consonant sounds cut from Google's Speech Commands dataset
+by Pete Warden and contributors, from the TensorFlow mini Speech Commands subset.
+Filtered, faded, level matched and resampled for this instrument.
+https://research.google/blog/launching-the-speech-commands-dataset/
+https://www.tensorflow.org/tutorials/audio/simple_audio
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+The exact file names and cuts are listed in diction_bank.py.
+
 Measured acoustics
 
 Usina del Arte Symphony Hall, www.untref.edu.ar, Leandro Rodiño,
